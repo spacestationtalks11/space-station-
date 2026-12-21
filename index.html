@@ -1,0 +1,2722 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Space Station — Talk to Strangers Free in India | Voice Stations & Random Video</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background:
+        radial-gradient(circle at 12% 8%, rgba(99, 102, 241, 0.16), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(168, 85, 247, 0.13), transparent 34%),
+        #070b14;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+
+    /* Glassmorphism panels */
+    .glass {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.13);
+    }
+
+    .station-board-card {
+      background: linear-gradient(180deg, rgba(17, 25, 45, 0.92) 0%, rgba(11, 17, 32, 0.94) 100%);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .station-board-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(129, 140, 248, 0.45);
+      box-shadow: 0 10px 28px -8px rgba(79, 70, 229, 0.28);
+    }
+
+    /* Speaking ring pulse */
+    @keyframes speakPulse {
+      0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.75); }
+      70% { box-shadow: 0 0 0 12px rgba(52, 211, 153, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+    }
+    .speaking-ring {
+      animation: speakPulse 1.25s infinite;
+      border-color: #34d399 !important;
+    }
+
+    /* Floating reactions */
+    @keyframes floatUp {
+      0% { transform: translateY(0) scale(0.8); opacity: 0; }
+      15% { opacity: 1; transform: translateY(-16px) scale(1.15); }
+      100% { transform: translateY(-150px) scale(1.4); opacity: 0; }
+    }
+    .float-emoji {
+      position: fixed;
+      bottom: 96px;
+      pointer-events: none;
+      z-index: 60;
+      font-size: 2rem;
+      animation: floatUp 2.1s ease-out forwards;
+    }
+
+    /* Safe Blur for Random Stranger */
+    .stranger-blurred {
+      filter: blur(26px) brightness(0.75);
+      transform: scale(1.06);
+      transition: filter 0.35s ease, transform 0.35s ease;
+    }
+    .stranger-clear {
+      filter: blur(0px) brightness(1);
+      transform: scale(1);
+      transition: filter 0.35s ease, transform 0.35s ease;
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.45); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(129, 140, 248, 0.6); }
+
+    /* FAQ smooth details */
+    details summary::-webkit-details-marker { display: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-500/30">
+
+  <!-- ==================== STICKY HEADER ==================== -->
+  <header class="sticky top-0 z-40 glass border-b border-white/10">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 cursor-pointer" id="brandHomeBtn">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-fuchsia-500 flex items-center justify-center shadow-lg shadow-indigo-500/25 text-lg">
+          🎙️
+        </div>
+        <div class="leading-tight">
+          <div class="font-extrabold text-base sm:text-lg tracking-tight bg-gradient-to-r from-white to-indigo-200 bg-clip-text text-transparent">
+            Space <span class="text-indigo-400">Station</span>
+          </div>
+          <div class="hidden sm:flex items-center gap-1.5 text-[11px] text-emerald-400 font-medium">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="p2pStatusText">P2P Serverless • WebRTC Ready</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode Switcher -->
+      <nav class="flex items-center bg-slate-900/90 p-1 rounded-xl border border-white/10">
+        <button id="navStationsBtn" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-indigo-600 text-white shadow">
+          🎙️ Stations
+        </button>
+        <button id="navStrangerBtn" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-white">
+          ⚡ Random Video
+        </button>
+      </nav>
+
+      <!-- Admin & User Profile Controls -->
+      <div class="flex items-center gap-2">
+        <button id="openAdminBtn" title="Admin Moderation Panel" class="relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-white/10 text-xs font-semibold text-slate-300 hover:text-white transition-all">
+          <span>🛡️</span>
+          <span class="hidden sm:inline" id="adminBtnLabel">Admin</span>
+          <span id="adminReportBadge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center shadow">0</span>
+        </button>
+
+        <button id="openProfileBtn" class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-white/10 transition-all">
+          <span id="headerAvatar" class="w-7 h-7 rounded-full flex items-center justify-center text-sm shadow-inner">🦊</span>
+          <span id="headerName" class="hidden md:inline text-xs font-semibold text-slate-200 max-w-[110px] truncate">Anon</span>
+          <span class="text-slate-400 text-xs">⚙️</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== PREVIEW SANDBOX BANNER (SHOWN ONLY IN CANVAS) ==================== -->
+  <div id="previewModeBanner" class="hidden bg-indigo-950/70 border-b border-indigo-500/25 px-4 py-2 text-center text-xs text-indigo-200">
+    🧪 <strong>Canvas Preview Mode:</strong> External WebSockets are sandboxed here, so local BroadcastChannel P2P is active. Upload <code class="px-1 py-0.5 rounded bg-black/40">index.html</code> to <strong>GitHub Pages</strong> for live global WebRTC!
+  </div>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 py-6 sm:py-8">
+
+    <!-- ============================================================ -->
+    <!-- VIEW 1: STATIONTALK-STYLE HOME & LIVE JUNCTIONS DIRECTORY    -->
+    <!-- ============================================================ -->
+    <section id="viewDirectory" class="space-y-12">
+
+      <!-- StationTalk-style Hero -->
+      <div class="relative rounded-3xl glass p-6 sm:p-10 md:p-12 overflow-hidden border border-indigo-500/20">
+        <!-- Subtle decorative glow -->
+        <div class="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-indigo-600/20 blur-3xl"></div>
+        <div class="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-purple-600/15 blur-3xl"></div>
+
+        <div class="relative max-w-3xl space-y-5">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-xs font-semibold">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>Live Indian Voice Junctions + 1-on-1 Random Video</span>
+          </div>
+
+          <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white leading-[1.12]">
+            Talk to Strangers <span class="bg-gradient-to-r from-indigo-400 via-purple-400 to-fuchsia-400 bg-clip-text text-transparent">Free in India</span>
+          </h1>
+
+          <p class="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
+            Join anonymous group voice chat rooms across Indian cities &amp; topics — no email or phone signup. Listen first, speak when you're ready, or jump into an Omegle-style <strong class="text-white">Random Stranger Video</strong> call anytime.
+          </p>
+
+          <!-- StationTalk-style CTA Row -->
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <button id="heroJoinTalkBtn" class="px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:opacity-95 text-white font-bold text-sm shadow-lg shadow-indigo-600/30 transition-all flex items-center gap-2">
+              🎙️ Join to talk
+            </button>
+            <button id="heroRandomVideoBtn" class="px-5 py-3 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 border border-indigo-400/30 text-indigo-200 font-semibold text-sm transition-all flex items-center gap-2">
+              ⚡ Random Stranger Video
+            </button>
+            <button id="heroRecoverBtn" class="px-4 py-3 rounded-xl bg-transparent hover:bg-white/5 text-slate-400 hover:text-white text-xs sm:text-sm font-medium transition-all underline underline-offset-4">
+              Already a user? Recover your account
+            </button>
+          </div>
+
+          <!-- StationTalk-style Trust Strip -->
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs text-slate-400">
+            <span class="flex items-center gap-1.5"><span class="text-emerald-400">✓</span> Anonymous by default</span>
+            <span class="flex items-center gap-1.5"><span class="text-emerald-400">✓</span> Recoverable with a phrase</span>
+            <span class="flex items-center gap-1.5"><span class="text-emerald-400">✓</span> Listen first, no mic prompt</span>
+            <span class="flex items-center gap-1.5"><span class="text-emerald-400">✓</span> 18+ Moderated &amp; Free</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Stations / Junctions Directory -->
+      <div id="stationsSection" class="space-y-5 scroll-mt-20">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-white flex items-center gap-2">
+              🚉 Live Voice Junctions
+              <span id="totalOnlinePill" class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">
+                1 online
+              </span>
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-400 mt-1">
+              Every station is an Indian city or shared topic. Tap any junction to listen first.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Search Stations -->
+            <div class="relative flex-1 sm:flex-none">
+              <input id="stationSearchInput" type="text" placeholder="Search city or topic..." class="w-full sm:w-56 pl-9 pr-3 py-2 rounded-xl bg-slate-900/90 border border-white/10 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs">🔍</span>
+            </div>
+            <!-- Create Custom Room -->
+            <button id="openCreateStationBtn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold shadow-md shadow-indigo-600/20 transition-all whitespace-nowrap">
+              + Create Station
+            </button>
+          </div>
+        </div>
+
+        <!-- Category Filter Tabs (StationTalk City vs Topic split) -->
+        <div class="flex items-center gap-2 overflow-x-auto pb-1">
+          <button data-cat="all" class="station-cat-tab px-4 py-1.5 rounded-full text-xs font-semibold bg-indigo-600 text-white whitespace-nowrap transition-all">
+            All Junctions
+          </button>
+          <button data-cat="city" class="station-cat-tab px-4 py-1.5 rounded-full text-xs font-semibold bg-slate-900/90 border border-white/10 text-slate-300 hover:text-white whitespace-nowrap transition-all">
+            🏙️ Indian Cities
+          </button>
+          <button data-cat="topic" class="station-cat-tab px-4 py-1.5 rounded-full text-xs font-semibold bg-slate-900/90 border border-white/10 text-slate-300 hover:text-white whitespace-nowrap transition-all">
+            💬 Topics &amp; Language
+          </button>
+        </div>
+
+        <!-- Stations Grid -->
+        <div id="stationsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+
+      <!-- StationTalk-style "How It Works" 3-Step Section -->
+      <div class="space-y-5">
+        <div class="text-center max-w-xl mx-auto">
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white">How it works</h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">Simple, anonymous, and built for real conversations without pressure.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="glass rounded-2xl p-6 space-y-2.5">
+            <div class="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 font-extrabold text-sm flex items-center justify-center">1</div>
+            <h3 class="text-base font-bold text-white">Pick a room</h3>
+            <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+              Every station is a real Indian city or topic. Browse and tap in — no signup form, no email, no phone number required.
+            </p>
+          </div>
+          <div class="glass rounded-2xl p-6 space-y-2.5">
+            <div class="w-9 h-9 rounded-xl bg-purple-500/20 border border-purple-400/30 text-purple-300 font-extrabold text-sm flex items-center justify-center">2</div>
+            <h3 class="text-base font-bold text-white">Listen first</h3>
+            <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+              You join as a listener instantly, with no microphone prompt. Get a feel for the conversation before you say anything.
+            </p>
+          </div>
+          <div class="glass rounded-2xl p-6 space-y-2.5">
+            <div class="w-9 h-9 rounded-xl bg-fuchsia-500/20 border border-fuchsia-400/30 text-fuchsia-300 font-extrabold text-sm flex items-center justify-center">3</div>
+            <h3 class="text-base font-bold text-white">Speak when ready</h3>
+            <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+              Hop on stage whenever you want to talk, stay a listener the whole time, or switch to 1-on-1 Random Stranger Video.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- StationTalk-style FAQ Accordion -->
+      <div class="max-w-3xl mx-auto space-y-4 pb-6">
+        <h2 class="text-xl sm:text-2xl font-extrabold text-white text-center">Frequently asked questions</h2>
+        <div class="space-y-2.5">
+          <details class="glass rounded-2xl p-4 sm:p-5 group" open>
+            <summary class="flex items-center justify-between cursor-pointer font-semibold text-sm sm:text-base text-white">
+              <span>Is SunoWave completely free?</span>
+              <span class="text-indigo-400 group-open:rotate-45 transition-transform text-lg leading-none">+</span>
+            </summary>
+            <p class="mt-2.5 text-xs sm:text-sm text-slate-400 leading-relaxed">
+              Yes! Adults 18+ can join stations, listen, speak, use text chat, and start 1-on-1 random video calls 100% free. It runs directly peer-to-peer via WebRTC with zero backend costs.
+            </p>
+          </details>
+
+          <details class="glass rounded-2xl p-4 sm:p-5 group">
+            <summary class="flex items-center justify-between cursor-pointer font-semibold text-sm sm:text-base text-white">
+              <span>Do I need to sign up with email or phone?</span>
+              <span class="text-indigo-400 group-open:rotate-45 transition-transform text-lg leading-none">+</span>
+            </summary>
+            <p class="mt-2.5 text-xs sm:text-sm text-slate-400 leading-relaxed">
+              No. SunoWave generates an anonymous profile with a secret recovery phrase (click your avatar in the top-right) so you can keep your identity across visits without sharing personal data.
+            </p>
+          </details>
+
+          <details class="glass rounded-2xl p-4 sm:p-5 group">
+            <summary class="flex items-center justify-between cursor-pointer font-semibold text-sm sm:text-base text-white">
+              <span>Is it safe and moderated?</span>
+              <span class="text-indigo-400 group-open:rotate-45 transition-transform text-lg leading-none">+</span>
+            </summary>
+            <p class="mt-2.5 text-xs sm:text-sm text-slate-400 leading-relaxed">
+              Yes. Every speaker, listener, chat message, and random stranger call includes a <strong>🚩 Report</strong> button and local Mute/Block. Station hosts and global <strong>🛡️ Admins</strong> can force-mute or ban abusive users immediately.
+            </p>
+          </details>
+
+          <details class="glass rounded-2xl p-4 sm:p-5 group">
+            <summary class="flex items-center justify-between cursor-pointer font-semibold text-sm sm:text-base text-white">
+              <span>Can I talk with strangers in 1-on-1 video like Omegle?</span>
+              <span class="text-indigo-400 group-open:rotate-45 transition-transform text-lg leading-none">+</span>
+            </summary>
+            <p class="mt-2.5 text-xs sm:text-sm text-slate-400 leading-relaxed">
+              Yes! Tap <strong>⚡ Random Video</strong> in the top bar for instant Omegle-style 1-on-1 Video + Voice or Voice-Only matching with interest tags and Safe Blur protection.
+            </p>
+          </details>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- VIEW 2: ACTIVE STATION ROOM (LISTEN-FIRST STAGE + CHAT)      -->
+    <!-- ============================================================ -->
+    <section id="viewStationRoom" class="hidden space-y-4">
+      <!-- Room Header Bar -->
+      <div class="glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="leaveStationBtn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-semibold text-slate-200 transition-all">
+            ← Stations
+          </button>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span id="roomCodeBadge" class="px-2 py-0.5 rounded-md bg-indigo-500/20 border border-indigo-400/30 font-mono text-[11px] font-bold text-indigo-300">BCT</span>
+              <h2 id="roomTitleText" class="font-extrabold text-base sm:text-lg text-white truncate">Mumbai Junction</h2>
+              <span id="roomPrivateBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-bold">🔒 Private</span>
+            </div>
+            <div class="text-xs text-slate-400 flex items-center gap-2 mt-0.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span id="roomParticipantCount">1 in station</span>
+              <span>•</span>
+              <span id="roomListenStatus" class="text-indigo-300">Listening silently (mic off)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="spawnDemoPeerBtn" class="hidden px-3 py-2 rounded-xl bg-purple-600/25 hover:bg-purple-600/35 border border-purple-400/40 text-xs font-semibold text-purple-200 transition-all">
+            🤖 + Demo Peer
+          </button>
+          <button id="copyInviteBtn" class="px-3.5 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-400/40 text-xs font-semibold text-indigo-200 transition-all">
+            🔗 Copy Invite
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Split: Stage (Left) + Live Chat (Right) -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+        <!-- Stage & Listeners Column -->
+        <div class="lg:col-span-2 flex flex-col gap-4">
+          <!-- Speakers Stage -->
+          <div class="glass rounded-2xl p-5 flex-1 min-h-[300px] flex flex-col justify-between gap-5">
+            <div class="space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                  🎙️ On Stage (<span id="stageCount">0</span>)
+                </h3>
+                <span class="text-[11px] text-slate-500">Tap any user to mute or report</span>
+              </div>
+
+              <div id="speakersGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                <!-- Speaker tiles -->
+              </div>
+
+              <div id="emptyStageHint" class="text-center py-10 px-4 rounded-2xl border border-dashed border-white/10 bg-slate-900/40">
+                <div class="text-3xl mb-2">🎧</div>
+                <p class="text-sm font-semibold text-slate-200">Stage is open — listen or hop up!</p>
+                <p class="text-xs text-slate-400 mt-1">Click <strong>Join Stage</strong> below whenever you're ready to speak.</p>
+              </div>
+            </div>
+
+            <!-- Listeners Strip -->
+            <div class="pt-4 border-t border-white/10 space-y-2.5">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">
+                👂 Listeners (<span id="listenersCount">1</span>)
+              </h3>
+              <div id="listenersStrip" class="flex flex-wrap gap-2">
+                <!-- Listener pills -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Docked Stage & Reaction Controls -->
+          <div class="glass rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="toggleStageBtn" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:opacity-95 text-white text-xs sm:text-sm font-bold shadow-lg shadow-indigo-600/25 transition-all">
+                ✋ Join Stage
+              </button>
+              <button id="toggleMicBtn" class="hidden px-3.5 py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs sm:text-sm font-semibold transition-all">
+                🎙️ Mic On
+              </button>
+              <button id="toggleCamBtn" class="hidden px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 text-xs sm:text-sm font-semibold transition-all">
+                📷 Video Off
+              </button>
+            </div>
+
+            <!-- Emoji Reactions -->
+            <div class="flex items-center gap-1.5 bg-slate-900/80 px-2.5 py-1.5 rounded-xl border border-white/10">
+              <button data-react="🔥" class="react-btn text-base hover:scale-125 transition-transform px-1">🔥</button>
+              <button data-react="😂" class="react-btn text-base hover:scale-125 transition-transform px-1">😂</button>
+              <button data-react="👏" class="react-btn text-base hover:scale-125 transition-transform px-1">👏</button>
+              <button data-react="❤️" class="react-btn text-base hover:scale-125 transition-transform px-1">❤️</button>
+              <button data-react="☕" class="react-btn text-base hover:scale-125 transition-transform px-1">☕</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Room Text Chat Column -->
+        <div class="glass rounded-2xl flex flex-col h-[460px] lg:h-[540px] overflow-hidden">
+          <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">💬 Station Chat</h3>
+            <span class="text-[11px] text-slate-500">Ephemeral P2P</span>
+          </div>
+
+          <div id="roomChatMessages" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 text-sm">
+            <!-- Chat messages -->
+          </div>
+
+          <form id="roomChatForm" class="p-3 border-t border-white/10 flex gap-2">
+            <input id="roomChatInput" type="text" maxlength="240" autocomplete="off" placeholder="Say hello to the station..." class="flex-1 px-3.5 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold">
+              Send
+            </button>
+          </form>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- VIEW 3: OMEGLE-STYLE RANDOM STRANGER (1-ON-1 VIDEO / VOICE)  -->
+    <!-- ============================================================ -->
+    <section id="viewStranger" class="hidden space-y-5">
+
+      <!-- Setup Lobby (Before Connecting) -->
+      <div id="strangerLobby" class="max-w-2xl mx-auto glass rounded-3xl p-6 sm:p-8 space-y-6 border border-indigo-500/20">
+        <div class="text-center space-y-2">
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-500/15 border border-purple-400/30 text-purple-300 text-xs font-semibold">
+            ⚡ Direct WebRTC 1-on-1 Matchmaking
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-black text-white">Random Stranger Call</h2>
+          <p class="text-xs sm:text-sm text-slate-400">
+            Meet someone new across India in an instant 1-on-1 video or voice call — 100% free, peer-to-peer, and anonymous.
+          </p>
+        </div>
+
+        <!-- Mode Choice -->
+        <div class="grid grid-cols-2 gap-3">
+          <button id="modeVideoBtn" class="p-4 rounded-2xl bg-indigo-600/25 border-2 border-indigo-500 text-left transition-all">
+            <div class="text-2xl mb-1">📹</div>
+            <div class="font-bold text-sm text-white">Video + Voice</div>
+            <div class="text-[11px] text-indigo-200/80">Omegle-style live cam</div>
+          </button>
+          <button id="modeVoiceBtn" class="p-4 rounded-2xl bg-slate-900/80 border border-white/10 hover:border-white/25 text-left transition-all">
+            <div class="text-2xl mb-1">🎧</div>
+            <div class="font-bold text-sm text-white">Voice Only</div>
+            <div class="text-[11px] text-slate-400">No camera needed</div>
+          </button>
+        </div>
+
+        <!-- Optional Interest Tag -->
+        <div class="space-y-1.5">
+          <label class="block text-xs font-semibold text-slate-400">Optional Interest Tag (match with similar vibe)</label>
+          <input id="strangerInterestInput" type="text" maxlength="24" placeholder="e.g. cricket, coding, hindi, music (leave empty for anyone)" class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <!-- Safe Blur Option -->
+        <label class="flex items-center justify-between p-3.5 rounded-xl bg-slate-900/80 border border-white/10 cursor-pointer">
+          <div>
+            <div class="text-xs sm:text-sm font-semibold text-white">🛡️ Safe Blur Start</div>
+            <div class="text-[11px] text-slate-400">Keep stranger's video blurred until you tap to reveal</div>
+          </div>
+          <input id="safeBlurCheck" type="checkbox" checked class="w-5 h-5 accent-indigo-500 rounded" />
+        </label>
+
+        <button id="startStrangerBtn" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-fuchsia-600 hover:opacity-95 text-white font-bold text-sm sm:text-base shadow-lg shadow-indigo-600/30 transition-all">
+          ⚡ Start Matching
+        </button>
+      </div>
+
+      <!-- Active Stranger Call Interface -->
+      <div id="strangerActiveUI" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+        <!-- Video / Voice Stage -->
+        <div class="lg:col-span-2 flex flex-col gap-3">
+          <div class="relative rounded-2xl overflow-hidden bg-slate-950 border border-white/10 aspect-video flex items-center justify-center">
+            <!-- Remote Video -->
+            <video id="remoteStrangerVideo" autoplay playsinline class="w-full h-full object-cover stranger-blurred"></video>
+
+            <!-- Voice-Only Remote Avatar Placeholder -->
+            <div id="strangerVoicePlaceholder" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-slate-900 via-indigo-950/60 to-slate-950 gap-3">
+              <div id="strangerVoiceAvatar" class="w-24 h-24 rounded-full bg-indigo-600/30 border-2 border-indigo-400 flex items-center justify-center text-5xl shadow-xl">🎧</div>
+              <div id="strangerVoiceName" class="font-bold text-white text-lg">Stranger</div>
+              <div class="text-xs text-emerald-400 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Voice Connected
+              </div>
+            </div>
+
+            <!-- Searching Overlay -->
+            <div id="strangerSearchingOverlay" class="absolute inset-0 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center gap-4 p-6 text-center z-10">
+              <div class="w-14 h-14 rounded-full border-4 border-indigo-500/30 border-t-indigo-400 animate-spin"></div>
+              <div>
+                <h3 class="text-lg font-bold text-white">Looking for a stranger...</h3>
+                <p id="strangerSearchSub" class="text-xs text-slate-400 mt-1">Matching in global lobby via P2P WebRTC</p>
+              </div>
+              <button id="simulateStrangerBtn" class="hidden px-4 py-2 rounded-xl bg-purple-600/30 hover:bg-purple-600/45 border border-purple-400/40 text-xs font-semibold text-purple-200">
+                🧪 Simulate Stranger Match (Preview)
+              </button>
+            </div>
+
+            <!-- Safe Blur Unblur Overlay -->
+            <div id="unblurOverlay" class="hidden absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/30 gap-2">
+              <button id="unblurBtn" class="px-5 py-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/20 text-white text-xs sm:text-sm font-bold shadow-xl backdrop-blur-md">
+                👁️ Tap to Reveal Video
+              </button>
+              <span class="text-[11px] text-slate-300 bg-black/50 px-2.5 py-0.5 rounded-full">Safe Blur Active</span>
+            </div>
+
+            <!-- Remote Peer Badge -->
+            <div id="strangerPeerBadge" class="hidden absolute top-3 left-3 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/60 backdrop-blur-md border border-white/10 text-xs font-semibold text-white">
+              <span id="strangerPeerEmoji">👤</span>
+              <span id="strangerPeerName">Stranger</span>
+            </div>
+
+            <!-- Local PiP Video -->
+            <video id="localStrangerVideo" autoplay muted playsinline class="absolute bottom-3 right-3 z-20 w-28 sm:w-40 aspect-video rounded-xl object-cover border-2 border-white/20 bg-slate-900 shadow-2xl"></video>
+          </div>
+
+          <!-- Stranger Controls Bar -->
+          <div class="glass rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <button id="nextStrangerBtn" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-indigo-600/25">
+                ⏭️ Next (Esc ×2)
+              </button>
+              <button id="stopStrangerBtn" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-300 font-semibold text-xs sm:text-sm">
+                ⏹️ Stop
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="strangerMicBtn" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs sm:text-sm font-semibold text-white">
+                🎙️ Mic
+              </button>
+              <button id="strangerCamBtn" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs sm:text-sm font-semibold text-white">
+                📷 Cam
+              </button>
+              <button id="strangerBlurToggleBtn" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-semibold text-slate-200">
+                🛡️ Blur
+              </button>
+              <button id="reportStrangerBtn" title="Report Stranger" class="px-3 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-xs font-semibold text-rose-300 transition-all">
+                🚩 Report
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stranger Side Chat -->
+        <div class="glass rounded-2xl flex flex-col h-[420px] lg:h-auto lg:min-h-[460px] overflow-hidden">
+          <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">💬 Stranger Chat</h3>
+            <span id="strangerChatStatus" class="text-[11px] text-amber-400">Searching...</span>
+          </div>
+          <div id="strangerChatMessages" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 text-sm"></div>
+          <form id="strangerChatForm" class="p-3 border-t border-white/10 flex gap-2">
+            <input id="strangerChatInput" type="text" maxlength="240" autocomplete="off" placeholder="Type a message..." class="flex-1 px-3.5 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold">Send</button>
+          </form>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="border-t border-white/10 py-6 mt-auto">
+    <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div>
+        <strong class="text-slate-300">SunoWave</strong> • Free Anonymous Voice Junctions &amp; Random Video • Adults 18+
+      </div>
+      <div>100% Serverless WebRTC • Host Free on GitHub Pages</div>
+    </div>
+  </footer>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Create Custom Station Modal -->
+  <div id="createStationModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-white">🚉 Create Your Station</h3>
+        <button class="close-modal text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+      <form id="createStationForm" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1">Station Name</label>
+          <input id="newStationName" required maxlength="36" placeholder="e.g. Surat Late Night Chai" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1">Optional Password (End-to-End Encrypted)</label>
+          <input id="newStationPass" type="password" maxlength="40" placeholder="Leave blank for a public station" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:opacity-95 text-white font-bold text-sm">
+          Launch Station
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Profile & Recovery Phrase Modal -->
+  <div id="profileModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-white">⚙️ Anonymous Identity</h3>
+        <button class="close-modal text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1">Display Name</label>
+          <input id="profileNameInput" maxlength="20" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1.5">Profile Theme</label>
+          <div id="themePickerGrid" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1.5">Avatar Emoji</label>
+          <div id="emojiPickerGrid" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-900/90 border border-white/10 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-indigo-300">🔑 Secret Recovery Phrase</span>
+            <button id="copyPhraseBtn" type="button" class="text-[11px] text-slate-400 hover:text-white underline">Copy</button>
+          </div>
+          <code id="myRecoveryPhrase" class="block text-xs font-mono text-emerald-300 bg-black/40 p-2 rounded-lg select-all break-all"></code>
+          <div class="flex gap-2 pt-1">
+            <input id="recoverPhraseInput" placeholder="Paste phrase to recover account..." class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-white/10 text-xs text-white focus:outline-none focus:border-indigo-500" />
+            <button id="applyRecoverBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">Recover</button>
+          </div>
+        </div>
+      </div>
+
+      <button id="saveProfileBtn" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm">
+        Save Profile
+      </button>
+    </div>
+  </div>
+
+  <!-- Report User Modal -->
+  <div id="reportModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl max-w-md w-full p-6 space-y-4 border border-rose-500/30">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-white flex items-center gap-2">🚩 Report User</h3>
+        <button class="close-modal text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+      <div class="p-3 rounded-xl bg-slate-900/90 border border-white/10 text-xs text-slate-300">
+        Reporting: <strong id="reportTargetName" class="text-white">User</strong>
+        <span id="reportContextLabel" class="text-slate-400 ml-1"></span>
+      </div>
+      <form id="reportForm" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1.5">Reason for Report</label>
+          <select id="reportReasonSelect" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white focus:outline-none focus:border-rose-500">
+            <option value="Verbal Abuse / Hate Speech">Verbal Abuse / Hate Speech</option>
+            <option value="Harassment / Bullying">Harassment / Bullying</option>
+            <option value="Inappropriate / NSFW Camera">Inappropriate / NSFW Camera</option>
+            <option value="Spam / Mic Disruption">Spam / Mic Disruption</option>
+            <option value="Impersonation / Scam">Impersonation / Scam</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1">Additional Details (optional)</label>
+          <textarea id="reportDetailsInput" rows="2" maxlength="200" placeholder="Briefly describe what happened..." class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-white/10 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-rose-500"></textarea>
+        </div>
+        <label class="flex items-center gap-2.5 text-xs text-slate-300 cursor-pointer">
+          <input id="reportAutoBlockCheck" type="checkbox" checked class="w-4 h-4 accent-rose-500 rounded" />
+          <span>Also immediately mute &amp; block this user for me</span>
+        </label>
+        <div class="flex gap-2 pt-1">
+          <button type="button" class="close-modal flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm">Cancel</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-sm shadow-lg shadow-rose-600/20">Submit Report</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin Ban User Modal -->
+  <div id="banModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl max-w-md w-full p-6 space-y-4 border border-rose-500/40">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-rose-300 flex items-center gap-2">🚫 Ban Abusive User</h3>
+        <button class="close-modal text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+      <div class="p-3 rounded-xl bg-rose-950/40 border border-rose-500/20 text-xs text-rose-200">
+        Target: <strong id="banTargetName" class="text-white">User</strong>
+        <p class="text-[11px] text-rose-300/80 mt-1">This will immediately disconnect them and mute/hide them for everyone in the room.</p>
+      </div>
+      <form id="banForm" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1">Ban Reason</label>
+          <input id="banReasonInput" required maxlength="100" value="Abusive behavior / Community guidelines violation" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white focus:outline-none focus:border-rose-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1">Ban Duration</label>
+          <select id="banDurationSelect" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white focus:outline-none focus:border-rose-500">
+            <option value="3600000">1 Hour</option>
+            <option value="86400000" selected>24 Hours</option>
+            <option value="604800000">7 Days</option>
+            <option value="permanent">Permanent</option>
+          </select>
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button type="button" class="close-modal flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm">Cancel</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm">Confirm Ban</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin Command Center Modal -->
+  <div id="adminModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl max-w-2xl w-full p-6 space-y-5 border border-indigo-500/30 max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-indigo-600/20 border border-indigo-500/40 flex items-center justify-center text-lg">🛡️</span>
+          <div>
+            <h3 class="text-lg font-bold text-white">Space Station Admin Center</h3>
+            <p class="text-[11px] text-slate-400">Live moderation, abuse reports &amp; global ban enforcement</p>
+          </div>
+        </div>
+        <button class="close-modal text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+
+      <!-- Admin Login View -->
+      <div id="adminLoginView" class="space-y-4">
+        <div class="p-3.5 rounded-xl bg-indigo-500/10 border border-indigo-500/25 text-xs text-indigo-200 leading-relaxed">
+          Enter your Admin Passcode to unlock global moderation powers (ban abusive users, force-mute speakers, and review live reports).
+          <div class="mt-1.5 text-[11px] text-slate-400">
+            Default demo passcode: <code class="px-1.5 py-0.5 rounded bg-black/40 text-amber-300 select-all">SUNO-ADMIN-2026</code> (change <code class="text-indigo-300">ADMIN_PASSCODE</code> in <code>index.html</code> before deploying!)
+          </div>
+        </div>
+        <form id="adminLoginForm" class="space-y-3">
+          <input id="adminPasscodeInput" type="password" required placeholder="Enter Admin Passcode..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white focus:outline-none focus:border-indigo-500" />
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:opacity-95 text-white font-semibold text-sm">
+            🔓 Unlock Admin Role
+          </button>
+        </form>
+      </div>
+
+      <!-- Admin Dashboard View -->
+      <div id="adminDashboardView" class="hidden flex-1 flex flex-col gap-4 overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 bg-slate-900/90 p-1 rounded-xl border border-white/10">
+            <button id="adminTabReportsBtn" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 text-white">🚩 Live Reports (<span id="adminReportsCount">0</span>)</button>
+            <button id="adminTabBansBtn" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white">🚫 Banned Users (<span id="adminBansCount">0</span>)</button>
+          </div>
+          <button id="adminLogoutBtn" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-semibold text-slate-300">
+            🔒 Lock Admin
+          </button>
+        </div>
+
+        <div id="adminReportsList" class="flex-1 overflow-y-auto space-y-2.5 pr-1 max-h-[360px]"></div>
+        <div id="adminBansList" class="hidden flex-1 overflow-y-auto space-y-2.5 pr-1 max-h-[360px]"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Banned User Lockout Overlay -->
+  <div id="bannedOverlay" class="hidden fixed inset-0 z-[60] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass rounded-2xl max-w-md w-full p-7 text-center space-y-4 border border-rose-500/40">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-4xl">🚫</div>
+      <h2 class="text-xl font-extrabold text-white">Access Suspended</h2>
+      <p class="text-sm text-slate-300">
+        You have been banned from <strong class="text-indigo-400">Space Station</strong> by a moderator.
+      </p>
+      <div class="p-3.5 rounded-xl bg-slate-900/90 border border-white/10 text-left space-y-1.5 text-xs">
+        <div><span class="text-slate-400">Reason:</span> <strong id="bannedReasonText" class="text-rose-300">Abusive behavior</strong></div>
+        <div><span class="text-slate-400">Expires:</span> <strong id="bannedExpiryText" class="text-slate-200">24 Hours</strong></div>
+        <div><span class="text-slate-400">Moderator:</span> <strong id="bannedByText" class="text-slate-200">Admin</strong></div>
+      </div>
+      <p class="text-[11px] text-slate-500">
+        Please respect community guidelines. If an admin unbans you, access will restore automatically.
+      </p>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script type="module">
+    // ----------------------------------------------------------------
+    // 1. CONFIGURATION & STATIONTALK-STYLE INDIAN JUNCTIONS
+    // ----------------------------------------------------------------
+    const APP_ID = 'spacestation-p2p-2026';
+    // Change this passcode before deploying index.html to GitHub Pages!
+    const ADMIN_PASSCODE = 'SPACE-ADMIN-2026';
+    const RTC_CONFIG = {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+      ]
+    };
+
+    const PREBUILT_STATIONS = [
+      // Indian City Junctions (with authentic railway station codes)
+      { id: 'city-mumbai', code: 'BCT', category: 'city', name: 'Mumbai Junction', emoji: '🌊', desc: 'Marine Drive vibes, Bollywood, local train stories & late-night banter.' },
+      { id: 'city-delhi', code: 'NDLS', category: 'city', name: 'Delhi NCR', emoji: '🏛️', desc: 'Connaught Place adda, momos debates, metro tales & chill hangs.' },
+      { id: 'city-bengaluru', code: 'SBC', category: 'city', name: 'Bengaluru Tech', emoji: '💻', desc: 'Filter coffee, startups, traffic rants & Koramangala weekend plans.' },
+      { id: 'city-ahmedabad', code: 'ADI', category: 'city', name: 'Ahmedabad & Gujarat', emoji: '🪁', desc: 'Gujarati gupshup, fafda-jalebi, business talks & friendly adda.' },
+      { id: 'city-hyderabad', code: 'SC', category: 'city', name: 'Hyderabad Deccan', emoji: '🍛', desc: 'Biryani debates, HITEC City folks, Irani chai & Telugu/Hindi chats.' },
+      { id: 'city-pune', code: 'PUNE', category: 'city', name: 'Pune Campus', emoji: '🎓', desc: 'College life, weekend treks, music & chill conversations.' },
+      { id: 'city-jaipur', code: 'JP', category: 'city', name: 'Jaipur Pink City', emoji: '🏰', desc: 'Rajasthani warmth, travel stories, culture & evening tea.' },
+      { id: 'city-chennai', code: 'MAS', category: 'city', name: 'Chennai Central', emoji: '🌴', desc: 'Marina breeze, cinema, Tamil & English conversations.' },
+      { id: 'city-kolkata', code: 'HWH', category: 'city', name: 'Kolkata Adda', emoji: '🚋', desc: 'Deep adda, football, literature, music & Park Street evenings.' },
+      // Topic & Language Junctions
+      { id: 'topic-chai', code: 'CHAI', category: 'topic', name: 'Late Night Chai', emoji: '☕', desc: 'Unwind after a long day. Share stories, listen in, or just chill.' },
+      { id: 'topic-english', code: 'ENG', category: 'topic', name: 'English Practice', emoji: '🗣️', desc: 'Friendly junction to practise spoken English & build confidence.' },
+      { id: 'topic-hindi', code: 'HIN', category: 'topic', name: 'हिन्दी में बातचीत', emoji: '🇮🇳', desc: 'Desi gupshup, shayari, dosti aur dil ki baatein.' },
+      { id: 'topic-music', code: 'JAM', category: 'topic', name: 'Music & Singing', emoji: '🎸', desc: 'Sing live, play guitar, share indie playlists & vibe together.' },
+      { id: 'topic-gaming', code: 'GAME', category: 'topic', name: 'Gaming & Anime', emoji: '🎮', desc: 'BGMI, Valorant, cricket, anime theories & squad building.' },
+      { id: 'topic-study', code: 'STDY', category: 'topic', name: 'Study & Focus', emoji: '📚', desc: 'Silent co-working, JEE/UPSC/coding breaks & accountability.' }
+    ];
+
+    const AVATAR_EMOJIS = ['🦊', '🐼', '🦁', '🐯', '🦉', '🐙', '🦄', '🐝', '🎧', '🚀', '🌙', '☕', '🎸', '⚡'];
+    const AVATAR_COLORS = [
+      'from-indigo-500 to-purple-600',
+      'from-emerald-500 to-teal-600',
+      'from-rose-500 to-pink-600',
+      'from-amber-500 to-orange-600',
+      'from-sky-500 to-blue-600',
+      'from-fuchsia-500 to-purple-600'
+    ];
+
+    // Profile Themes (editable in Profile modal & applied to active room)
+    const PROFILE_THEMES = {
+      nebula: {
+        id: 'nebula',
+        label: 'Nebula Indigo',
+        swatch: 'from-indigo-500 via-purple-500 to-fuchsia-500',
+        bodyBg: 'radial-gradient(circle at 12% 8%, rgba(99, 102, 241, 0.16), transparent 36%), radial-gradient(circle at 88% 12%, rgba(168, 85, 247, 0.13), transparent 34%), #070b14',
+        roomBorder: 'rgba(129, 140, 248, 0.45)'
+      },
+      emerald: {
+        id: 'emerald',
+        label: 'Aurora Mint',
+        swatch: 'from-emerald-500 via-teal-500 to-cyan-500',
+        bodyBg: 'radial-gradient(circle at 12% 8%, rgba(16, 185, 129, 0.18), transparent 36%), radial-gradient(circle at 88% 12%, rgba(6, 182, 212, 0.14), transparent 34%), #051114',
+        roomBorder: 'rgba(52, 211, 153, 0.45)'
+      },
+      sunset: {
+        id: 'sunset',
+        label: 'Solar Sunset',
+        swatch: 'from-amber-500 via-orange-500 to-rose-500',
+        bodyBg: 'radial-gradient(circle at 12% 8%, rgba(245, 158, 11, 0.16), transparent 36%), radial-gradient(circle at 88% 12%, rgba(244, 63, 94, 0.14), transparent 34%), #12090e',
+        roomBorder: 'rgba(251, 146, 60, 0.45)'
+      },
+      midnight: {
+        id: 'midnight',
+        label: 'Cyber Rose',
+        swatch: 'from-fuchsia-500 via-pink-500 to-rose-500',
+        bodyBg: 'radial-gradient(circle at 12% 8%, rgba(217, 70, 239, 0.17), transparent 36%), radial-gradient(circle at 88% 12%, rgba(244, 63, 94, 0.13), transparent 34%), #0d0714',
+        roomBorder: 'rgba(232, 121, 249, 0.45)'
+      }
+    };
+
+    // Room loyalty thresholds
+    const ROOM_ADMIN_MS = 3 * 60 * 1000; // 3 minutes -> Room Admin
+    const ROOM_MOD_MS = 10 * 60 * 1000;  // 10 minutes -> Room Mod
+
+    // ----------------------------------------------------------------
+    // 2. UTILITIES, TOASTS & ANONYMOUS IDENTITY
+    // ----------------------------------------------------------------
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-900/95 border-indigo-500/40 text-slate-100',
+        success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200',
+        error: 'bg-rose-950/95 border-rose-500/40 text-rose-200'
+      };
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-medium shadow-xl backdrop-blur-md transition-all ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 250);
+      }, 3200);
+    }
+
+    function copyTextSafe(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function generateIdentity() {
+      const adj = ['Chill', 'Desi', 'Cosmic', 'Night', 'Indie', 'Swift', 'Mellow', 'Sunny', 'Silent', 'Bold'];
+      const noun = ['Chai', 'Vibe', 'Wave', 'Fox', 'Nomad', 'Rider', 'Star', 'Owl', 'Spark', 'Jumper'];
+      const words = ['mango', 'monsoon', 'lotus', 'sitar', 'chai', 'breeze', 'river', 'star', 'tiger', 'cloud', 'peacock', 'flame'];
+      const phrase = Array.from({ length: 4 }, () => words[Math.floor(Math.random() * words.length)]).join('-') + '-' + Math.floor(100 + Math.random() * 900);
+      return {
+        name: adj[Math.floor(Math.random() * adj.length)] + noun[Math.floor(Math.random() * noun.length)],
+        emoji: AVATAR_EMOJIS[Math.floor(Math.random() * AVATAR_EMOJIS.length)],
+        color: AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)],
+        phrase
+      };
+    }
+
+    let myProfile = (() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem('sw_live_profile_v1'));
+        if (saved && saved.name && saved.emoji && saved.color) {
+          return { theme: 'nebula', ...saved };
+        }
+      } catch (_) {}
+      const fresh = { ...generateIdentity(), theme: 'nebula' };
+      localStorage.setItem('sw_live_profile_v1', JSON.stringify(fresh));
+      return fresh;
+    })();
+
+    function applyProfileTheme() {
+      const th = PROFILE_THEMES[myProfile.theme] || PROFILE_THEMES.nebula;
+      document.body.style.background = th.bodyBg;
+      document.querySelectorAll('#viewStationRoom .glass').forEach(panel => {
+        panel.style.borderColor = th.roomBorder;
+      });
+    }
+
+    function saveProfile() {
+      localStorage.setItem('sw_live_profile_v1', JSON.stringify(myProfile));
+      applyProfileTheme();
+      const av = document.getElementById('headerAvatar');
+      av.textContent = myProfile.emoji;
+      av.className = `w-7 h-7 rounded-full flex items-center justify-center text-sm bg-gradient-to-br ${myProfile.color}`;
+      document.getElementById('headerName').textContent = myProfile.name;
+      if (stationState.profileAction) {
+        safeSend(stationState.profileAction, getMyStationPresence());
+        renderStationParticipants();
+      }
+    }
+
+    // ----------------------------------------------------------------
+    // 2B. ADMIN ROLE, BAN ENFORCEMENT & REPORT SYSTEM
+    // ----------------------------------------------------------------
+    const modState = {
+      isAdmin: sessionStorage.getItem('sw_is_admin') === 'true',
+      reports: (() => {
+        try { return JSON.parse(localStorage.getItem('sw_reports_v1')) || []; } catch (_) { return []; }
+      })(),
+      bannedMap: (() => {
+        const m = new Map();
+        try {
+          const arr = JSON.parse(localStorage.getItem('sw_bans_v1')) || [];
+          const now = Date.now();
+          arr.forEach(b => { if (!b.expiresAt || b.expiresAt > now) m.set(b.key, b); });
+        } catch (_) {}
+        return m;
+      })(),
+      myBan: (() => {
+        try {
+          const b = JSON.parse(localStorage.getItem('sw_self_ban_v1'));
+          if (b && (!b.expiresAt || b.expiresAt > Date.now())) return b;
+          localStorage.removeItem('sw_self_ban_v1');
+        } catch (_) {}
+        return null;
+      })(),
+      pendingReportTarget: null,
+      pendingBanTarget: null,
+      activeAdminTab: 'reports'
+    };
+
+    function persistModStorage() {
+      try {
+        localStorage.setItem('sw_reports_v1', JSON.stringify(modState.reports.slice(0, 60)));
+        localStorage.setItem('sw_bans_v1', JSON.stringify(Array.from(modState.bannedMap.values())));
+      } catch (_) {}
+    }
+
+    function getUserFingerprint(phrase) {
+      let hash = 0;
+      const str = String(phrase || 'guest');
+      for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) - hash) + str.charCodeAt(i);
+        hash |= 0;
+      }
+      return 'u_' + Math.abs(hash).toString(36);
+    }
+
+    const myUserId = () => getUserFingerprint(myProfile.phrase);
+
+    function isPeerBanned(peerId, userId) {
+      const now = Date.now();
+      for (const [k, rec] of modState.bannedMap.entries()) {
+        if (rec.expiresAt && rec.expiresAt <= now) {
+          modState.bannedMap.delete(k);
+          continue;
+        }
+        if ((peerId && rec.peerId === peerId) || (userId && rec.userId === userId)) return true;
+      }
+      return false;
+    }
+
+    function checkIfSelfBanned() {
+      if (!modState.myBan) return false;
+      if (modState.myBan.expiresAt && modState.myBan.expiresAt <= Date.now()) {
+        modState.myBan = null;
+        localStorage.removeItem('sw_self_ban_v1');
+        document.getElementById('bannedOverlay').classList.add('hidden');
+        return false;
+      }
+      enforceSelfBanUI();
+      return true;
+    }
+
+    function enforceSelfBanUI() {
+      if (!modState.myBan) return;
+      document.getElementById('bannedReasonText').textContent = modState.myBan.reason || 'Violation of community guidelines';
+      document.getElementById('bannedExpiryText').textContent = modState.myBan.expiresAt
+        ? new Date(modState.myBan.expiresAt).toLocaleString()
+        : 'Permanent';
+      document.getElementById('bannedByText').textContent = modState.myBan.adminName || 'Admin';
+      document.getElementById('bannedOverlay').classList.remove('hidden');
+    }
+
+    function updateAdminHeaderUI() {
+      const btn = document.getElementById('openAdminBtn');
+      const label = document.getElementById('adminBtnLabel');
+      const badge = document.getElementById('adminReportBadge');
+      const openReports = modState.reports.filter(r => !r.resolved).length;
+
+      if (modState.isAdmin) {
+        btn.className = 'relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-600/30 hover:bg-indigo-600/40 border border-indigo-400/50 text-xs font-semibold text-indigo-200 transition-all';
+        label.textContent = 'Admin ✓';
+        if (openReports > 0) {
+          badge.textContent = openReports > 9 ? '9+' : String(openReports);
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      } else {
+        btn.className = 'relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-white/10 text-xs font-semibold text-slate-300 hover:text-white transition-all';
+        label.textContent = 'Admin';
+        badge.classList.add('hidden');
+      }
+    }
+
+    function broadcastModAction(payload) {
+      if (dirModAction) safeSend(dirModAction, payload);
+      if (stationState.modAction) safeSend(stationState.modAction, payload);
+    }
+
+    function handleIncomingModAction(data) {
+      if (!data || !data.type) return;
+
+      if (data.type === 'ban') {
+        const key = data.userId || data.peerId;
+        if (key) {
+          modState.bannedMap.set(key, {
+            key,
+            peerId: data.peerId,
+            userId: data.userId,
+            name: data.targetName || 'User',
+            reason: data.reason || 'Abusive behavior',
+            adminName: data.adminName || 'Admin',
+            expiresAt: data.expiresAt || null,
+            createdAt: Date.now()
+          });
+          persistModStorage();
+        }
+
+        const isMe =
+          (data.userId && data.userId === myUserId()) ||
+          (data.peerId && (data.peerId === stationState.myPeerId || data.peerId === strangerState.myQueuePeerId));
+
+        if (isMe && !modState.isAdmin) {
+          modState.myBan = { reason: data.reason, adminName: data.adminName, expiresAt: data.expiresAt || null };
+          localStorage.setItem('sw_self_ban_v1', JSON.stringify(modState.myBan));
+          leaveStation(false);
+          stopStrangerMode(false);
+          enforceSelfBanUI();
+          return;
+        }
+
+        for (const [pid, p] of stationState.peers.entries()) {
+          if (pid === data.peerId || (data.userId && p.userId === data.userId)) {
+            stationState.blockedPeers.add(pid);
+            if (p.audioEl) { p.audioEl.muted = true; p.audioEl.remove(); }
+            stationState.peers.delete(pid);
+            appendSystemRoomNotice(`🛡️ ${p.name || 'User'} was banned by ${data.adminName || 'Admin'} (${data.reason})`);
+          }
+        }
+        renderStationParticipants();
+        renderAdminDashboard();
+      } else if (data.type === 'unban') {
+        const key = data.userId || data.peerId;
+        if (key) {
+          modState.bannedMap.delete(key);
+          persistModStorage();
+        }
+        if (modState.myBan && ((data.userId && data.userId === myUserId()) || (data.peerId && data.peerId === stationState.myPeerId))) {
+          modState.myBan = null;
+          localStorage.removeItem('sw_self_ban_v1');
+          document.getElementById('bannedOverlay').classList.add('hidden');
+          showToast('An admin lifted your ban. Welcome back!', 'success');
+        }
+        renderAdminDashboard();
+      } else if (data.type === 'force_mute') {
+        const isMe = (data.peerId && data.peerId === stationState.myPeerId) || (data.userId && data.userId === myUserId());
+        if (isMe && stationState.onStage) {
+          stopLocalStationMedia();
+          updateStageButtonsUI();
+          if (stationState.profileAction) safeSend(stationState.profileAction, getMyStationPresence());
+          renderStationParticipants();
+          showToast(`🔇 You were moved off stage by ${data.adminName || 'Room Admin'}`, 'error');
+        }
+      } else if (data.type === 'room_mute_mic') {
+        const isMe = (data.peerId && data.peerId === stationState.myPeerId) || (data.userId && data.userId === myUserId());
+        if (isMe && stationState.onStage && !stationState.micMuted) {
+          stationState.micMuted = true;
+          if (stationState.localAudioStream) {
+            stationState.localAudioStream.getAudioTracks().forEach(t => (t.enabled = false));
+          }
+          updateStageButtonsUI();
+          if (stationState.profileAction) safeSend(stationState.profileAction, getMyStationPresence());
+          renderStationParticipants();
+          showToast(`🔇 Your mic was muted by ${data.adminName || 'Room Mod'}`, 'error');
+        }
+      }
+    }
+
+    function handleIncomingReport(report) {
+      if (!report || !report.id) return;
+      if (modState.reports.some(r => r.id === report.id)) return;
+      modState.reports.unshift(report);
+      persistModStorage();
+      updateAdminHeaderUI();
+      renderAdminDashboard();
+      if (modState.isAdmin) showToast(`🚩 New Report: ${report.targetName} (${report.reason})`, 'error');
+    }
+
+    function openReportModal(target) {
+      modState.pendingReportTarget = target;
+      document.getElementById('reportTargetName').textContent = target.name || 'User';
+      document.getElementById('reportContextLabel').textContent = target.context ? `• ${target.context}` : '';
+      document.getElementById('reportDetailsInput').value = '';
+      document.getElementById('reportAutoBlockCheck').checked = true;
+      document.getElementById('reportModal').classList.remove('hidden');
+    }
+
+    function openBanModal(target) {
+      if (!modState.isAdmin && !stationState.isHost) {
+        showToast('Only Admins or Station Hosts can ban users.', 'error');
+        return;
+      }
+      modState.pendingBanTarget = target;
+      document.getElementById('banTargetName').textContent = target.name || 'User';
+      document.getElementById('banReasonInput').value = target.defaultReason || 'Abusive behavior / Community guidelines violation';
+      document.getElementById('banModal').classList.remove('hidden');
+    }
+
+    function executeAdminBan({ peerId, userId, name, reason, durationMs }) {
+      const expiresAt = durationMs === 'permanent' ? null : Date.now() + Number(durationMs);
+      const payload = {
+        type: 'ban',
+        peerId: peerId || null,
+        userId: userId || null,
+        targetName: name || 'User',
+        reason,
+        expiresAt,
+        adminName: modState.isAdmin ? `${myProfile.name} (Admin)` : `${myProfile.name} (Host)`
+      };
+      handleIncomingModAction(payload);
+      broadcastModAction(payload);
+      showToast(`🚫 Banned ${name || 'User'}`, 'success');
+    }
+
+    function renderAdminDashboard() {
+      const loginView = document.getElementById('adminLoginView');
+      const dashView = document.getElementById('adminDashboardView');
+      if (!loginView || !dashView) return;
+
+      loginView.classList.toggle('hidden', modState.isAdmin);
+      dashView.classList.toggle('hidden', !modState.isAdmin);
+      if (!modState.isAdmin) return;
+
+      const reportsEl = document.getElementById('adminReportsList');
+      const bansEl = document.getElementById('adminBansList');
+      const openReports = modState.reports.filter(r => !r.resolved);
+      document.getElementById('adminReportsCount').textContent = openReports.length;
+      document.getElementById('adminBansCount').textContent = modState.bannedMap.size;
+
+      reportsEl.classList.toggle('hidden', modState.activeAdminTab !== 'reports');
+      bansEl.classList.toggle('hidden', modState.activeAdminTab !== 'bans');
+
+      if (openReports.length === 0) {
+        reportsEl.innerHTML = `<div class="text-center py-10 text-xs text-slate-500">🎉 No pending abuse reports!</div>`;
+      } else {
+        reportsEl.innerHTML = openReports.map(r => `
+          <div class="p-3.5 rounded-xl bg-slate-900/90 border border-white/10 space-y-2">
+            <div class="text-xs font-bold text-white flex flex-wrap items-center gap-1.5">
+              <span class="text-rose-400">🚩</span> ${escapeHtml(r.targetName)}
+              <span class="px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-300 text-[10px]">${escapeHtml(r.reason)}</span>
+            </div>
+            <div class="text-[11px] text-slate-400">
+              Reported by ${escapeHtml(r.reporterName)} • ${escapeHtml(r.context || 'SunoWave')} • ${new Date(r.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            </div>
+            ${r.details ? `<p class="text-xs text-slate-300 bg-black/30 px-2.5 py-1.5 rounded-lg">"${escapeHtml(r.details)}"</p>` : ''}
+            <div class="flex items-center gap-2 pt-1">
+              <button data-ban-report="${r.id}" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold">🚫 Ban User</button>
+              <button data-dismiss-report="${r.id}" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">✓ Dismiss</button>
+            </div>
+          </div>
+        `).join('');
+
+        reportsEl.querySelectorAll('[data-ban-report]').forEach(btn => {
+          btn.onclick = () => {
+            const rep = modState.reports.find(x => x.id === btn.dataset.banReport);
+            if (!rep) return;
+            rep.resolved = true;
+            persistModStorage();
+            updateAdminHeaderUI();
+            openBanModal({ peerId: rep.targetPeerId, userId: rep.targetUserId, name: rep.targetName, defaultReason: rep.reason });
+          };
+        });
+
+        reportsEl.querySelectorAll('[data-dismiss-report]').forEach(btn => {
+          btn.onclick = () => {
+            const rep = modState.reports.find(x => x.id === btn.dataset.dismissReport);
+            if (rep) rep.resolved = true;
+            persistModStorage();
+            updateAdminHeaderUI();
+            renderAdminDashboard();
+          };
+        });
+      }
+
+      const bans = Array.from(modState.bannedMap.values());
+      if (bans.length === 0) {
+        bansEl.innerHTML = `<div class="text-center py-10 text-xs text-slate-500">No active bans.</div>`;
+      } else {
+        bansEl.innerHTML = bans.map(b => `
+          <div class="p-3.5 rounded-xl bg-slate-900/90 border border-white/10 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-white truncate">🚫 ${escapeHtml(b.name)}</div>
+              <div class="text-[11px] text-rose-300 truncate">${escapeHtml(b.reason)}</div>
+              <div class="text-[10px] text-slate-500">Expires: ${b.expiresAt ? new Date(b.expiresAt).toLocaleString() : 'Permanent'} • By ${escapeHtml(b.adminName || 'Admin')}</div>
+            </div>
+            <button data-unban-key="${escapeHtml(b.key)}" class="shrink-0 px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs font-semibold">
+              Unban
+            </button>
+          </div>
+        `).join('');
+
+        bansEl.querySelectorAll('[data-unban-key]').forEach(btn => {
+          btn.onclick = () => {
+            const rec = modState.bannedMap.get(btn.dataset.unbanKey);
+            if (!rec) return;
+            const payload = { type: 'unban', peerId: rec.peerId, userId: rec.userId };
+            handleIncomingModAction(payload);
+            broadcastModAction(payload);
+            showToast(`Unbanned ${rec.name}`, 'success');
+          };
+        });
+      }
+    }
+
+    // ----------------------------------------------------------------
+    // 3. ZERO-BACKEND P2P TRANSPORT (TRYSTERO + CANVAS PREVIEW FALLBACK)
+    // ----------------------------------------------------------------
+    let isPreviewMode = false;
+    let trysteroJoinRoom = null;
+    let trysteroSelfId = 'local-' + Math.random().toString(36).slice(2, 9);
+
+    function isWebSocketRestricted() {
+      try {
+        const ws = new WebSocket('wss://echo.websocket.events/.ws');
+        ws.close();
+        return false;
+      } catch (_) {
+        return true;
+      }
+    }
+
+    function createLocalFallbackRoom(roomId) {
+      const channelName = `${APP_ID}::${roomId}`;
+      const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(channelName) : null;
+      const peerId = trysteroSelfId;
+      const actionHandlers = new Map();
+      const joinCbs = [];
+      const leaveCbs = [];
+      const knownPeers = new Set();
+
+      const post = (msg) => {
+        if (bc) {
+          try { bc.postMessage({ ...msg, from: peerId }); } catch (_) {}
+        }
+      };
+
+      if (bc) {
+        bc.onmessage = (ev) => {
+          const msg = ev.data;
+          if (!msg || msg.from === peerId) return;
+          if (msg.target && msg.target !== peerId) return;
+
+          if (msg.sys === 'hello') {
+            if (!knownPeers.has(msg.from)) {
+              knownPeers.add(msg.from);
+              joinCbs.forEach(cb => cb({ peerId: msg.from }));
+              post({ sys: 'hello_ack', target: msg.from });
+            }
+          } else if (msg.sys === 'hello_ack') {
+            if (!knownPeers.has(msg.from)) {
+              knownPeers.add(msg.from);
+              joinCbs.forEach(cb => cb({ peerId: msg.from }));
+            }
+          } else if (msg.sys === 'bye') {
+            if (knownPeers.has(msg.from)) {
+              knownPeers.delete(msg.from);
+              leaveCbs.forEach(cb => cb({ peerId: msg.from }));
+            }
+          } else if (msg.action && actionHandlers.has(msg.action)) {
+            actionHandlers.get(msg.action).forEach(cb => cb(msg.payload, { peerId: msg.from }));
+          }
+        };
+        setTimeout(() => post({ sys: 'hello' }), 60);
+      }
+
+      return {
+        getPeers: () => Array.from(knownPeers),
+        onPeerJoin: (cb) => joinCbs.push(cb),
+        onPeerLeave: (cb) => leaveCbs.push(cb),
+        onPeerStream: () => {},
+        addStream: () => {},
+        removeStream: () => {},
+        makeAction: (name) => {
+          if (!actionHandlers.has(name)) actionHandlers.set(name, []);
+          return {
+            send: (payload, opts = {}) => post({ action: name, payload, target: opts.target || null }),
+            onMessage: (cb) => actionHandlers.get(name).push(cb)
+          };
+        },
+        leave: () => {
+          post({ sys: 'bye' });
+          if (bc) bc.close();
+        }
+      };
+    }
+
+    async function initTransportLayer() {
+      if (isWebSocketRestricted()) {
+        isPreviewMode = true;
+      } else {
+        try {
+          const mod = await import('https://esm.sh/trystero@0.27.0/nostr');
+          trysteroJoinRoom = mod.joinRoom;
+          trysteroSelfId = mod.selfId || trysteroSelfId;
+          isPreviewMode = false;
+        } catch (_) {
+          isPreviewMode = true;
+        }
+      }
+
+      if (isPreviewMode) {
+        document.getElementById('previewModeBanner').classList.remove('hidden');
+        document.getElementById('p2pStatusText').textContent = 'Preview Mode (Local P2P)';
+        document.getElementById('spawnDemoPeerBtn').classList.remove('hidden');
+        document.getElementById('simulateStrangerBtn').classList.remove('hidden');
+      } else {
+        document.getElementById('p2pStatusText').textContent = 'Live Global WebRTC P2P';
+      }
+    }
+
+    function connectRoom(config, roomId) {
+      if (isPreviewMode || !trysteroJoinRoom) {
+        return createLocalFallbackRoom(roomId);
+      }
+      const rawRoom = trysteroJoinRoom(config, roomId);
+      return {
+        getPeers: () => Object.keys(rawRoom.getPeers ? rawRoom.getPeers() : {}),
+        onPeerJoin: (cb) => rawRoom.onPeerJoin(pid => cb({ peerId: pid })),
+        onPeerLeave: (cb) => rawRoom.onPeerLeave(pid => cb({ peerId: pid })),
+        onPeerStream: (cb) => rawRoom.onPeerStream((stream, pid, meta) => cb(stream, pid, meta)),
+        addStream: (stream, opts = {}) => rawRoom.addStream(stream, opts.target, opts.metadata),
+        removeStream: (stream, opts = {}) => rawRoom.removeStream(stream, opts.target),
+        makeAction: (name) => {
+          const [sendFn, getFn] = rawRoom.makeAction(name);
+          return {
+            send: (data, opts = {}) => sendFn(data, opts.target),
+            onMessage: (cb) => getFn((data, pid) => cb(data, { peerId: pid }))
+          };
+        },
+        leave: () => rawRoom.leave()
+      };
+    }
+
+    function safeSend(action, payload, opts = {}) {
+      try {
+        if (action && typeof action.send === 'function') action.send(payload, opts);
+      } catch (_) {}
+    }
+
+    // ----------------------------------------------------------------
+    // 4. DIRECTORY PRESENCE & STATIONTALK JUNCTION CARDS
+    // ----------------------------------------------------------------
+    const directoryPeers = new Map();
+    let directoryRoom = null;
+    let dirPresenceAction = null;
+    let dirModAction = null;
+    let dirReportAction = null;
+    let currentActiveStationId = null;
+    let activeCategoryFilter = 'all';
+    let stationSearchQuery = '';
+
+    function initDirectoryPresence() {
+      try {
+        directoryRoom = connectRoom({ appId: APP_ID, rtcConfig: RTC_CONFIG }, '__sw_directory_v1__');
+        dirPresenceAction = directoryRoom.makeAction('presence');
+        dirModAction = directoryRoom.makeAction('mod_action');
+        dirReportAction = directoryRoom.makeAction('abuse_report');
+
+        dirPresenceAction.onMessage((data, { peerId }) => {
+          if (data && typeof data.stationId !== 'undefined') {
+            directoryPeers.set(peerId, data.stationId);
+            renderStationsGrid();
+          }
+        });
+        dirModAction.onMessage((data) => handleIncomingModAction(data));
+        dirReportAction.onMessage((report) => handleIncomingReport(report));
+
+        directoryRoom.onPeerJoin(({ peerId }) => {
+          safeSend(dirPresenceAction, { stationId: currentActiveStationId }, { target: peerId });
+        });
+        directoryRoom.onPeerLeave(({ peerId }) => {
+          directoryPeers.delete(peerId);
+          renderStationsGrid();
+        });
+      } catch (_) {}
+    }
+
+    function broadcastDirectoryPresence(stationId) {
+      currentActiveStationId = stationId;
+      if (dirPresenceAction) safeSend(dirPresenceAction, { stationId });
+      renderStationsGrid();
+    }
+
+    function renderStationsGrid() {
+      const grid = document.getElementById('stationsGrid');
+      const counts = {};
+      directoryPeers.forEach(sid => { if (sid) counts[sid] = (counts[sid] || 0) + 1; });
+      if (currentActiveStationId) counts[currentActiveStationId] = (counts[currentActiveStationId] || 0) + 1;
+
+      const totalOnline = directoryPeers.size + 1;
+      document.getElementById('totalOnlinePill').textContent = `${totalOnline} online`;
+
+      const filtered = PREBUILT_STATIONS.filter(st => {
+        if (activeCategoryFilter !== 'all' && st.category !== activeCategoryFilter) return false;
+        if (stationSearchQuery) {
+          const q = stationSearchQuery.toLowerCase();
+          return st.name.toLowerCase().includes(q) || st.code.toLowerCase().includes(q) || st.desc.toLowerCase().includes(q);
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-12 glass rounded-2xl text-sm text-slate-400">No junctions match "${escapeHtml(stationSearchQuery)}". Create your own station!</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(st => {
+        const liveCount = counts[st.id] || 0;
+        return `
+          <button data-station-id="${st.id}" class="station-board-card rounded-2xl p-4 sm:p-5 text-left flex flex-col justify-between gap-4 group">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded-md bg-indigo-500/20 border border-indigo-400/30 font-mono text-[11px] font-bold text-indigo-300 tracking-wider">${st.code}</span>
+                  <span class="text-lg">${st.emoji}</span>
+                </div>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${liveCount > 0 ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-slate-800/90 text-slate-400 border border-white/5'}">
+                  <span class="w-1.5 h-1.5 rounded-full ${liveCount > 0 ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}"></span>
+                  ${liveCount > 0 ? `${liveCount} listening` : 'Open'}
+                </span>
+              </div>
+
+              <div>
+                <h3 class="font-bold text-base text-white group-hover:text-indigo-300 transition-colors">${escapeHtml(st.name)}</h3>
+                <p class="text-xs text-slate-400 mt-1 line-clamp-2 leading-relaxed">${escapeHtml(st.desc)}</p>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-white/5 text-xs">
+              <span class="text-slate-500 capitalize">${st.category === 'city' ? '🏙️ City Junction' : '💬 Topic Room'}</span>
+              <span class="font-semibold text-indigo-400 group-hover:translate-x-0.5 transition-transform">Listen in →</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-station-id]').forEach(btn => {
+        btn.onclick = () => {
+          const st = PREBUILT_STATIONS.find(x => x.id === btn.dataset.stationId);
+          if (st) enterStation(st.id, st.name, st.emoji, null, false, st.code);
+        };
+      });
+    }
+
+    // ----------------------------------------------------------------
+    // 5. MODE 1: ACTIVE STATION ROOM (LISTEN-FIRST VOICE & VIDEO)
+    // ----------------------------------------------------------------
+    const stationState = {
+      room: null,
+      roomId: null,
+      roomName: '',
+      roomCode: 'LIVE',
+      roomEmoji: '🎙️',
+      isPrivate: false,
+      isHost: false,
+      myPeerId: null,
+      onStage: false,
+      micMuted: false,
+      camOn: false,
+      localAudioStream: null,
+      localVideoStream: null,
+      peers: new Map(),
+      blockedPeers: new Set(),
+      profileAction: null,
+      chatAction: null,
+      reactAction: null,
+      modAction: null,
+      audioCtx: null,
+      analysers: new Map(),
+      speakingRaf: null,
+      joinedAt: 0,
+      roleTimer: null,
+      roomRole: 'member' // 'member' | 'mod' | 'admin'
+    };
+
+    function getMyRoomRole() {
+      if (stationState.isHost) return 'admin';
+      const elapsed = stationState.joinedAt ? (Date.now() - stationState.joinedAt) : 0;
+      let role = 'member';
+      if (elapsed >= ROOM_MOD_MS) role = 'mod';
+      else if (elapsed >= ROOM_ADMIN_MS) role = 'admin';
+
+      // First person to spend 3+ min becomes Room Admin unless another peer already claims Room Admin
+      if (role === 'admin') {
+        const anotherRoomAdmin = Array.from(stationState.peers.values()).some(p => p.roomRole === 'admin');
+        if (anotherRoomAdmin && elapsed < ROOM_MOD_MS) role = 'mod';
+      }
+      return role;
+    }
+
+    function canModerateCurrentRoom() {
+      const role = getMyRoomRole();
+      return modState.isAdmin || stationState.isHost || role === 'admin' || role === 'mod';
+    }
+
+    function getRoleBadgeHtml(p) {
+      if (p.isAdmin) {
+        return '<span class="px-1.5 py-0.5 rounded bg-indigo-500/25 border border-indigo-400/40 text-indigo-300 text-[9px] font-bold">🛡️ ADMIN</span>';
+      }
+      if (p.roomRole === 'admin') {
+        return '<span class="px-1.5 py-0.5 rounded bg-amber-500/25 border border-amber-400/40 text-amber-300 text-[9px] font-bold">👑 ROOM ADMIN</span>';
+      }
+      if (p.roomRole === 'mod') {
+        return '<span class="px-1.5 py-0.5 rounded bg-emerald-500/25 border border-emerald-400/40 text-emerald-300 text-[9px] font-bold">⚔️ MOD</span>';
+      }
+      return '';
+    }
+
+    function startRoomRoleTimer() {
+      if (stationState.roleTimer) clearInterval(stationState.roleTimer);
+      stationState.roleTimer = setInterval(() => {
+        if (!stationState.roomId) return;
+        const nextRole = getMyRoomRole();
+        if (nextRole !== stationState.roomRole) {
+          stationState.roomRole = nextRole;
+          if (nextRole === 'admin') {
+            showToast('👑 You spent 3 mins in this room — you are now Room Admin!', 'success');
+            appendSystemRoomNotice(`👑 ${myProfile.name} earned Room Admin (3m milestone).`);
+          } else if (nextRole === 'mod') {
+            showToast('⚔️ You spent 10 mins in this room — you are now Room Mod!', 'success');
+            appendSystemRoomNotice(`⚔️ ${myProfile.name} earned Room Mod (10m milestone).`);
+          }
+          if (stationState.profileAction) safeSend(stationState.profileAction, getMyStationPresence());
+          renderStationParticipants();
+        }
+      }, 5000);
+    }
+
+    function getMyStationPresence() {
+      const roomRole = getMyRoomRole();
+      return {
+        name: myProfile.name,
+        emoji: myProfile.emoji,
+        color: myProfile.color,
+        theme: myProfile.theme || 'nebula',
+        userId: myUserId(),
+        isAdmin: modState.isAdmin,
+        roomRole,
+        onStage: stationState.onStage,
+        micMuted: stationState.micMuted,
+        camOn: stationState.camOn
+      };
+    }
+
+    async function enterStation(roomId, roomName, roomEmoji = '🎙️', password = null, isHost = false, roomCode = 'LIVE') {
+      if (checkIfSelfBanned()) return;
+      await leaveStation(false);
+      await stopStrangerMode(false);
+
+      stationState.roomId = roomId;
+      stationState.roomName = roomName;
+      stationState.roomCode = roomCode;
+      stationState.roomEmoji = roomEmoji;
+      stationState.isPrivate = Boolean(password);
+      stationState.isHost = Boolean(isHost);
+      stationState.joinedAt = Date.now();
+      stationState.roomRole = isHost ? 'admin' : 'member';
+      stationState.onStage = false;
+      stationState.micMuted = false;
+      stationState.camOn = false;
+      stationState.peers.clear();
+      stationState.myPeerId = trysteroSelfId;
+
+      switchView('station');
+      applyProfileTheme();
+      startRoomRoleTimer();
+      document.getElementById('roomCodeBadge').textContent = roomCode;
+      document.getElementById('roomTitleText').textContent = `${roomEmoji} ${roomName}`;
+      document.getElementById('roomPrivateBadge').classList.toggle('hidden', !stationState.isPrivate);
+      document.getElementById('roomChatMessages').innerHTML = '';
+      appendSystemRoomNotice(`Joined ${roomName} as a listener. Spend 3m for Room Admin, 10m for Room Mod.`);
+      updateStageButtonsUI();
+
+      try {
+        const cfg = { appId: APP_ID, rtcConfig: RTC_CONFIG };
+        if (password) cfg.password = password;
+        const room = connectRoom(cfg, `station-${roomId}`);
+        stationState.room = room;
+
+        stationState.profileAction = room.makeAction('profile');
+        stationState.chatAction = room.makeAction('chat');
+        stationState.reactAction = room.makeAction('react');
+        stationState.modAction = room.makeAction('mod_action');
+
+        stationState.modAction.onMessage((data) => handleIncomingModAction(data));
+
+        stationState.profileAction.onMessage((data, { peerId: pid }) => {
+          if (isPeerBanned(pid, data?.userId)) {
+            stationState.blockedPeers.add(pid);
+            return;
+          }
+          const existing = stationState.peers.get(pid) || {};
+          stationState.peers.set(pid, { ...existing, ...data });
+          renderStationParticipants();
+        });
+
+        stationState.chatAction.onMessage((data, { peerId: pid }) => {
+          const peer = stationState.peers.get(pid) || { name: 'Guest', emoji: '👤' };
+          if (stationState.blockedPeers.has(pid) || isPeerBanned(pid, peer.userId)) return;
+          appendRoomChatMessage(peer.name, peer.emoji, data.text, false, {
+            peerId: pid,
+            userId: peer.userId,
+            isAdmin: Boolean(peer.isAdmin)
+          });
+        });
+
+        stationState.reactAction.onMessage((data, { peerId: pid }) => {
+          if (stationState.blockedPeers.has(pid)) return;
+          if (data?.emoji) spawnFloatingEmoji(data.emoji);
+        });
+
+        room.onPeerJoin(({ peerId: pid }) => {
+          safeSend(stationState.profileAction, getMyStationPresence(), { target: pid });
+          if (stationState.localAudioStream) room.addStream(stationState.localAudioStream, { target: pid, metadata: { kind: 'audio' } });
+          if (stationState.localVideoStream) room.addStream(stationState.localVideoStream, { target: pid, metadata: { kind: 'video' } });
+        });
+
+        room.onPeerLeave(({ peerId: pid }) => {
+          const p = stationState.peers.get(pid);
+          if (p?.audioEl) p.audioEl.remove();
+          stationState.peers.delete(pid);
+          stationState.analysers.delete(pid);
+          renderStationParticipants();
+        });
+
+        room.onPeerStream((stream, pid, meta) => {
+          if (stationState.blockedPeers.has(pid)) return;
+          const peer = stationState.peers.get(pid) || { name: 'Speaker', emoji: '🎙️', onStage: true };
+          if (meta?.kind === 'video' || stream.getVideoTracks().length > 0) {
+            peer.videoStream = stream;
+            peer.camOn = true;
+          } else {
+            if (!peer.audioEl) {
+              const audio = document.createElement('audio');
+              audio.autoplay = true;
+              audio.playsInline = true;
+              document.body.appendChild(audio);
+              peer.audioEl = audio;
+            }
+            peer.audioEl.srcObject = stream;
+            peer.audioEl.muted = stationState.blockedPeers.has(pid);
+            attachSpeakingDetector(pid, stream);
+          }
+          stationState.peers.set(pid, peer);
+          renderStationParticipants();
+        });
+
+        broadcastDirectoryPresence(roomId);
+        renderStationParticipants();
+        startSpeakingLoop();
+      } catch (err) {
+        showToast('Could not connect to station: ' + err.message, 'error');
+      }
+    }
+
+    async function leaveStation(returnToDirectory = true) {
+      stopLocalStationMedia();
+      if (stationState.roleTimer) { clearInterval(stationState.roleTimer); stationState.roleTimer = null; }
+      if (stationState.speakingRaf) cancelAnimationFrame(stationState.speakingRaf);
+      stationState.peers.forEach(p => { if (p.audioEl) p.audioEl.remove(); });
+      stationState.peers.clear();
+      stationState.analysers.clear();
+      if (stationState.room) {
+        try { stationState.room.leave(); } catch (_) {}
+      }
+      stationState.room = null;
+      stationState.roomId = null;
+      stationState.joinedAt = 0;
+      stationState.roomRole = 'member';
+      stationState.profileAction = null;
+      stationState.chatAction = null;
+      stationState.reactAction = null;
+      stationState.modAction = null;
+      broadcastDirectoryPresence(null);
+      if (returnToDirectory) switchView('directory');
+    }
+
+    function stopLocalStationMedia() {
+      if (stationState.localAudioStream) {
+        if (stationState.room) {
+          try { stationState.room.removeStream(stationState.localAudioStream); } catch (_) {}
+        }
+        stationState.localAudioStream.getTracks().forEach(t => t.stop());
+        stationState.localAudioStream = null;
+      }
+      if (stationState.localVideoStream) {
+        if (stationState.room) {
+          try { stationState.room.removeStream(stationState.localVideoStream); } catch (_) {}
+        }
+        stationState.localVideoStream.getTracks().forEach(t => t.stop());
+        stationState.localVideoStream = null;
+      }
+      stationState.onStage = false;
+      stationState.micMuted = false;
+      stationState.camOn = false;
+      stationState.analysers.delete('self');
+    }
+
+    async function toggleStage() {
+      if (!stationState.onStage) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+          stationState.localAudioStream = stream;
+          stationState.onStage = true;
+          stationState.micMuted = false;
+          if (stationState.room) stationState.room.addStream(stream, { metadata: { kind: 'audio' } });
+          attachSpeakingDetector('self', stream);
+          showToast('🎙️ You are now on stage!', 'success');
+        } catch (_) {
+          // Allow demo stage join if no mic device in preview
+          stationState.onStage = true;
+          stationState.micMuted = true;
+          showToast('Joined stage (mic unavailable/muted)', 'info');
+        }
+      } else {
+        stopLocalStationMedia();
+        showToast('Moved back to listeners', 'info');
+      }
+      updateStageButtonsUI();
+      if (stationState.profileAction) safeSend(stationState.profileAction, getMyStationPresence());
+      renderStationParticipants();
+    }
+
+    function updateStageButtonsUI() {
+      const stageBtn = document.getElementById('toggleStageBtn');
+      const micBtn = document.getElementById('toggleMicBtn');
+      const camBtn = document.getElementById('toggleCamBtn');
+      const statusEl = document.getElementById('roomListenStatus');
+
+      if (stationState.onStage) {
+        stageBtn.textContent = '⬇️ Leave Stage';
+        stageBtn.className = 'px-4 py-2.5 rounded-xl bg-rose-600/25 hover:bg-rose-600/35 border border-rose-500/40 text-rose-200 text-xs sm:text-sm font-bold transition-all';
+        micBtn.classList.remove('hidden');
+        camBtn.classList.remove('hidden');
+        micBtn.textContent = stationState.micMuted ? '🔇 Mic Muted' : '🎙️ Mic On';
+        camBtn.textContent = stationState.camOn ? '📷 Video On' : '📷 Video Off';
+        statusEl.textContent = stationState.micMuted ? 'On stage (muted)' : 'Speaking live on stage';
+      } else {
+        stageBtn.textContent = '✋ Join Stage';
+        stageBtn.className = 'px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:opacity-95 text-white text-xs sm:text-sm font-bold shadow-lg shadow-indigo-600/25 transition-all';
+        micBtn.classList.add('hidden');
+        camBtn.classList.add('hidden');
+        statusEl.textContent = 'Listening silently (mic off)';
+      }
+    }
+
+    function toggleBlockPeer(pid) {
+      if (stationState.blockedPeers.has(pid)) {
+        stationState.blockedPeers.delete(pid);
+        const p = stationState.peers.get(pid);
+        if (p?.audioEl) p.audioEl.muted = false;
+        showToast('Unblocked user', 'info');
+      } else {
+        stationState.blockedPeers.add(pid);
+        const p = stationState.peers.get(pid);
+        if (p?.audioEl) p.audioEl.muted = true;
+        showToast('Muted & blocked user for you', 'info');
+      }
+      renderStationParticipants();
+    }
+
+    function attachSpeakingDetector(key, stream) {
+      try {
+        if (!stationState.audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) stationState.audioCtx = new AC();
+        }
+        if (!stationState.audioCtx) return;
+        const src = stationState.audioCtx.createMediaStreamSource(stream);
+        const analyser = stationState.audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        src.connect(analyser);
+        stationState.analysers.set(key, { analyser, dataArray: new Uint8Array(analyser.frequencyBinCount) });
+      } catch (_) {}
+    }
+
+    function startSpeakingLoop() {
+      const tick = () => {
+        if (!stationState.roomId) return;
+        stationState.analysers.forEach(({ analyser, dataArray }, key) => {
+          analyser.getByteFrequencyData(dataArray);
+          let sum = 0;
+          for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+          const avg = sum / dataArray.length;
+          const el = document.querySelector(`[data-avatar-ring="${key}"]`);
+          if (el) el.classList.toggle('speaking-ring', avg > 18);
+        });
+        stationState.speakingRaf = requestAnimationFrame(tick);
+      };
+      stationState.speakingRaf = requestAnimationFrame(tick);
+    }
+
+    function renderStationParticipants() {
+      const speakersGrid = document.getElementById('speakersGrid');
+      const listenersStrip = document.getElementById('listenersStrip');
+      const emptyHint = document.getElementById('emptyStageHint');
+
+      const all = [
+        { id: 'self', isSelf: true, ...getMyStationPresence(), videoStream: stationState.localVideoStream },
+        ...Array.from(stationState.peers.entries()).map(([id, p]) => ({ id, isSelf: false, ...p }))
+      ];
+
+      const speakers = all.filter(p => p.onStage);
+      const listeners = all.filter(p => !p.onStage);
+
+      document.getElementById('roomParticipantCount').textContent = `${all.length} in station`;
+      document.getElementById('stageCount').textContent = speakers.length;
+      document.getElementById('listenersCount').textContent = listeners.length;
+      emptyHint.classList.toggle('hidden', speakers.length > 0);
+
+      speakersGrid.innerHTML = '';
+      speakers.forEach(p => {
+        const card = document.createElement('div');
+        card.className = 'p-3.5 rounded-2xl bg-slate-900/90 border border-white/10 flex flex-col items-center gap-2 text-center';
+
+        if (p.camOn && p.videoStream) {
+          const vid = document.createElement('video');
+          vid.autoplay = true;
+          vid.playsInline = true;
+          vid.muted = p.isSelf;
+          vid.srcObject = p.videoStream;
+          vid.className = 'w-full aspect-square rounded-xl object-cover border-2 border-indigo-400/50';
+          card.appendChild(vid);
+        } else {
+          const ring = document.createElement('div');
+          ring.dataset.avatarRing = p.id;
+          ring.className = `w-16 h-16 rounded-full bg-gradient-to-br ${p.color || AVATAR_COLORS[0]} border-2 border-white/20 flex items-center justify-center text-3xl shadow-lg`;
+          ring.textContent = p.emoji || '🎙️';
+          card.appendChild(ring);
+        }
+
+        const nameRow = document.createElement('div');
+        nameRow.className = 'flex items-center justify-center gap-1 text-xs font-semibold text-white max-w-full flex-wrap';
+        nameRow.innerHTML = `
+          <span class="truncate max-w-[115px]">${escapeHtml(p.name)}${p.isSelf ? ' (You)' : ''}</span>
+          ${getRoleBadgeHtml(p)}
+          ${p.micMuted ? '<span class="text-rose-400">🔇</span>' : ''}
+        `;
+        card.appendChild(nameRow);
+
+        if (!p.isSelf) {
+          const isBlocked = stationState.blockedPeers.has(p.id);
+          const actionsWrap = document.createElement('div');
+          actionsWrap.className = 'flex flex-wrap items-center justify-center gap-1 pt-0.5';
+
+          const muteBtn = document.createElement('button');
+          muteBtn.className = `text-[10px] px-2 py-0.5 rounded-full border ${isBlocked ? 'bg-rose-500/20 border-rose-500/40 text-rose-300' : 'bg-slate-800 border-white/10 text-slate-400 hover:text-white'}`;
+          muteBtn.textContent = isBlocked ? 'Unblock' : 'Mute';
+          muteBtn.onclick = () => toggleBlockPeer(p.id);
+          actionsWrap.appendChild(muteBtn);
+
+          const reportBtn = document.createElement('button');
+          reportBtn.title = 'Report User';
+          reportBtn.className = 'text-[10px] px-2 py-0.5 rounded-full border bg-amber-500/10 border-amber-500/30 text-amber-300 hover:bg-amber-500/20';
+          reportBtn.textContent = '🚩';
+          reportBtn.onclick = () => openReportModal({ peerId: p.id, userId: p.userId || p.id, name: p.name, context: `Station: ${stationState.roomName}` });
+          actionsWrap.appendChild(reportBtn);
+
+          if (canModerateCurrentRoom() && !p.isAdmin) {
+            const micMuteBtn = document.createElement('button');
+            micMuteBtn.title = 'Room Mod/Admin: Mute Mic';
+            micMuteBtn.className = 'text-[10px] px-2 py-0.5 rounded-full border bg-amber-500/15 border-amber-400/40 text-amber-200 hover:bg-amber-500/30';
+            micMuteBtn.textContent = '🎙️✕';
+            micMuteBtn.onclick = () => {
+              broadcastModAction({ type: 'room_mute_mic', peerId: p.id, userId: p.userId, adminName: myProfile.name });
+              if (String(p.id).startsWith('demo-')) {
+                p.micMuted = true;
+                renderStationParticipants();
+              }
+              showToast(`Muted ${p.name}'s mic`, 'info');
+            };
+            actionsWrap.appendChild(micMuteBtn);
+
+            const forceMuteBtn = document.createElement('button');
+            forceMuteBtn.title = 'Room Mod/Admin: Pull off Stage';
+            forceMuteBtn.className = 'text-[10px] px-2 py-0.5 rounded-full border bg-indigo-500/15 border-indigo-400/40 text-indigo-200 hover:bg-indigo-500/30';
+            forceMuteBtn.textContent = '🔇';
+            forceMuteBtn.onclick = () => {
+              broadcastModAction({ type: 'force_mute', peerId: p.id, userId: p.userId, adminName: myProfile.name });
+              if (String(p.id).startsWith('demo-')) {
+                p.onStage = false;
+                renderStationParticipants();
+              }
+              showToast(`Moved ${p.name} off stage`, 'info');
+            };
+            actionsWrap.appendChild(forceMuteBtn);
+
+            if (modState.isAdmin || stationState.isHost || getMyRoomRole() === 'admin') {
+              const banBtn = document.createElement('button');
+              banBtn.title = 'Room/Global Admin: Ban User';
+              banBtn.className = 'text-[10px] px-2 py-0.5 rounded-full border bg-rose-600/25 border-rose-500/50 text-rose-200 hover:bg-rose-600/40 font-semibold';
+              banBtn.textContent = '🚫 Ban';
+              banBtn.onclick = () => openBanModal({ peerId: p.id, userId: p.userId || p.id, name: p.name });
+              actionsWrap.appendChild(banBtn);
+            }
+          }
+
+          card.appendChild(actionsWrap);
+        }
+
+        speakersGrid.appendChild(card);
+      });
+
+      listenersStrip.innerHTML = '';
+      listeners.forEach(p => {
+        const pill = document.createElement('div');
+        pill.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/90 border border-white/10 text-xs';
+        pill.innerHTML = `
+          <span class="w-5 h-5 rounded-full bg-gradient-to-br ${p.color || AVATAR_COLORS[0]} flex items-center justify-center text-[11px]">${p.emoji || '👤'}</span>
+          <span class="text-slate-200 font-medium">${escapeHtml(p.name)}${p.isSelf ? ' (You)' : ''}</span>
+          ${getRoleBadgeHtml(p)}
+        `;
+
+        if (!p.isSelf) {
+          const repBtn = document.createElement('button');
+          repBtn.title = 'Report User';
+          repBtn.className = 'text-[11px] opacity-70 hover:opacity-100';
+          repBtn.textContent = '🚩';
+          repBtn.onclick = () => openReportModal({ peerId: p.id, userId: p.userId || p.id, name: p.name, context: `Station: ${stationState.roomName}` });
+          pill.appendChild(repBtn);
+
+          if ((modState.isAdmin || stationState.isHost || getMyRoomRole() === 'admin') && !p.isAdmin) {
+            const bBtn = document.createElement('button');
+            bBtn.title = 'Room/Global Admin: Ban User';
+            bBtn.className = 'text-[11px] text-rose-400 hover:text-rose-300 font-bold';
+            bBtn.textContent = '🚫';
+            bBtn.onclick = () => openBanModal({ peerId: p.id, userId: p.userId || p.id, name: p.name });
+            pill.appendChild(bBtn);
+          }
+        }
+        listenersStrip.appendChild(pill);
+      });
+    }
+
+    function appendSystemRoomNotice(text) {
+      const box = document.getElementById('roomChatMessages');
+      const div = document.createElement('div');
+      div.className = 'text-center text-[11px] text-slate-400 bg-slate-900/70 border border-white/5 rounded-xl px-3 py-1.5';
+      div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function appendRoomChatMessage(sender, emoji, text, isSelf = false, meta = {}) {
+      const box = document.getElementById('roomChatMessages');
+      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const div = document.createElement('div');
+      div.className = `group flex flex-col ${isSelf ? 'items-end' : 'items-start'}`;
+
+      const header = document.createElement('div');
+      header.className = 'text-[11px] text-slate-400 mb-0.5 px-1 flex items-center gap-1.5';
+      header.innerHTML = `
+        <span>${emoji} ${escapeHtml(sender)}</span>
+        ${(isSelf ? modState.isAdmin : meta.isAdmin) ? '<span class="px-1 rounded bg-indigo-500/25 text-indigo-300 text-[9px] font-bold">🛡️ ADMIN</span>' : ''}
+        <span>• ${time}</span>
+      `;
+
+      if (!isSelf && meta.peerId) {
+        const rep = document.createElement('button');
+        rep.title = 'Report message';
+        rep.className = 'opacity-0 group-hover:opacity-100 text-[10px] text-amber-300 hover:underline transition-opacity';
+        rep.textContent = '🚩';
+        rep.onclick = () => openReportModal({ peerId: meta.peerId, userId: meta.userId || meta.peerId, name: sender, context: `Chat in ${stationState.roomName}` });
+        header.appendChild(rep);
+
+        if (canModerateCurrentRoom() && !meta.isAdmin) {
+          const ban = document.createElement('button');
+          ban.title = 'Ban user';
+          ban.className = 'opacity-0 group-hover:opacity-100 text-[10px] text-rose-400 hover:underline transition-opacity';
+          ban.textContent = '🚫';
+          ban.onclick = () => openBanModal({ peerId: meta.peerId, userId: meta.userId || meta.peerId, name: sender });
+          header.appendChild(ban);
+        }
+      }
+
+      const bubble = document.createElement('div');
+      bubble.className = `px-3 py-2 rounded-2xl max-w-[88%] break-words text-xs sm:text-sm ${isSelf ? 'bg-indigo-600 text-white rounded-tr-sm' : 'bg-slate-800/90 text-slate-100 rounded-tl-sm'}`;
+      bubble.textContent = text;
+
+      div.appendChild(header);
+      div.appendChild(bubble);
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function spawnFloatingEmoji(emoji) {
+      const el = document.createElement('div');
+      el.className = 'float-emoji';
+      el.textContent = emoji;
+      el.style.left = `${20 + Math.random() * 60}vw`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 2200);
+    }
+
+    // ----------------------------------------------------------------
+    // 6. MODE 2: OMEGLE-STYLE RANDOM STRANGER 1-ON-1 VIDEO / VOICE
+    // ----------------------------------------------------------------
+    const strangerState = {
+      mode: 'video',
+      interest: '',
+      safeBlur: true,
+      isBlurred: true,
+      active: false,
+      queueRoom: null,
+      matchRoom: null,
+      localStream: null,
+      micMuted: false,
+      camOff: false,
+      myQueuePeerId: null,
+      matchedPeerId: null,
+      matchedPeerInfo: null,
+      skippedPeers: new Map(),
+      chatAction: null,
+      profileAction: null,
+      escPressTime: 0
+    };
+    let demoStrangerActive = false;
+
+    function applyStrangerBlurState() {
+      const vid = document.getElementById('remoteStrangerVideo');
+      const ov = document.getElementById('unblurOverlay');
+      const showBlur = strangerState.mode === 'video' && strangerState.isBlurred && (strangerState.matchedPeerId || demoStrangerActive);
+      vid.classList.toggle('stranger-blurred', showBlur);
+      vid.classList.toggle('stranger-clear', !showBlur);
+      ov.classList.toggle('hidden', !showBlur);
+    }
+
+    async function startStrangerSearch() {
+      if (checkIfSelfBanned()) return;
+      await leaveStation(false);
+      strangerState.active = true;
+      strangerState.interest = document.getElementById('strangerInterestInput').value.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+      strangerState.safeBlur = document.getElementById('safeBlurCheck').checked;
+      strangerState.isBlurred = strangerState.safeBlur;
+      strangerState.myQueuePeerId = trysteroSelfId;
+
+      document.getElementById('strangerLobby').classList.add('hidden');
+      document.getElementById('strangerActiveUI').classList.remove('hidden');
+      document.getElementById('strangerCamBtn').classList.toggle('hidden', strangerState.mode === 'voice');
+      document.getElementById('localStrangerVideo').classList.toggle('hidden', strangerState.mode === 'voice');
+
+      if (!strangerState.localStream) {
+        try {
+          strangerState.localStream = await navigator.mediaDevices.getUserMedia({
+            audio: true,
+            video: strangerState.mode === 'video'
+          });
+          document.getElementById('localStrangerVideo').srcObject = strangerState.localStream;
+        } catch (_) {
+          showToast('Camera/Mic not available — text chat & receive still active.', 'info');
+        }
+      }
+
+      enterStrangerQueue();
+    }
+
+    function enterStrangerQueue() {
+      cleanupStrangerMatch();
+      demoStrangerActive = false;
+      strangerState.isBlurred = strangerState.safeBlur;
+      document.getElementById('strangerSearchingOverlay').classList.remove('hidden');
+      document.getElementById('strangerVoicePlaceholder').classList.add('hidden');
+      document.getElementById('strangerPeerBadge').classList.add('hidden');
+      document.getElementById('unblurOverlay').classList.add('hidden');
+      document.getElementById('strangerChatMessages').innerHTML = '';
+      document.getElementById('strangerChatStatus').textContent = 'Searching...';
+      document.getElementById('strangerSearchSub').textContent = strangerState.interest
+        ? `Matching interest "#${strangerState.interest}" (${strangerState.mode})`
+        : `Matching in global ${strangerState.mode} lobby via P2P WebRTC`;
+
+      const queueId = `stranger-q-${strangerState.mode}-${strangerState.interest || 'global'}`;
+      const qRoom = connectRoom({ appId: APP_ID, rtcConfig: RTC_CONFIG }, queueId);
+      strangerState.queueRoom = qRoom;
+
+      const tryMatchWith = (peerId) => {
+        if (!strangerState.active || strangerState.matchedPeerId) return;
+        const skipUntil = strangerState.skippedPeers.get(peerId);
+        if (skipUntil && Date.now() < skipUntil) return;
+        if (isPeerBanned(peerId, null)) return;
+
+        strangerState.matchedPeerId = peerId;
+        const pairRoomId = 'pair-' + [strangerState.myQueuePeerId, peerId].sort().join('--');
+        try { qRoom.leave(); } catch (_) {}
+        strangerState.queueRoom = null;
+        joinMatchedStrangerRoom(pairRoomId);
+      };
+
+      qRoom.onPeerJoin(({ peerId }) => tryMatchWith(peerId));
+      setTimeout(() => {
+        const existing = qRoom.getPeers();
+        if (existing.length > 0) tryMatchWith(existing[0]);
+      }, 400);
+    }
+
+    function joinMatchedStrangerRoom(pairRoomId) {
+      const mRoom = connectRoom({ appId: APP_ID, rtcConfig: RTC_CONFIG }, pairRoomId);
+      strangerState.matchRoom = mRoom;
+      strangerState.chatAction = mRoom.makeAction('s_chat');
+      strangerState.profileAction = mRoom.makeAction('s_profile');
+
+      document.getElementById('strangerSearchingOverlay').classList.add('hidden');
+      document.getElementById('strangerChatStatus').textContent = 'Connected';
+      appendStrangerSystemMsg('Connected to a random stranger! Say hello 👋');
+      if (strangerState.mode === 'voice') {
+        document.getElementById('strangerVoicePlaceholder').classList.remove('hidden');
+      }
+      applyStrangerBlurState();
+
+      strangerState.profileAction.onMessage((data) => {
+        strangerState.matchedPeerInfo = { name: data.name || 'Stranger', userId: data.userId || strangerState.matchedPeerId };
+        document.getElementById('strangerPeerBadge').classList.remove('hidden');
+        document.getElementById('strangerPeerEmoji').textContent = data.emoji || '👤';
+        document.getElementById('strangerPeerName').textContent = data.name || 'Stranger';
+        document.getElementById('strangerVoiceAvatar').textContent = data.emoji || '👤';
+        document.getElementById('strangerVoiceName').textContent = data.name || 'Stranger';
+      });
+
+      strangerState.chatAction.onMessage((data) => {
+        appendStrangerChatMsg(strangerState.matchedPeerInfo?.name || 'Stranger', data.text, false);
+      });
+
+      mRoom.onPeerJoin(({ peerId }) => {
+        safeSend(strangerState.profileAction, { name: myProfile.name, emoji: myProfile.emoji, userId: myUserId() }, { target: peerId });
+        if (strangerState.localStream) {
+          mRoom.addStream(strangerState.localStream, { target: peerId, metadata: { kind: strangerState.mode } });
+        }
+      });
+
+      mRoom.onPeerStream((stream) => {
+        const remoteVid = document.getElementById('remoteStrangerVideo');
+        remoteVid.srcObject = stream;
+        applyStrangerBlurState();
+      });
+
+      mRoom.onPeerLeave(() => {
+        if (!strangerState.active) return;
+        appendStrangerSystemMsg('Stranger disconnected. Finding next match...');
+        setTimeout(() => { if (strangerState.active) enterStrangerQueue(); }, 1200);
+      });
+    }
+
+    function cleanupStrangerMatch() {
+      if (strangerState.queueRoom) { try { strangerState.queueRoom.leave(); } catch (_) {} strangerState.queueRoom = null; }
+      if (strangerState.matchRoom) { try { strangerState.matchRoom.leave(); } catch (_) {} strangerState.matchRoom = null; }
+      strangerState.matchedPeerId = null;
+      strangerState.matchedPeerInfo = null;
+      strangerState.chatAction = null;
+      strangerState.profileAction = null;
+      const rv = document.getElementById('remoteStrangerVideo');
+      if (rv) rv.srcObject = null;
+    }
+
+    function nextStranger() {
+      if (strangerState.matchedPeerId) {
+        strangerState.skippedPeers.set(strangerState.matchedPeerId, Date.now() + 15000);
+      }
+      enterStrangerQueue();
+    }
+
+    async function stopStrangerMode(showLobby = true) {
+      strangerState.active = false;
+      demoStrangerActive = false;
+      cleanupStrangerMatch();
+      if (strangerState.localStream) {
+        strangerState.localStream.getTracks().forEach(t => t.stop());
+        strangerState.localStream = null;
+      }
+      if (showLobby) {
+        document.getElementById('strangerActiveUI').classList.add('hidden');
+        document.getElementById('strangerLobby').classList.remove('hidden');
+      }
+    }
+
+    function appendStrangerSystemMsg(text) {
+      const box = document.getElementById('strangerChatMessages');
+      const div = document.createElement('div');
+      div.className = 'text-center text-[11px] text-slate-400 bg-slate-900/70 rounded-xl px-3 py-1.5';
+      div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function appendStrangerChatMsg(sender, text, isSelf) {
+      const box = document.getElementById('strangerChatMessages');
+      const div = document.createElement('div');
+      div.className = `flex flex-col ${isSelf ? 'items-end' : 'items-start'}`;
+      div.innerHTML = `
+        <span class="text-[10px] text-slate-400 mb-0.5 px-1">${escapeHtml(sender)}</span>
+        <div class="px-3 py-2 rounded-2xl max-w-[85%] break-words text-xs sm:text-sm ${isSelf ? 'bg-indigo-600 text-white rounded-tr-sm' : 'bg-slate-800 text-slate-100 rounded-tl-sm'}">${escapeHtml(text)}</div>
+      `;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    // ----------------------------------------------------------------
+    // 7. PREVIEW MODE DEMO HELPERS (FOR TESTING IN CANVAS)
+    // ----------------------------------------------------------------
+    function simulateDemoStrangerMatch() {
+      demoStrangerActive = true;
+      const names = ['Riya', 'Kabir', 'Ananya', 'Vikram'];
+      const emojis = ['🌙', '🎧', '☕', '🎸'];
+      const idx = Math.floor(Math.random() * names.length);
+      const name = names[idx];
+
+      document.getElementById('strangerSearchingOverlay').classList.add('hidden');
+      document.getElementById('strangerChatStatus').textContent = 'Demo Connected';
+      document.getElementById('strangerChatMessages').innerHTML = '';
+      appendStrangerSystemMsg(`Connected to ${name} (Preview Demo Stranger). Try Safe Blur, Report & Chat!`);
+      strangerState.matchedPeerId = 'demo-stranger-' + idx;
+      strangerState.matchedPeerInfo = { name: `${name} (Demo)`, userId: 'demo-stranger-' + idx };
+
+      document.getElementById('strangerPeerBadge').classList.remove('hidden');
+      document.getElementById('strangerPeerEmoji').textContent = emojis[idx];
+      document.getElementById('strangerPeerName').textContent = `${name} (Demo)`;
+      document.getElementById('strangerVoiceAvatar').textContent = emojis[idx];
+      document.getElementById('strangerVoiceName').textContent = `${name} (Demo)`;
+      document.getElementById('strangerVoicePlaceholder').classList.remove('hidden');
+      applyStrangerBlurState();
+
+      setTimeout(() => {
+        if (demoStrangerActive) appendStrangerChatMsg(name, 'Hey! 👋 Testing SunoWave from Canvas Preview?', false);
+      }, 900);
+    }
+
+    function spawnDemoStationPeer() {
+      const demoId = 'demo-' + Math.random().toString(36).slice(2, 6);
+      const names = ['Aarav', 'Diya', 'Kabir', 'Meera', 'Rohan'];
+      const emojis = ['☕', '🎸', '🦊', '🌙', '🎧'];
+      const i = Math.floor(Math.random() * names.length);
+      const onStage = Math.random() > 0.35;
+      const peer = {
+        name: names[i] + ' (Demo)',
+        userId: demoId,
+        emoji: emojis[i],
+        color: AVATAR_COLORS[i % AVATAR_COLORS.length],
+        onStage,
+        micMuted: false,
+        camOn: false
+      };
+      stationState.peers.set(demoId, peer);
+      renderStationParticipants();
+      appendRoomChatMessage(peer.name, peer.emoji, onStage ? 'Hey everyone! Just hopped on stage 🎙️' : 'Listening in from the crowd 🎧', false, { peerId: demoId, userId: demoId });
+      spawnFloatingEmoji('👋');
+    }
+
+    // ----------------------------------------------------------------
+    // 8. NAVIGATION & EVENT LISTENERS
+    // ----------------------------------------------------------------
+    function switchView(view) {
+      document.getElementById('viewDirectory').classList.toggle('hidden', view !== 'directory');
+      document.getElementById('viewStationRoom').classList.toggle('hidden', view !== 'station');
+      document.getElementById('viewStranger').classList.toggle('hidden', view !== 'stranger');
+
+      const navSt = document.getElementById('navStationsBtn');
+      const navStr = document.getElementById('navStrangerBtn');
+      if (view === 'stranger') {
+        navStr.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-indigo-600 text-white shadow';
+        navSt.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-white';
+      } else {
+        navSt.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-indigo-600 text-white shadow';
+        navStr.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-white';
+      }
+    }
+
+    // Header & Hero Navigation
+    document.getElementById('brandHomeBtn').onclick = () => { leaveStation(true); stopStrangerMode(true); switchView('directory'); };
+    document.getElementById('navStationsBtn').onclick = () => { stopStrangerMode(true); switchView(stationState.roomId ? 'station' : 'directory'); };
+    document.getElementById('navStrangerBtn').onclick = () => { leaveStation(false); switchView('stranger'); };
+    document.getElementById('heroJoinTalkBtn').onclick = () => document.getElementById('stationsSection').scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('heroRandomVideoBtn').onclick = () => { leaveStation(false); switchView('stranger'); };
+    document.getElementById('heroRecoverBtn').onclick = () => openProfileModal();
+
+    // Directory Search & Category Tabs
+    document.getElementById('stationSearchInput').oninput = (e) => {
+      stationSearchQuery = e.target.value.trim();
+      renderStationsGrid();
+    };
+    document.querySelectorAll('.station-cat-tab').forEach(btn => {
+      btn.onclick = () => {
+        activeCategoryFilter = btn.dataset.cat;
+        document.querySelectorAll('.station-cat-tab').forEach(b => {
+          b.className = b === btn
+            ? 'station-cat-tab px-4 py-1.5 rounded-full text-xs font-semibold bg-indigo-600 text-white whitespace-nowrap transition-all'
+            : 'station-cat-tab px-4 py-1.5 rounded-full text-xs font-semibold bg-slate-900/90 border border-white/10 text-slate-300 hover:text-white whitespace-nowrap transition-all';
+        });
+        renderStationsGrid();
+      };
+    });
+
+    // Station Room Controls
+    document.getElementById('leaveStationBtn').onclick = () => leaveStation(true);
+    document.getElementById('toggleStageBtn').onclick = () => toggleStage();
+    document.getElementById('spawnDemoPeerBtn').onclick = () => spawnDemoStationPeer();
+
+    document.getElementById('toggleMicBtn').onclick = () => {
+      stationState.micMuted = !stationState.micMuted;
+      if (stationState.localAudioStream) {
+        stationState.localAudioStream.getAudioTracks().forEach(t => (t.enabled = !stationState.micMuted));
+      }
+      updateStageButtonsUI();
+      if (stationState.profileAction) safeSend(stationState.profileAction, getMyStationPresence());
+      renderStationParticipants();
+    };
+
+    document.getElementById('toggleCamBtn').onclick = async () => {
+      if (!stationState.camOn) {
+        try {
+          const vs = await navigator.mediaDevices.getUserMedia({ video: true });
+          stationState.localVideoStream = vs;
+          stationState.camOn = true;
+          if (stationState.room) stationState.room.addStream(vs, { metadata: { kind: 'video' } });
+        } catch (_) {
+          showToast('Camera permission denied or unavailable.', 'error');
+          return;
+        }
+      } else {
+        if (stationState.localVideoStream) {
+          if (stationState.room) { try { stationState.room.removeStream(stationState.localVideoStream); } catch (_) {} }
+          stationState.localVideoStream.getTracks().forEach(t => t.stop());
+          stationState.localVideoStream = null;
+        }
+        stationState.camOn = false;
+      }
+      updateStageButtonsUI();
+      if (stationState.profileAction) safeSend(stationState.profileAction, getMyStationPresence());
+      renderStationParticipants();
+    };
+
+    document.querySelectorAll('.react-btn').forEach(btn => {
+      btn.onclick = () => {
+        const emoji = btn.dataset.react;
+        spawnFloatingEmoji(emoji);
+        if (stationState.reactAction) safeSend(stationState.reactAction, { emoji });
+      };
+    });
+
+    document.getElementById('copyInviteBtn').onclick = () => {
+      const url = `${location.origin}${location.pathname}?station=${encodeURIComponent(stationState.roomId)}&name=${encodeURIComponent(stationState.roomName)}`;
+      if (copyTextSafe(url)) showToast('🔗 Station invite link copied!', 'success');
+    };
+
+    document.getElementById('roomChatForm').onsubmit = (e) => {
+      e.preventDefault();
+      const input = document.getElementById('roomChatInput');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      appendRoomChatMessage(myProfile.name, myProfile.emoji, text, true);
+      if (stationState.chatAction) safeSend(stationState.chatAction, { text });
+    };
+
+    // Random Stranger Controls
+    document.getElementById('modeVideoBtn').onclick = () => {
+      strangerState.mode = 'video';
+      document.getElementById('modeVideoBtn').className = 'p-4 rounded-2xl bg-indigo-600/25 border-2 border-indigo-500 text-left transition-all';
+      document.getElementById('modeVoiceBtn').className = 'p-4 rounded-2xl bg-slate-900/80 border border-white/10 hover:border-white/25 text-left transition-all';
+    };
+    document.getElementById('modeVoiceBtn').onclick = () => {
+      strangerState.mode = 'voice';
+      document.getElementById('modeVoiceBtn').className = 'p-4 rounded-2xl bg-indigo-600/25 border-2 border-indigo-500 text-left transition-all';
+      document.getElementById('modeVideoBtn').className = 'p-4 rounded-2xl bg-slate-900/80 border border-white/10 hover:border-white/25 text-left transition-all';
+    };
+
+    document.getElementById('startStrangerBtn').onclick = () => startStrangerSearch();
+    document.getElementById('nextStrangerBtn').onclick = () => nextStranger();
+    document.getElementById('stopStrangerBtn').onclick = () => stopStrangerMode(true);
+    document.getElementById('simulateStrangerBtn').onclick = () => simulateDemoStrangerMatch();
+    document.getElementById('unblurBtn').onclick = () => { strangerState.isBlurred = false; applyStrangerBlurState(); };
+    document.getElementById('strangerBlurToggleBtn').onclick = () => { strangerState.isBlurred = !strangerState.isBlurred; applyStrangerBlurState(); };
+
+    document.getElementById('strangerMicBtn').onclick = () => {
+      if (!strangerState.localStream) return;
+      strangerState.micMuted = !strangerState.micMuted;
+      strangerState.localStream.getAudioTracks().forEach(t => (t.enabled = !strangerState.micMuted));
+      document.getElementById('strangerMicBtn').textContent = strangerState.micMuted ? '🔇 Muted' : '🎙️ Mic';
+    };
+
+    document.getElementById('strangerCamBtn').onclick = () => {
+      if (!strangerState.localStream) return;
+      strangerState.camOff = !strangerState.camOff;
+      strangerState.localStream.getVideoTracks().forEach(t => (t.enabled = !strangerState.camOff));
+      document.getElementById('strangerCamBtn').textContent = strangerState.camOff ? '🚫 Cam Off' : '📷 Cam';
+    };
+
+    document.getElementById('reportStrangerBtn').onclick = () => {
+      if (!strangerState.matchedPeerId && !demoStrangerActive) {
+        showToast('Wait until you are connected to a stranger to report.', 'info');
+        return;
+      }
+      openReportModal({
+        peerId: strangerState.matchedPeerId || 'stranger-peer',
+        userId: strangerState.matchedPeerInfo?.userId || strangerState.matchedPeerId || 'stranger-peer',
+        name: strangerState.matchedPeerInfo?.name || 'Random Stranger',
+        context: `Random Stranger (${strangerState.mode})`,
+        isStranger: true
+      });
+    };
+
+    document.getElementById('strangerChatForm').onsubmit = (e) => {
+      e.preventDefault();
+      const input = document.getElementById('strangerChatInput');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      appendStrangerChatMsg('You', text, true);
+      if (strangerState.chatAction) safeSend(strangerState.chatAction, { text });
+    };
+
+    // Double-Esc shortcut for Next Stranger
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && strangerState.active) {
+        const now = Date.now();
+        if (now - strangerState.escPressTime < 900) {
+          nextStranger();
+          strangerState.escPressTime = 0;
+        } else {
+          strangerState.escPressTime = now;
+          showToast('Press Esc again for Next Stranger', 'info');
+        }
+      }
+    });
+
+    // Modals: Close Buttons
+    document.querySelectorAll('.close-modal').forEach(btn => {
+      btn.onclick = () => btn.closest('.fixed').classList.add('hidden');
+    });
+
+    // Modal: Create Station
+    document.getElementById('openCreateStationBtn').onclick = () => {
+      document.getElementById('createStationModal').classList.remove('hidden');
+    };
+    document.getElementById('createStationForm').onsubmit = (e) => {
+      e.preventDefault();
+      const name = document.getElementById('newStationName').value.trim();
+      const pass = document.getElementById('newStationPass').value.trim() || null;
+      if (!name) return;
+      const slug = 'custom-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 24) + '-' + Math.random().toString(36).slice(2, 6);
+      const code = name.replace(/[^a-zA-Z]/g, '').slice(0, 4).toUpperCase() || 'LIVE';
+      document.getElementById('createStationModal').classList.add('hidden');
+      document.getElementById('createStationForm').reset();
+      enterStation(slug, name, pass ? '🔒' : '✨', pass, true, code);
+    };
+
+    // Modal: Profile & Recovery Phrase
+    function openProfileModal() {
+      document.getElementById('profileNameInput').value = myProfile.name;
+      document.getElementById('myRecoveryPhrase').textContent = myProfile.phrase;
+      document.getElementById('recoverPhraseInput').value = '';
+
+      const themeGrid = document.getElementById('themePickerGrid');
+      themeGrid.innerHTML = Object.values(PROFILE_THEMES).map(th => {
+        const active = (myProfile.theme || 'nebula') === th.id;
+        return `
+          <button type="button" data-pick-theme="${th.id}" class="p-2 rounded-xl border text-left flex items-center gap-2 transition-all ${active ? 'bg-indigo-600/25 border-indigo-400 text-white' : 'bg-slate-900 border-white/10 text-slate-300 hover:border-white/30'}">
+            <span class="w-5 h-5 rounded-full bg-gradient-to-br ${th.swatch} shrink-0"></span>
+            <span class="text-xs font-semibold truncate">${th.label}</span>
+          </button>
+        `;
+      }).join('');
+      themeGrid.querySelectorAll('[data-pick-theme]').forEach(b => {
+        b.onclick = () => {
+          myProfile.theme = b.dataset.pickTheme;
+          applyProfileTheme();
+          openProfileModal();
+        };
+      });
+
+      const grid = document.getElementById('emojiPickerGrid');
+      grid.innerHTML = AVATAR_EMOJIS.map(em => `
+        <button type="button" data-pick-emoji="${em}" class="w-9 h-9 rounded-xl border text-lg flex items-center justify-center transition-all ${em === myProfile.emoji ? 'bg-indigo-600/30 border-indigo-400 scale-105' : 'bg-slate-900 border-white/10 hover:border-white/30'}">${em}</button>
+      `).join('');
+      grid.querySelectorAll('[data-pick-emoji]').forEach(b => {
+        b.onclick = () => {
+          myProfile.emoji = b.dataset.pickEmoji;
+          openProfileModal();
+        };
+      });
+      document.getElementById('profileModal').classList.remove('hidden');
+    }
+
+    document.getElementById('openProfileBtn').onclick = () => openProfileModal();
+    document.getElementById('copyPhraseBtn').onclick = () => {
+      if (copyTextSafe(myProfile.phrase)) showToast('🔑 Recovery phrase copied!', 'success');
+    };
+    document.getElementById('applyRecoverBtn').onclick = () => {
+      const val = document.getElementById('recoverPhraseInput').value.trim();
+      if (val.length < 6) return showToast('Enter a valid recovery phrase.', 'error');
+      myProfile.phrase = val;
+      saveProfile();
+      document.getElementById('myRecoveryPhrase').textContent = val;
+      showToast('Account identity recovered!', 'success');
+    };
+    document.getElementById('saveProfileBtn').onclick = () => {
+      const n = document.getElementById('profileNameInput').value.trim();
+      if (n) myProfile.name = n;
+      saveProfile();
+      document.getElementById('profileModal').classList.add('hidden');
+      showToast('Profile saved!', 'success');
+    };
+
+    // Modal: Report User
+    document.getElementById('reportForm').onsubmit = (e) => {
+      e.preventDefault();
+      const target = modState.pendingReportTarget;
+      if (!target) return;
+      const reason = document.getElementById('reportReasonSelect').value;
+      const details = document.getElementById('reportDetailsInput').value.trim();
+      const autoBlock = document.getElementById('reportAutoBlockCheck').checked;
+
+      const report = {
+        id: 'rep-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        targetPeerId: target.peerId,
+        targetUserId: target.userId,
+        targetName: target.name,
+        reporterName: myProfile.name,
+        context: target.context,
+        reason,
+        details,
+        timestamp: Date.now(),
+        resolved: false
+      };
+
+      handleIncomingReport(report);
+      if (dirReportAction) safeSend(dirReportAction, report);
+
+      if (autoBlock && target.peerId) {
+        if (target.isStranger) nextStranger();
+        else if (!stationState.blockedPeers.has(target.peerId)) toggleBlockPeer(target.peerId);
+      }
+
+      document.getElementById('reportModal').classList.add('hidden');
+      showToast('🚩 Report sent to Space Station Admins. Thank you!', 'success');
+    };
+
+    // Modal: Admin Center & Ban
+    document.getElementById('openAdminBtn').onclick = () => {
+      renderAdminDashboard();
+      document.getElementById('adminModal').classList.remove('hidden');
+    };
+
+    document.getElementById('adminLoginForm').onsubmit = (e) => {
+      e.preventDefault();
+      const pass = document.getElementById('adminPasscodeInput').value.trim();
+      if (pass === ADMIN_PASSCODE) {
+        modState.isAdmin = true;
+        sessionStorage.setItem('sw_is_admin', 'true');
+        document.getElementById('adminPasscodeInput').value = '';
+        updateAdminHeaderUI();
+        renderAdminDashboard();
+        if (stationState.profileAction) safeSend(stationState.profileAction, getMyStationPresence());
+        renderStationParticipants();
+        showToast('🛡️ Admin Mode Unlocked!', 'success');
+      } else {
+        showToast('Incorrect Admin Passcode.', 'error');
+      }
+    };
+
+    document.getElementById('adminLogoutBtn').onclick = () => {
+      modState.isAdmin = false;
+      sessionStorage.removeItem('sw_is_admin');
+      updateAdminHeaderUI();
+      renderAdminDashboard();
+      if (stationState.profileAction) safeSend(stationState.profileAction, getMyStationPresence());
+      renderStationParticipants();
+      showToast('Admin Mode Locked.', 'info');
+    };
+
+    document.getElementById('adminTabReportsBtn').onclick = () => {
+      modState.activeAdminTab = 'reports';
+      document.getElementById('adminTabReportsBtn').className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 text-white';
+      document.getElementById('adminTabBansBtn').className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white';
+      renderAdminDashboard();
+    };
+
+    document.getElementById('adminTabBansBtn').onclick = () => {
+      modState.activeAdminTab = 'bans';
+      document.getElementById('adminTabBansBtn').className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white';
+      document.getElementById('adminTabReportsBtn').className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white';
+      renderAdminDashboard();
+    };
+
+    document.getElementById('banForm').onsubmit = (e) => {
+      e.preventDefault();
+      const target = modState.pendingBanTarget;
+      if (!target) return;
+      const reason = document.getElementById('banReasonInput').value.trim() || 'Abusive behavior';
+      const durationMs = document.getElementById('banDurationSelect').value;
+      executeAdminBan({ peerId: target.peerId, userId: target.userId, name: target.name, reason, durationMs });
+      document.getElementById('banModal').classList.add('hidden');
+      renderAdminDashboard();
+    };
+
+    // ----------------------------------------------------------------
+    // 9. BOOTSTRAP APP
+    // ----------------------------------------------------------------
+    async function bootstrapApp() {
+      saveProfile();
+      updateAdminHeaderUI();
+      renderStationsGrid();
+      await initTransportLayer();
+      initDirectoryPresence();
+      if (checkIfSelfBanned()) return;
+
+      const params = new URLSearchParams(location.search);
+      const inviteId = params.get('station');
+      if (inviteId) {
+        const pre = PREBUILT_STATIONS.find(s => s.id === inviteId);
+        if (pre) enterStation(pre.id, pre.name, pre.emoji, null, false, pre.code);
+        else enterStation(inviteId, params.get('name') || 'Invited Station', '✨', null, false, 'JOIN');
+      }
+    }
+
+    window.addEventListener('load', bootstrapApp);
+  </script>
+</body>
+</html>
