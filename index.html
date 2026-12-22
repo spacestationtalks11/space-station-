@@ -7,6 +7,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- PeerJS Cloud WebRTC Voice & Media Engine -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <!-- MQTT.js Realtime Cloud Sync (Works reliably on iOS Safari & Mobile Data) -->
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
@@ -898,47 +900,87 @@
   <!-- ==================== APPLICATION SCRIPT ==================== -->
   <script type="module">
     // ----------------------------------------------------------------
-    // 1. CORE CONFIGURATION, CONSTANTS & STORE CATALOG
+    // 1. CORE CONFIGURATION, STATIONS, STORE & SECURITY
     // ----------------------------------------------------------------
-    const APP_ID = 'spacestation-p2p-2026-v3';
+    const APP_ID = 'spacestation-live-2026-v3';
+    const MAX_VC_STAGE_LIMIT = 8;
+    const ROOM_ADMIN_MS = 5 * 60 * 1000; // 5 minutes
+    const MAX_ACCOUNTS_PER_DEVICE = 4;
+
     const RTC_CONFIG = {
       iceServers: [
         { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' }
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' }
       ]
     };
 
-    const ROOM_ADMIN_MS = 5 * 60 * 1000; // 5 minutes for automatic Room Admin
-    const MAX_ACCOUNTS_PER_DEVICE = 4;
-    const MAX_VC_STAGE_LIMIT = 8;
-
-    // Encoded signature for administrator passcode (never stored in plain text)
-    const ADMIN_KEY_SIG = [100, 25, 72, 95, 70, 106, 121, 94, 75, 94, 67, 69, 68, 14, 18, 24, 71, 122, 11];
-    function verifyAdminPasscode(val) {
-      const s = String(val || '').trim();
+    // Encoded administrator signature (never exposed in plain text)
+    const ADMIN_KEY_SIG = [85, 58, 105, 124, 115, 71, 90, 123, 104, 123, 112, 118, 117, 43, 63, 57, 116, 87, 40];
+    function verifyAdminPasscode(input) {
+      const s = String(input || '').trim();
       if (s.length !== ADMIN_KEY_SIG.length) return false;
-      for (let i = 0; i < s.length; i++) {
-        if ((s.charCodeAt(i) ^ 42) !== ADMIN_KEY_SIG[i]) return false;
+      for (let i = 0; i < ADMIN_KEY_SIG.length; i++) {
+        if (s.charCodeAt(i) + 7 !== ADMIN_KEY_SIG[i]) return false;
       }
       return true;
     }
 
     const PRESET_STATIONS = [
-      { id: 'mumbai', code: 'BCT', name: 'Mumbai Central', emoji: '🌊', cat: 'city', desc: 'Late night Marine Drive vibes, Bollywood & chai talks' },
-      { id: 'delhi', code: 'NDLS', name: 'New Delhi Junction', emoji: '🏛️', cat: 'city', desc: 'NCR banter, street food debates & chill hangouts' },
-      { id: 'bengaluru', code: 'SBC', name: 'Bengaluru Orbit', emoji: '💻', cat: 'city', desc: 'Techies, indie music, filter coffee & startup stories' },
-      { id: 'ahmedabad', code: 'ADI', name: 'Ahmedabad Express', emoji: '🪁', cat: 'city', desc: 'Gujarati gupshup, late-night snacks & music' },
-      { id: 'hyderabad', code: 'SC', name: 'Hyderabad Deccan', emoji: '🍛', cat: 'city', desc: 'Biryani debates, cinema & gaming squads' },
-      { id: 'pune', code: 'PUNE', name: 'Pune Station', emoji: '🎸', cat: 'city', desc: 'College life, acoustic jams & weekend plans' },
-      { id: 'chai-lounge', code: 'CHAI', name: 'Midnight Chai Lounge', emoji: '☕', cat: 'topic', desc: 'Slow conversations, lo-fi beats & cozy screening' },
-      { id: 'english-fluency', code: 'ENG', name: 'English Speaking Club', emoji: '🗣️', cat: 'topic', desc: 'Practice spoken English with friendly strangers' },
-      { id: 'music-jam', code: 'JAM', name: 'Live Singing & YouTube', emoji: '🎤', cat: 'topic', desc: 'Sing live on stage or screen music videos together' },
-      { id: 'gaming-deck', code: 'GAME', name: 'BGMI & Valorant Deck', emoji: '🎮', cat: 'topic', desc: 'Find teammates, voice comms & chill banter' },
-      { id: 'anime-cinema', code: 'ANIM', name: 'Anime & Movie Screening', emoji: '🎬', cat: 'topic', desc: 'Watch YouTube clips, AMVs & discuss episodes' },
-      { id: 'study-orbit', code: 'STDY', name: 'Silent Study & Pomodoro', emoji: '📚', cat: 'topic', desc: 'Accountability room for late-night study sessions' }
+      { id: 'mumbai-central', code: 'BCT', name: 'Mumbai Central', emoji: '🌊', cat: 'city', desc: 'Late-night marine drive vibes, Bollywood & city chatter.' },
+      { id: 'new-delhi', code: 'NDLS', name: 'New Delhi Junction', emoji: '🏛️', cat: 'city', desc: 'Delhi NCR hangouts, food, college life & banter.' },
+      { id: 'bengaluru-city', code: 'SBC', name: 'Bengaluru Orbit', emoji: '💻', cat: 'city', desc: 'Tech, startups, coffee & Koramangala conversations.' },
+      { id: 'ahmedabad-jn', code: 'ADI', name: 'Ahmedabad Express', emoji: '🪁', cat: 'city', desc: 'Gujju gang, Garba, chai & chill late-night talks.' },
+      { id: 'hyderabad-deccan', code: 'SC', name: 'Hyderabad Deccan', emoji: '🍲', cat: 'city', desc: 'Biryani debates, movies, gaming & chill hangout.' },
+      { id: 'pune-jn', code: 'PUNE', name: 'Pune Junction', emoji: '🎸', cat: 'city', desc: 'Students, music, weekend trips & chill voice rooms.' },
+      { id: 'jaipur-jn', code: 'JP', name: 'Jaipur Pink City', emoji: '🏰', cat: 'city', desc: 'Rajasthan vibes, stories, poetry & friendly chats.' },
+      { id: 'chennai-central', code: 'MAS', name: 'Chennai Central', emoji: '🌴', cat: 'city', desc: 'Cinema, filter coffee, cricket & multilingual hangout.' },
+      { id: 'kolkata-howrah', code: 'HWH', name: 'Kolkata Howrah', emoji: '🌉', cat: 'city', desc: 'Adda, music, art, football & midnight discussions.' },
+      { id: 'chai-pe-charcha', code: 'CHAI', name: 'Chai & Chill Lounge', emoji: '☕', cat: 'topic', desc: 'Casual voice hangout for everyone across India.' },
+      { id: 'music-jam', code: 'JAM', name: 'Acoustic & Jam Room', emoji: '🎵', cat: 'topic', desc: 'Sing, play guitar, or screen YouTube music together.' },
+      { id: 'english-practice', code: 'ENG', name: 'English Fluency Deck', emoji: '🗣️', cat: 'topic', desc: 'Friendly, judgment-free spoken English practice.' },
+      { id: 'gaming-squad', code: 'GAME', name: 'Gaming & Anime Hub', emoji: '🎮', cat: 'topic', desc: 'BGMI, Valorant, anime screenings & squad voice chat.' },
+      { id: 'study-with-me', code: 'STDY', name: 'Late Night Study Deck', emoji: '📚', cat: 'topic', desc: 'Quiet co-working, Pomodoro & motivation breaks.' }
     ];
 
-    const AVATAR_EMOJIS = ['🦊', '🚀', '👽', '🐱', '🐼', '🦁', '🦄', '🐙', '🤖', '🦉', '🐉', '🌙'];
+    const STORE_FRAMES = [
+      { id: 'none', name: 'No Frame', cls: 'frame-none', tag: 'Default' },
+      { id: 'cosmic', name: 'Cosmic Pulse', cls: 'frame-cosmic', tag: 'Animated' },
+      { id: 'neon', name: 'Cyber Neon', cls: 'frame-neon', tag: 'Glow' },
+      { id: 'gold', name: 'Solar Gold', cls: 'frame-gold', tag: 'VIP' },
+      { id: 'sakura', name: 'Sakura Bloom', cls: 'frame-sakura', tag: 'Aesthetic' },
+      { id: 'inferno', name: 'Supernova Fire', cls: 'frame-inferno', tag: 'Hot' },
+      { id: 'matrix', name: 'Emerald Matrix', cls: 'frame-matrix', tag: 'Hacker' },
+      { id: 'rainbow', name: 'Prism Nebula', cls: 'frame-rainbow', tag: 'Animated' },
+      { id: 'ice', name: 'Cryo Frost', cls: 'frame-ice', tag: 'Chill' },
+      { id: 'royal', name: 'Royal Amethyst', cls: 'frame-royal', tag: 'Classic' },
+      { id: 'galaxy', name: 'Orbit Dashed', cls: 'frame-galaxy', tag: 'Space' },
+      { id: 'starlight', name: 'Starlight Halo', cls: 'frame-starlight', tag: 'Rare' }
+    ];
+
+    const STORE_BUBBLES = [
+      { id: 'default', name: 'Nebula Indigo', cls: 'bubble-default' },
+      { id: 'neon', name: 'Cyber Neon', cls: 'bubble-neon' },
+      { id: 'sakura', name: 'Sakura Pink', cls: 'bubble-sakura' },
+      { id: 'gold', name: 'Solar Gold', cls: 'bubble-gold' },
+      { id: 'galaxy', name: 'Deep Galaxy', cls: 'bubble-galaxy' },
+      { id: 'matrix', name: 'Matrix Terminal', cls: 'bubble-matrix' },
+      { id: 'sunset', name: 'Mars Sunset', cls: 'bubble-sunset' },
+      { id: 'frosted', name: 'Frosted Glass', cls: 'bubble-frosted' },
+      { id: 'royal', name: 'Royal Violet', cls: 'bubble-royal' },
+      { id: 'crimson', name: 'Red Giant', cls: 'bubble-crimson' },
+      { id: 'ocean', name: 'Europa Ocean', cls: 'bubble-ocean' },
+      { id: 'midnight', name: 'Midnight Gold', cls: 'bubble-midnight' }
+    ];
+
+    const PROFILE_THEMES = {
+      nebula: { label: '🌌 Nebula Indigo', bg: 'radial-gradient(circle at 20% 0%, #131c38 0%, #070b18 52%, #03050c 100%)' },
+      aurora: { label: '🌠 Aurora Mint', bg: 'radial-gradient(circle at 20% 0%, #063936 0%, #07131e 55%, #030710 100%)' },
+      sunset: { label: '🪐 Solar Sunset', bg: 'radial-gradient(circle at 20% 0%, #3b1428 0%, #14091b 55%, #06040b 100%)' },
+      cyber: { label: '💜 Cyber Rose', bg: 'radial-gradient(circle at 20% 0%, #2d124d 0%, #0d0821 55%, #04030c 100%)' }
+    };
+
+    const AVATAR_EMOJIS = ['🦊', 'astronaut', '👽', '🐱', '🐼', '🦁', '🦉', '🐉', '🦄', '🤖', '👻', '🚀'].map(e => e === 'astronaut' ? '👩‍🚀' : e);
     const AVATAR_COLORS = [
       'from-indigo-500 to-purple-600',
       'from-cyan-500 to-blue-600',
@@ -948,88 +990,72 @@
       'from-rose-500 to-red-600'
     ];
 
-    const PROFILE_THEMES = {
-      nebula: { label: '🌌 Nebula Indigo', bg: 'radial-gradient(circle at 20% 0%, #131c38 0%, #070b18 52%, #03050c 100%)' },
-      aurora: { label: '🌿 Aurora Mint', bg: 'radial-gradient(circle at 20% 0%, #063834 0%, #061820 55%, #03080f 100%)' },
-      sunset: { label: '🌅 Solar Sunset', bg: 'radial-gradient(circle at 20% 0%, #3b1224 0%, #16091c 55%, #07040e 100%)' },
-      cyber:  { label: '⚡ Cyber Rose', bg: 'radial-gradient(circle at 20% 0%, #2d1042 0%, #0c0a24 55%, #04030e 100%)' }
-    };
-
-    const STORE_FRAMES = [
-      { id: 'none', name: 'Classic Orbit', tag: 'Clean', cls: 'frame-none' },
-      { id: 'cosmic', name: 'Cosmic Pulse', tag: 'Animated', cls: 'frame-cosmic' },
-      { id: 'neon', name: 'Cyber Neon', tag: 'Glow', cls: 'frame-neon' },
-      { id: 'gold', name: 'Solar Gold', tag: 'VIP', cls: 'frame-gold' },
-      { id: 'sakura', name: 'Sakura Bloom', tag: 'Aesthetic', cls: 'frame-sakura' },
-      { id: 'inferno', name: 'Supernova Fire', tag: 'Hot', cls: 'frame-inferno' },
-      { id: 'matrix', name: 'Emerald Code', tag: 'Hacker', cls: 'frame-matrix' },
-      { id: 'rainbow', name: 'Prism Spectrum', tag: 'Animated', cls: 'frame-rainbow' },
-      { id: 'ice', name: 'Cryo Frost', tag: 'Crystal', cls: 'frame-ice' },
-      { id: 'royal', name: 'Royal Nebula', tag: 'Majestic', cls: 'frame-royal' },
-      { id: 'galaxy', name: 'Stardust Dash', tag: 'Cosmic', cls: 'frame-galaxy' },
-      { id: 'starlight', name: 'Starlight Halo', tag: 'Bright', cls: 'frame-starlight' }
-    ];
-
-    const STORE_BUBBLES = [
-      { id: 'default', name: 'Indigo Classic', cls: 'bubble-default' },
-      { id: 'neon', name: 'Cyberpunk Neon', cls: 'bubble-neon' },
-      { id: 'sakura', name: 'Sakura Pink', cls: 'bubble-sakura' },
-      { id: 'gold', name: 'Golden Orbit', cls: 'bubble-gold' },
-      { id: 'galaxy', name: 'Deep Galaxy', cls: 'bubble-galaxy' },
-      { id: 'matrix', name: 'Terminal Matrix', cls: 'bubble-matrix' },
-      { id: 'sunset', name: 'Solar Sunset', cls: 'bubble-sunset' },
-      { id: 'frosted', name: 'Frosted Glass', cls: 'bubble-frosted' },
-      { id: 'royal', name: 'Royal Amethyst', cls: 'bubble-royal' },
-      { id: 'crimson', name: 'Red Supergiant', cls: 'bubble-crimson' },
-      { id: 'ocean', name: 'Neptune Ocean', cls: 'bubble-ocean' },
-      { id: 'midnight', name: 'Midnight Gold', cls: 'bubble-midnight' }
-    ];
-
     // ----------------------------------------------------------------
-    // 2. HELPERS & PERSISTENT IDENTITY (MAX 4 ACCOUNTS, FIXED RESET BUG)
+    // 2. PERSISTENT IDENTITY (4-ACCOUNT LIMIT) & UI UTILITIES
     // ----------------------------------------------------------------
     function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-    }
-
-    function showToast(msg, type = 'info') {
-      const container = document.getElementById('toastContainer');
-      if (!container) return;
-      const div = document.createElement('div');
-      const colors = {
-        success: 'bg-emerald-950/90 border-emerald-400/40 text-emerald-100',
-        error: 'bg-rose-950/90 border-rose-400/40 text-rose-100',
-        info: 'bg-slate-900/90 border-cyan-400/35 text-slate-100'
-      };
-      div.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border text-xs font-semibold shadow-xl backdrop-blur-md transition-all ${colors[type] || colors.info}`;
-      div.textContent = msg;
-      container.appendChild(div);
-      setTimeout(() => {
-        div.style.opacity = '0';
-        div.style.transform = 'translateX(12px)';
-        setTimeout(() => div.remove(), 250);
-      }, 3200);
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     function copyTextSafe(text) {
       try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).catch(() => {});
-          return true;
-        }
-      } catch (_) {}
-      try {
         const ta = document.createElement('textarea');
-        ta.value = text;
+        ta.value = String(text);
         ta.style.position = 'fixed';
         ta.style.opacity = '0';
         document.body.appendChild(ta);
         ta.select();
-        document.execCommand('copy');
+        const ok = document.execCommand('copy');
         ta.remove();
-        return true;
+        return ok;
       } catch (_) {
         return false;
+      }
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-950/90 border-emerald-400/40 text-emerald-200',
+        error: 'bg-rose-950/90 border-rose-400/40 text-rose-200',
+        info: 'bg-slate-900/95 border-cyan-400/35 text-slate-100'
+      };
+      el.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border text-xs font-semibold shadow-xl backdrop-blur-md transition-all ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 3200);
+    }
+
+    function spawnFloatingEmoji(emoji) {
+      const el = document.createElement('div');
+      el.className = 'float-emoji';
+      el.textContent = emoji;
+      el.style.left = `${15 + Math.random() * 70}%`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 2050);
+    }
+
+    function getFrameClass(frameId) {
+      return (STORE_FRAMES.find(f => f.id === frameId) || STORE_FRAMES[0]).cls;
+    }
+
+    function getBubbleClass(bubbleId) {
+      return (STORE_BUBBLES.find(b => b.id === bubbleId) || STORE_BUBBLES[0]).cls;
+    }
+
+    function renderAvatarContent(el, avatarPic, emoji) {
+      if (!el) return;
+      if (avatarPic) {
+        el.innerHTML = `<img src="${avatarPic}" alt="avatar" class="w-full h-full object-cover" />`;
+      } else {
+        el.textContent = emoji || '🦊';
       }
     }
 
@@ -1041,49 +1067,18 @@
           const img = new Image();
           img.onerror = reject;
           img.onload = () => {
-            let { width, height } = img;
-            const ratio = Math.min(maxW / width, maxH / height, 1);
-            width = Math.round(width * ratio);
-            height = Math.round(height * ratio);
+            const scale = Math.min(maxW / img.width, maxH / img.height, 1);
             const canvas = document.createElement('canvas');
-            canvas.width = width;
-            canvas.height = height;
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
             const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, width, height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
             resolve(canvas.toDataURL('image/jpeg', quality));
           };
           img.src = reader.result;
         };
         reader.readAsDataURL(file);
       });
-    }
-
-    function getFrameClass(frameId) {
-      const found = STORE_FRAMES.find(f => f.id === frameId);
-      return found ? found.cls : 'frame-none';
-    }
-
-    function getBubbleClass(bubbleId) {
-      const found = STORE_BUBBLES.find(b => b.id === bubbleId);
-      return found ? found.cls : 'bubble-default';
-    }
-
-    function renderAvatarContent(el, pic, emoji) {
-      if (!el) return;
-      if (pic) {
-        el.innerHTML = `<img src="${pic}" class="w-full h-full object-cover" alt="avatar" />`;
-      } else {
-        el.textContent = emoji || '🦊';
-      }
-    }
-
-    function spawnFloatingEmoji(emoji) {
-      const el = document.createElement('div');
-      el.className = 'float-emoji';
-      el.textContent = emoji;
-      el.style.left = (15 + Math.random() * 70) + 'vw';
-      document.body.appendChild(el);
-      setTimeout(() => el.remove(), 2100);
     }
 
     function deriveUserId(phrase) {
@@ -1097,81 +1092,65 @@
     }
 
     function generateIdentity() {
-      const adjs = ['Cosmic', 'Lunar', 'Solar', 'Nebula', 'Orbit', 'Nova', 'Star', 'Vega', 'Astro', 'Comet'];
-      const nouns = ['Fox', 'Voyager', 'Pilot', 'Panda', 'Falcon', 'Drifter', 'Owl', 'Wolf', 'Ranger', 'Lynx'];
-      const adj = adjs[Math.floor(Math.random() * adjs.length)];
-      const noun = nouns[Math.floor(Math.random() * nouns.length)];
+      const adj = ['Cosmic', 'Lunar', 'Solar', 'Nebula', 'Orbit', 'Astro', 'Nova', 'Pulsar', 'Starry', 'Vega'];
+      const noun = ['Fox', 'Voyager', 'Pilot', 'Comet', 'Panda', 'Falcon', 'Drifter', 'Tiger', 'Owl', 'Spark'];
+      const words = ['orbit', 'nebula', 'cosmos', 'comet', 'lunar', 'quasar', 'pulsar', 'galaxy', 'star', 'nova', 'aurora', 'zenith'];
+      const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
       const num = Math.floor(10 + Math.random() * 89);
-      const phrase = `${adj.toLowerCase()}-${noun.toLowerCase()}-${Math.random().toString(36).slice(2, 6)}-${num}`;
       return {
-        name: `${adj}${noun}${num}`,
-        emoji: AVATAR_EMOJIS[Math.floor(Math.random() * AVATAR_EMOJIS.length)],
-        color: AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)],
+        name: `${pick(adj)}${pick(noun)}${num}`,
+        emoji: pick(AVATAR_EMOJIS),
+        color: pick(AVATAR_COLORS),
         theme: 'nebula',
         frame: 'none',
         bubble: 'default',
         avatarPic: null,
         customBg: null,
-        phrase
+        phrase: `${pick(words)}-${pick(words)}-${pick(words)}-${Math.floor(1000 + Math.random() * 9000)}`
       };
     }
 
-    function getCookie(name) {
+    function readCookie(name) {
       try {
         const m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
         return m ? decodeURIComponent(m[1]) : null;
       } catch (_) { return null; }
     }
 
-    function setCookie(name, val) {
+    function writeCookie(name, val) {
       try {
         document.cookie = `${name}=${encodeURIComponent(val)}; max-age=31536000; path=/; SameSite=Lax`;
       } catch (_) {}
     }
 
-    // Load persistent accounts from localStorage + Cookie fallback so account never resets on browser reopen
     let deviceAccounts = (() => {
       try {
-        const raw = localStorage.getItem('ss_accounts_v3');
-        const parsed = raw ? JSON.parse(raw) : [];
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed.slice(0, MAX_ACCOUNTS_PER_DEVICE);
+        const saved = JSON.parse(localStorage.getItem('ss_accounts_v2'));
+        if (Array.isArray(saved) && saved.length > 0) return saved.slice(0, MAX_ACCOUNTS_PER_DEVICE);
       } catch (_) {}
-      const cookiePhrase = getCookie('ss_active_phrase');
-      const cookieName = getCookie('ss_active_name');
-      const id = generateIdentity();
-      if (cookiePhrase) id.phrase = cookiePhrase;
-      if (cookieName) id.name = cookieName;
-      return [id];
+      return [];
     })();
 
     let myProfile = (() => {
-      const activePhrase = localStorage.getItem('ss_active_phrase_v3') || getCookie('ss_active_phrase');
-      const match = deviceAccounts.find(a => a.phrase === activePhrase);
-      return { theme: 'nebula', frame: 'none', bubble: 'default', avatarPic: null, customBg: null, ...(match || deviceAccounts[0]) };
+      const activePhrase = (() => {
+        try { return localStorage.getItem('ss_active_phrase_v2') || readCookie('ss_active_phrase'); } catch (_) { return null; }
+      })();
+      if (activePhrase) {
+        const found = deviceAccounts.find(a => a.phrase === activePhrase);
+        if (found) return { theme: 'nebula', frame: 'none', bubble: 'default', avatarPic: null, customBg: null, ...found };
+      }
+      if (deviceAccounts.length > 0) {
+        return { theme: 'nebula', frame: 'none', bubble: 'default', avatarPic: null, customBg: null, ...deviceAccounts[0] };
+      }
+      const backupPhrase = readCookie('ss_active_phrase');
+      const fresh = generateIdentity();
+      if (backupPhrase && backupPhrase.length >= 6) fresh.phrase = backupPhrase;
+      deviceAccounts.push(fresh);
+      return { ...fresh };
     })();
 
     function myUserId() {
       return deriveUserId(myProfile.phrase);
-    }
-
-    function applyMyThemeAndHeader() {
-      const themeObj = PROFILE_THEMES[myProfile.theme] || PROFILE_THEMES.nebula;
-      document.body.style.background = themeObj.bg;
-      if (myProfile.customBg) {
-        document.body.classList.add('has-custom-wallpaper');
-        document.body.style.setProperty('--custom-bg-img', `url("${myProfile.customBg}")`);
-      } else {
-        document.body.classList.remove('has-custom-wallpaper');
-        document.body.style.removeProperty('--custom-bg-img');
-      }
-
-      const hAvatar = document.getElementById('headerAvatar');
-      const hName = document.getElementById('headerName');
-      if (hAvatar) {
-        hAvatar.className = `w-7 h-7 rounded-full bg-gradient-to-br ${myProfile.color || AVATAR_COLORS[0]} flex items-center justify-center text-sm shadow-inner overflow-hidden ${getFrameClass(myProfile.frame)}`;
-        renderAvatarContent(hAvatar, myProfile.avatarPic, myProfile.emoji);
-      }
-      if (hName) hName.textContent = myProfile.name;
     }
 
     function saveProfile() {
@@ -1180,52 +1159,116 @@
       else if (deviceAccounts.length < MAX_ACCOUNTS_PER_DEVICE) deviceAccounts.push({ ...myProfile });
 
       try {
-        localStorage.setItem('ss_accounts_v3', JSON.stringify(deviceAccounts));
-        localStorage.setItem('ss_active_phrase_v3', myProfile.phrase);
+        localStorage.setItem('ss_accounts_v2', JSON.stringify(deviceAccounts));
+        localStorage.setItem('ss_active_phrase_v2', myProfile.phrase);
       } catch (_) {}
-      setCookie('ss_active_phrase', myProfile.phrase);
-      setCookie('ss_active_name', myProfile.name);
+      writeCookie('ss_active_phrase', myProfile.phrase);
 
-      applyMyThemeAndHeader();
+      // Update Header UI
+      const headerName = document.getElementById('headerName');
+      const headerAvatar = document.getElementById('headerAvatar');
+      if (headerName) headerName.textContent = myProfile.name;
+      if (headerAvatar) {
+        headerAvatar.className = `w-7 h-7 rounded-full bg-gradient-to-br ${myProfile.color || AVATAR_COLORS[0]} flex items-center justify-center text-sm shadow-inner overflow-hidden ${getFrameClass(myProfile.frame)}`;
+        renderAvatarContent(headerAvatar, myProfile.avatarPic, myProfile.emoji);
+      }
+
+      // Apply Theme or Custom Local Wallpaper
+      const themeObj = PROFILE_THEMES[myProfile.theme] || PROFILE_THEMES.nebula;
+      document.body.style.background = themeObj.bg;
+      if (myProfile.customBg) {
+        document.body.style.setProperty('--custom-bg-img', `url("${myProfile.customBg}")`);
+        document.body.classList.add('has-custom-wallpaper');
+      } else {
+        document.body.style.removeProperty('--custom-bg-img');
+        document.body.classList.remove('has-custom-wallpaper');
+      }
+
       if (typeof stationState !== 'undefined' && stationState.profileAction) {
         safeSend(stationState.profileAction, getMyStationPresence());
         renderStationParticipants();
       }
-      if (typeof modState !== 'undefined') {
-        modState.passkeyVault.set(myUserId(), {
-          userId: myUserId(),
-          name: myProfile.name,
-          emoji: myProfile.emoji,
-          passkey: myProfile.phrase
-        });
-      }
     }
 
     // ----------------------------------------------------------------
-    // 3. TRANSPORT LAYER (PEERJS VOICE ENGINE + ROOM SIGNALING)
+    // 3. TRANSPORT LAYER (MQTT CLOUD SYNC + PEERJS VOICE ENGINE)
     // ----------------------------------------------------------------
-    let trysteroJoinRoom = null;
     const localTabId = 'peer_' + Math.random().toString(36).slice(2, 10);
+
+    // Realtime MQTT-over-WSS state (bypasses iOS/mobile CGNAT for instant presence & chat)
+    const mqttState = {
+      client: null,
+      connected: false,
+      brokerIndex: 0,
+      brokers: [
+        'wss://broker.emqx.io:8084/mqtt',
+        'wss://broker.hivemq.com:8884/mqtt'
+      ],
+      rooms: new Map() // topicBase -> { onRawMessage, announceJoin }
+    };
 
     // PeerJS State for WebRTC Voice Calls & Local Screening Streams
     const peerJsState = {
       peer: null,
       id: null,
       ready: false,
-      stationAudioCalls: new Map(),   // remotePeerJsId -> MediaConnection
-      stationScreenCalls: new Map(),  // remotePeerJsId -> MediaConnection
+      stationAudioCalls: new Map(),      // outgoing: remotePeerJsId -> MediaConnection
+      incomingAudioCalls: new Map(),     // incoming: remotePeerJsId -> MediaConnection
+      stationScreenCalls: new Map(),     // remotePeerJsId -> MediaConnection
       strangerCall: null
     };
 
+    function updateNetworkStatusLabel() {
+      const statusEl = document.getElementById('p2pStatusText');
+      if (!statusEl) return;
+      if (mqttState.connected && peerJsState.ready) {
+        statusEl.textContent = 'Live Cloud + PeerJS VC';
+      } else if (mqttState.connected) {
+        statusEl.textContent = 'Live Cloud Sync';
+      } else if (peerJsState.ready) {
+        statusEl.textContent = 'PeerJS Voice Live';
+      } else {
+        statusEl.textContent = 'Live Voice Network';
+      }
+    }
+
     function isWebSocketBlocked() {
       try {
-        const ws = new WebSocket('wss://relay.damus.io');
+        const ws = new WebSocket('wss://broker.emqx.io:8084/mqtt');
         ws.close();
         return false;
       } catch (_) {
         return true;
       }
     }
+
+    function hashRoomKey(roomId, password) {
+      const raw = password ? `${roomId}::${password}` : roomId;
+      if (!password) return encodeURIComponent(roomId);
+      let h = 2166136261;
+      for (let i = 0; i < raw.length; i++) {
+        h ^= raw.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return `${encodeURIComponent(roomId)}-p${(h >>> 0).toString(36)}`;
+    }
+
+    // Unlock audio playback on iOS Safari after any tap/click
+    function unlockIosAudioElements() {
+      try {
+        if (stationState?.audioCtx && stationState.audioCtx.state === 'suspended') {
+          stationState.audioCtx.resume().catch(() => {});
+        }
+        stationState?.peers?.forEach(p => {
+          if (p.audioEl && p.audioEl.paused) p.audioEl.play().catch(() => {});
+        });
+        if (strangerState?.remoteAudio && strangerState.remoteAudio.paused) {
+          strangerState.remoteAudio.play().catch(() => {});
+        }
+      } catch (_) {}
+    }
+    window.addEventListener('touchstart', unlockIosAudioElements, { passive: true });
+    window.addEventListener('click', unlockIosAudioElements, { passive: true });
 
     /**
      * Initializes the PeerJS client using the free PeerServer Cloud
@@ -1245,8 +1288,7 @@
         peer.on('open', (id) => {
           peerJsState.id = id;
           peerJsState.ready = true;
-          const statusEl = document.getElementById('p2pStatusText');
-          if (statusEl) statusEl.textContent = 'PeerJS Voice Live';
+          updateNetworkStatusLabel();
           if (stationState.profileAction) {
             safeSend(stationState.profileAction, getMyStationPresence());
           }
@@ -1290,11 +1332,13 @@
 
           // 3) Station Group Voice Call (answer with our mic if on stage, else listen-only)
           call.answer(stationState.onStage && stationState.localAudioStream ? stationState.localAudioStream : undefined);
-          peerJsState.stationAudioCalls.set(call.peer, call);
+          peerJsState.incomingAudioCalls.set(call.peer, call);
           call.on('stream', (remoteStream) => {
             const matchedPid = findStationPeerIdByPeerJsId(call.peer) || meta.senderPeerId || call.peer;
             attachStationRemoteStream(matchedPid, remoteStream, { kind: 'audio' });
           });
+          call.on('close', () => peerJsState.incomingAudioCalls.delete(call.peer));
+        });
           call.on('close', () => peerJsState.stationAudioCalls.delete(call.peer));
         });
 
@@ -1350,6 +1394,8 @@
       if (scope === 'all' || scope === 'audio') {
         peerJsState.stationAudioCalls.forEach(c => { try { c.close(); } catch (_) {} });
         peerJsState.stationAudioCalls.clear();
+        peerJsState.incomingAudioCalls.forEach(c => { try { c.close(); } catch (_) {} });
+        peerJsState.incomingAudioCalls.clear();
       }
       if (scope === 'all' || scope === 'screen') {
         peerJsState.stationScreenCalls.forEach(c => { try { c.close(); } catch (_) {} });
@@ -1410,104 +1456,172 @@
     }
 
     async function initTransportLayer() {
-      if (!isWebSocketBlocked()) {
-        const urls = [
-          'https://esm.sh/trystero@0.27.0',
-          'https://esm.run/trystero@0.27.0'
-        ];
-        for (const url of urls) {
-          try {
-            const mod = await import(url);
-            if (typeof mod?.joinRoom === 'function') {
-              trysteroJoinRoom = mod.joinRoom;
-              const statusEl = document.getElementById('p2pStatusText');
-              if (statusEl && !peerJsState.ready) statusEl.textContent = 'Global P2P Live';
-              return;
-            }
-          } catch (_) {}
-        }
+      if (isWebSocketBlocked() || typeof window.mqtt === 'undefined') {
+        return;
       }
-      trysteroJoinRoom = null;
+      return new Promise((resolve) => {
+        let settled = false;
+        const connectBroker = (idx) => {
+          if (idx >= mqttState.brokers.length) {
+            if (!settled) { settled = true; resolve(); }
+            return;
+          }
+          const url = mqttState.brokers[idx];
+          try {
+            const client = window.mqtt.connect(url, {
+              clientId: 'ss_' + localTabId + '_' + Math.random().toString(16).slice(2, 6),
+              clean: true,
+              connectTimeout: 6000,
+              reconnectPeriod: 3000,
+              keepalive: 30
+            });
+            mqttState.client = client;
+
+            const fallbackTimer = setTimeout(() => {
+              if (!mqttState.connected) {
+                try { client.end(true); } catch (_) {}
+                connectBroker(idx + 1);
+              }
+            }, 6500);
+
+            client.on('connect', () => {
+              clearTimeout(fallbackTimer);
+              mqttState.connected = true;
+              updateNetworkStatusLabel();
+              // Subscribe & announce for any rooms joined before connection finished
+              mqttState.rooms.forEach((handler, topicBase) => {
+                client.subscribe(`${topicBase}/msg`, { qos: 0 });
+                handler.announceJoin();
+              });
+              if (!settled) { settled = true; resolve(); }
+            });
+
+            client.on('message', (topic, buf) => {
+              try {
+                const topicBase = topic.endsWith('/msg') ? topic.slice(0, -4) : topic;
+                const handler = mqttState.rooms.get(topicBase);
+                if (!handler) return;
+                const msg = JSON.parse(buf.toString());
+                handler.onRawMessage(msg);
+              } catch (_) {}
+            });
+
+            client.on('offline', () => {
+              mqttState.connected = false;
+              updateNetworkStatusLabel();
+            });
+          } catch (_) {
+            connectBroker(idx + 1);
+          }
+        };
+        connectBroker(0);
+      });
     }
 
     function connectRoom(config, roomId) {
-      if (trysteroJoinRoom) {
+      if (isWebSocketBlocked() || typeof window.mqtt === 'undefined') {
+        return createLocalFallbackRoom(roomId);
+      }
+
+      const roomKey = hashRoomKey(roomId, config?.password || null);
+      const topicBase = `spacestation/${APP_ID}/${roomKey}`;
+      const actionHandlers = new Map();
+      const joinCbs = [];
+      const leaveCbs = [];
+      const streamCbs = [];
+      const knownPeers = new Map(); // peerId -> lastSeenTs
+
+      const publish = (obj) => {
+        if (!mqttState.client || !mqttState.connected) return;
         try {
-          const raw = trysteroJoinRoom(config, roomId);
+          mqttState.client.publish(`${topicBase}/msg`, JSON.stringify(obj), { qos: 0 });
+        } catch (_) {}
+      };
+
+      const markPeerSeen = (pid) => {
+        if (!pid || pid === localTabId) return;
+        const isNew = !knownPeers.has(pid);
+        knownPeers.set(pid, Date.now());
+        if (isNew) {
+          joinCbs.forEach(cb => cb({ peerId: pid }));
+        }
+      };
+
+      const onRawMessage = (msg) => {
+        if (!msg || !msg.from || msg.from === localTabId) return;
+        if (msg.target && msg.target !== localTabId) return;
+
+        if (msg.sys === 'leave') {
+          if (knownPeers.has(msg.from)) {
+            knownPeers.delete(msg.from);
+            leaveCbs.forEach(cb => cb({ peerId: msg.from }));
+          }
+          return;
+        }
+
+        markPeerSeen(msg.from);
+
+        if (msg.sys === 'join') {
+          publish({ sys: 'hello', from: localTabId, target: msg.from });
+          return;
+        }
+        if (msg.sys === 'hello' || msg.sys === 'ping') {
+          return;
+        }
+        if (msg.action && actionHandlers.has(msg.action)) {
+          actionHandlers.get(msg.action).forEach(cb => cb(msg.payload, { peerId: msg.from }));
+        }
+      };
+
+      const announceJoin = () => {
+        publish({ sys: 'join', from: localTabId });
+      };
+
+      mqttState.rooms.set(topicBase, { onRawMessage, announceJoin });
+
+      if (mqttState.client && mqttState.connected) {
+        mqttState.client.subscribe(`${topicBase}/msg`, { qos: 0 });
+        setTimeout(announceJoin, 80);
+      }
+
+      // Heartbeat every 12s & prune disconnected peers after 35s
+      const heartbeatTimer = setInterval(() => {
+        if (mqttState.connected) publish({ sys: 'ping', from: localTabId });
+        const now = Date.now();
+        knownPeers.forEach((ts, pid) => {
+          if (now - ts > 35000) {
+            knownPeers.delete(pid);
+            leaveCbs.forEach(cb => cb({ peerId: pid }));
+          }
+        });
+      }, 12000);
+
+      return {
+        makeAction(name) {
+          if (!actionHandlers.has(name)) actionHandlers.set(name, []);
           return {
-            makeAction(name) {
-              const act = raw.makeAction(name);
-              // Support Trystero 0.27+ object API ({ send, onMessage }) and legacy tuple API
-              if (Array.isArray(act)) {
-                const [sendFn, getFn] = act;
-                return {
-                  send(payload, opts) {
-                    try {
-                      const p = sendFn(payload, opts?.target);
-                      if (p && typeof p.catch === 'function') p.catch(() => {});
-                    } catch (_) {}
-                  },
-                  onMessage(cb) { getFn((data, peerId) => cb(data, { peerId })); }
-                };
-              }
-              return {
-                send(payload, opts) {
-                  try {
-                    const p = opts?.target ? act.send(payload, { target: opts.target }) : act.send(payload);
-                    if (p && typeof p.catch === 'function') p.catch(() => {});
-                  } catch (_) {}
-                },
-                onMessage(cb) {
-                  act.onMessage((data, ctx) => {
-                    const pid = typeof ctx === 'string' ? ctx : (ctx?.peerId || ctx?.userId || 'peer');
-                    cb(data, { peerId: pid, userId: ctx?.userId });
-                  });
-                }
-              };
+            send(payload, opts = {}) {
+              publish({ action: name, payload, from: localTabId, target: opts?.target || null });
             },
-            onPeerJoin(cb) {
-              raw.onPeerJoin((ctx) => {
-                const pid = typeof ctx === 'string' ? ctx : (ctx?.peerId || ctx?.userId);
-                if (pid) cb({ peerId: pid, userId: ctx?.userId });
-              }, { replay: true });
-            },
-            onPeerLeave(cb) {
-              raw.onPeerLeave((ctx) => {
-                const pid = typeof ctx === 'string' ? ctx : (ctx?.peerId || ctx?.userId);
-                if (pid) cb({ peerId: pid, userId: ctx?.userId });
-              });
-            },
-            onPeerStream(cb) {
-              raw.onPeerStream((stream, ctx, legacyMeta) => {
-                const pid = typeof ctx === 'string' ? ctx : (ctx?.peerId || ctx?.userId);
-                const meta = typeof ctx === 'object' && ctx !== null ? (ctx.metadata || {}) : (legacyMeta || {});
-                if (pid) cb(stream, pid, meta);
-              }, { replay: true });
-            },
-            addStream(stream, opts) {
-              try {
-                const p = raw.addStream(stream, opts);
-                if (p && typeof p.catch === 'function') p.catch(() => {});
-              } catch (_) {}
-            },
-            removeStream(stream) {
-              try {
-                const p = raw.removeStream(stream);
-                if (p && typeof p.catch === 'function') p.catch(() => {});
-              } catch (_) {}
-            },
-            leave() {
-              try {
-                const p = raw.leave();
-                if (p && typeof p.catch === 'function') p.catch(() => {});
-              } catch (_) {}
+            onMessage(cb) {
+              actionHandlers.get(name).push(cb);
             }
           };
-        } catch (err) {
-          console.warn('Trystero connectRoom error:', err);
+        },
+        onPeerJoin(cb) { joinCbs.push(cb); },
+        onPeerLeave(cb) { leaveCbs.push(cb); },
+        onPeerStream(cb) { streamCbs.push(cb); },
+        addStream() {},
+        removeStream() {},
+        leave() {
+          clearInterval(heartbeatTimer);
+          publish({ sys: 'leave', from: localTabId });
+          mqttState.rooms.delete(topicBase);
+          if (mqttState.client && mqttState.connected) {
+            try { mqttState.client.unsubscribe(`${topicBase}/msg`); } catch (_) {}
+          }
         }
-      }
-      return createLocalFallbackRoom(roomId);
+      };
     }
 
     function safeSend(action, payload, opts) {
@@ -2330,6 +2444,7 @@
       }
       peer.audioEl.srcObject = stream;
       peer.audioEl.muted = stationState.blockedPeers.has(pid);
+      peer.audioEl.play().catch(() => {});
       attachSpeakingDetector(pid, stream);
       stationState.peers.set(pid, peer);
       renderStationParticipants();
@@ -2423,6 +2538,8 @@
         if (p?.peerJsId) {
           const ac = peerJsState.stationAudioCalls.get(p.peerJsId);
           if (ac) { try { ac.close(); } catch (_) {} peerJsState.stationAudioCalls.delete(p.peerJsId); }
+          const ic = peerJsState.incomingAudioCalls.get(p.peerJsId);
+          if (ic) { try { ic.close(); } catch (_) {} peerJsState.incomingAudioCalls.delete(p.peerJsId); }
           const sc = peerJsState.stationScreenCalls.get(p.peerJsId);
           if (sc) { try { sc.close(); } catch (_) {} peerJsState.stationScreenCalls.delete(p.peerJsId); }
         }
@@ -2733,6 +2850,7 @@
         strangerState.remoteAudio = a;
       }
       strangerState.remoteAudio.srcObject = stream;
+      strangerState.remoteAudio.play().catch(() => {});
     }
 
     function disconnectStranger(resetText = true) {
