@@ -2,7 +2,7 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>Space Station — Free Voice Rooms, Screening & Random Chat</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Trystero v0.27.0 MQTT P2P WebRTC Engine + Zero-NAT Global Live Presence Bus -->
@@ -706,6 +706,541 @@
       *,*::before,*::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
     }
 
+
+    /* ================================================================
+       SPACE STATION — FIXED SEATS, SMALL PHONE SCREEN & PINNED CHAT
+       ================================================================ */
+    /* Stop speaking glow from scaling cards or shifting neighbors */
+    .speaking-ring {
+      box-shadow: 0 0 0 3px #38bdf8, 0 0 18px rgba(56, 189, 248, 0.85) !important;
+      transform: none !important;
+      transition: box-shadow 140ms ease, border-color 140ms ease !important;
+    }
+
+    /* Fixed 20-seat grid cards (never jump or swap positions) */
+    .seat-card {
+      position: relative;
+      min-width: 0;
+      min-height: 84px;
+      border-radius: 14px;
+      transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+    .seat-empty {
+      border: 1px dashed rgba(148, 163, 184, 0.25);
+      background: rgba(15, 23, 42, 0.32);
+      color: #64748b;
+    }
+    .seat-dot {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      border: 1px solid rgba(2, 6, 23, 0.85);
+      z-index: 5;
+    }
+    .seat-dot[data-conn="p2p"] { background: #34d399; box-shadow: 0 0 6px #34d399; }
+    .seat-dot[data-conn="relay"] { background: #22d3ee; box-shadow: 0 0 6px #22d3ee; }
+    .seat-dot[data-conn="mqtt"] { background: #fbbf24; }
+    .seat-dot[data-conn="failed"] { background: #fb7185; }
+    .seat-dot[data-conn="self"] { background: #818cf8; }
+    .seat-react-pop {
+      position: absolute;
+      top: 2px;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+      font-size: 1.35rem;
+      z-index: 25;
+      animation: floatUpFade 1.4s ease-out forwards;
+    }
+
+    /* Screening size modes (Small / Large / Hide audio-only) */
+    #screeningViewport { transition: height 180ms ease; }
+    #screeningViewport.screen-mini {
+      height: 0px !important;
+      aspect-ratio: auto !important;
+      overflow: hidden !important;
+    }
+    #screeningViewport.screen-small {
+      height: 142px !important;
+      aspect-ratio: auto !important;
+    }
+    #screeningViewport.screen-large {
+      height: 36svh !important;
+      max-height: 290px !important;
+      aspect-ratio: auto !important;
+    }
+    /* Laptop & Desktop (>= 1024px) split-pane room shell: video + 20 seats + pinned mic bar + pinned chat */
+    @media (min-width: 1024px) {
+      #screeningViewport.screen-default {
+        height: clamp(200px, 36vh, 380px) !important;
+        aspect-ratio: auto !important;
+      }
+      #screeningViewport.screen-small {
+        height: 185px !important;
+        aspect-ratio: auto !important;
+      }
+      #screeningViewport.screen-large {
+        height: clamp(300px, 54vh, 520px) !important;
+        max-height: 56vh !important;
+        aspect-ratio: auto !important;
+      }
+
+      html.in-station-room,
+      body.in-station-room {
+        overflow: hidden !important;
+        height: 100vh !important;
+        min-height: 0 !important;
+      }
+      body.in-station-room #appFooter { display: none !important; }
+      body.in-station-room #appMain {
+        height: calc(100vh - 64px) !important;
+        max-width: 1520px !important;
+        padding: 12px 18px 14px !important;
+        overflow: hidden !important;
+        display: flex !important;
+        flex-direction: column !important;
+      }
+      body.in-station-room #viewStationRoom {
+        display: flex !important;
+        flex-direction: column !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+        gap: 10px !important;
+      }
+      body.in-station-room #viewStationRoom > * { margin-top: 0 !important; }
+      body.in-station-room #roomHeaderBar {
+        flex: 0 0 auto;
+        padding: 10px 14px !important;
+      }
+      body.in-station-room #roomMainGrid {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) clamp(320px, 28vw, 410px) !important;
+        flex: 1 1 0% !important;
+        min-height: 0 !important;
+        gap: 12px !important;
+        overflow: hidden !important;
+      }
+      body.in-station-room #roomLeftCol {
+        grid-column: auto !important;
+        display: flex !important;
+        flex-direction: column !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        gap: 10px !important;
+        overflow-y: auto !important;
+        padding-right: 2px;
+      }
+      body.in-station-room #screeningTheater { flex: 0 0 auto !important; }
+      body.in-station-room #screeningQueueList { max-height: 140px !important; }
+      body.in-station-room #stageCard {
+        flex: 1 1 0% !important;
+        min-height: 170px !important;
+        padding: 14px !important;
+        gap: 10px !important;
+        overflow: hidden !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: flex-start !important;
+      }
+      body.in-station-room #stageCard > div:first-child {
+        flex: 1 1 0% !important;
+        min-height: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
+      }
+      body.in-station-room #stageGrid {
+        flex: 1 1 0% !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow-y: auto !important;
+        align-content: start;
+      }
+      body.in-station-room #listenersDeck {
+        flex: 0 0 auto !important;
+        padding-top: 8px !important;
+      }
+      body.in-station-room #listenersList {
+        max-height: 58px;
+        overflow-y: auto;
+      }
+      body.in-station-room #roomControlsBar {
+        position: sticky !important;
+        bottom: 0;
+        z-index: 15;
+        flex: 0 0 auto !important;
+        padding: 10px 14px !important;
+        background: rgba(12, 14, 34, 0.96) !important;
+      }
+      body.in-station-room #roomChatCard {
+        height: 100% !important;
+        min-height: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
+      }
+      body.in-station-room #roomChatMessages {
+        flex: 1 1 0% !important;
+        min-height: 0 !important;
+        overflow-y: auto !important;
+      }
+      body.in-station-room #roomChatForm {
+        flex: 0 0 auto !important;
+      }
+
+      /* Bounded Stranger chat height on laptop screens */
+      #viewStranger .h-\[420px\] {
+        height: clamp(420px, calc(100vh - 240px), 620px) !important;
+      }
+    }
+
+    /* Push-to-talk hold touch safety */
+    #pttHoldBtn {
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    /* Tap-to-sit empty seat visual hint */
+    .seat-empty.seat-clickable {
+      cursor: pointer;
+    }
+    .seat-empty.seat-clickable:hover {
+      border-color: rgba(56, 189, 248, 0.65) !important;
+      background: rgba(56, 189, 248, 0.10) !important;
+      color: #bae6fd !important;
+    }
+
+    /* Mobile zero-scroll split-shell & keyboard-pinned chat composer (iOS + Android) */
+    @media (max-width: 1023px) {
+      #roomChatInput, #strangerChatInput, #dmChatInput,
+      #profileModal input, #createStationModal input, #stationPasswordModal input,
+      #ytSearchInput, #joinStationPassInput, #reportModal input, #reportModal textarea, #reportModal select, #adminModal input {
+        font-size: 16px !important; /* stops iOS Safari auto-zoom */
+      }
+
+      /* Comfortable Stranger 1-on-1 layout on phones */
+      #viewStranger .min-h-\[380px\] { min-height: 230px !important; padding: 14px !important; gap: 14px !important; }
+      #viewStranger #strangerAvatarRing { width: 76px !important; height: 76px !important; font-size: 2.3rem !important; }
+      #viewStranger .h-\[420px\] { height: 340px !important; }
+
+      html.in-station-room,
+      body.in-station-room {
+        overflow: hidden !important;
+        overscroll-behavior: none !important;
+        height: 100% !important;
+        min-height: 0 !important;
+      }
+      body.in-station-room #appFooter { display: none !important; }
+      body.in-station-room #appHeader {
+        position: fixed !important;
+        top: var(--vv-top, 0px);
+        left: 0;
+        right: 0;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-left: env(safe-area-inset-left, 0px);
+        padding-right: env(safe-area-inset-right, 0px);
+        height: calc(48px + env(safe-area-inset-top, 0px)) !important;
+        z-index: 30;
+      }
+      body.in-station-room #appHeader > div { height: 48px !important; }
+      body.in-station-room #appMain {
+        position: fixed !important;
+        top: calc(var(--vv-top, 0px) + 48px + env(safe-area-inset-top, 0px));
+        left: 0;
+        right: 0;
+        height: calc(var(--vv-height, 100dvh) - 48px - env(safe-area-inset-top, 0px));
+        max-width: 100% !important;
+        padding: 6px max(8px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)) !important;
+        overflow: hidden !important;
+        display: flex !important;
+        flex-direction: column !important;
+      }
+
+      body.in-station-room #viewStationRoom {
+        display: flex !important;
+        flex-direction: column !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+        gap: 6px !important;
+      }
+      body.in-station-room #viewStationRoom > * { margin-top: 0 !important; }
+
+      #roomHeaderBar { padding: 6px 8px !important; gap: 6px !important; flex: 0 0 auto; }
+      #roomMainGrid {
+        display: flex !important;
+        flex-direction: column !important;
+        flex: 1 1 0% !important;
+        min-height: 0 !important;
+        gap: 6px !important;
+        overflow: hidden !important;
+      }
+      #roomLeftCol {
+        flex: 0 0 auto !important;
+        gap: 6px !important;
+        min-height: 0 !important;
+        max-height: 56%;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-y: contain;
+      }
+      #screeningTheater { flex: 0 0 auto !important; }
+      #screeningViewport { height: 132px; aspect-ratio: auto !important; }
+      #screeningViewport.screen-small { height: 132px !important; }
+      #screeningQueueList { max-height: 112px !important; }
+
+      #stageCard {
+        padding: 7px 8px !important;
+        min-height: 0 !important;
+        gap: 5px !important;
+      }
+      #stageGrid {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 5px !important;
+        max-height: 146px !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-y: contain;
+      }
+      body.in-station-room.has-screening #stageGrid {
+        max-height: 112px !important;
+      }
+      .seat-card { min-height: 62px !important; padding: 5px 3px !important; gap: 3px !important; }
+      .seat-avatar-ring { width: 36px !important; height: 36px !important; font-size: 1.1rem !important; }
+      .seat-actions { gap: 2px !important; }
+      .seat-actions button { padding: 1px 4px !important; font-size: 9px !important; }
+
+      #listenersDeck { padding-top: 5px !important; }
+      #listenersList {
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        padding-bottom: 2px;
+      }
+      /* Keep Join Stage / Mic / PTT / Screen sticky at bottom of top deck so voice controls never vanish! */
+      #roomControlsBar {
+        position: sticky !important;
+        bottom: 0;
+        z-index: 15;
+        padding: 6px 8px !important;
+        gap: 6px !important;
+        background: rgba(12, 14, 34, 0.96) !important;
+      }
+      #roomControlsBar button { padding: 6px 9px !important; font-size: 11px !important; }
+
+      #roomChatCard {
+        position: relative !important;
+        flex: 1 1 0% !important;
+        min-height: 135px !important;
+        height: auto !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
+      }
+      #roomChatMessages {
+        flex: 1 1 0% !important;
+        min-height: 0 !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-y: contain;
+        padding: 8px 10px !important;
+      }
+      #roomChatForm {
+        flex: 0 0 auto !important;
+        padding: 6px 8px max(6px, env(safe-area-inset-bottom, 0px)) !important;
+        background: rgba(10, 13, 31, 0.98);
+      }
+
+      /* Keyboard open (BOTH iOS Safari & Android Chrome/Brave): hide top chrome, keep seated speakers & mic slim, maximize chat! */
+      body.in-station-room.kb-open #appHeader { display: none !important; }
+      body.in-station-room.kb-open #appMain {
+        top: var(--vv-top, 0px) !important;
+        height: var(--vv-height, 100dvh) !important;
+        padding: max(4px, env(safe-area-inset-top, 0px)) 6px 4px !important;
+      }
+      body.in-station-room.kb-open #roomHeaderBar { padding: 4px 8px !important; }
+      body.in-station-room.kb-open #roomLeftCol {
+        max-height: none !important;
+        overflow: visible !important;
+        gap: 4px !important;
+      }
+      body.in-station-room.kb-open #roomSubMetaRow,
+      body.in-station-room.kb-open #listenersDeck,
+      body.in-station-room.kb-open #screeningPlaylistDrawer,
+      body.in-station-room.kb-open #roomReactRow,
+      body.in-station-room.kb-open #stageHeaderRow,
+      body.in-station-room.kb-open .seat-actions,
+      body.in-station-room.kb-open .seat-role-wrap,
+      body.in-station-room.kb-open .seat-empty { display: none !important; }
+      body.in-station-room.kb-open #screeningViewport { height: 0px !important; overflow: hidden !important; }
+      body.in-station-room.kb-open #stageCard { padding: 4px 6px !important; }
+      body.in-station-room.kb-open #stageGrid {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        max-height: none !important;
+        gap: 6px !important;
+      }
+      body.in-station-room.kb-open .seat-card {
+        min-height: 0 !important;
+        flex: 0 0 auto !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        padding: 3px 6px !important;
+      }
+      body.in-station-room.kb-open .seat-avatar-ring { width: 26px !important; height: 26px !important; font-size: 0.9rem !important; }
+      body.in-station-room.kb-open #roomControlsBar { position: static !important; padding: 4px 6px !important; }
+      body.in-station-room.kb-open #roomControlsBar button { padding: 4px 8px !important; font-size: 11px !important; }
+      body.in-station-room.kb-open #roomChatCard { min-height: 0 !important; }
+      body.in-station-room.kb-open #roomChatForm { padding: 6px 8px !important; }
+    }
+
+    /* ================================================================
+       SPACE STATION — THEME FIXES, WALLPAPER LAYER & IMAGE CROPPER
+       ================================================================ */
+    /* Make Preset Color Themes actually override the planetarium backdrop */
+    body[data-theme="aurora"] {
+      background-color: #041918 !important;
+      background-image:
+        radial-gradient(ellipse 52rem 36rem at 12% 10%, rgba(16, 185, 129, 0.34), transparent 68%),
+        radial-gradient(ellipse 46rem 32rem at 90% 25%, rgba(6, 182, 212, 0.28), transparent 68%),
+        radial-gradient(ellipse 48rem 34rem at 55% 95%, rgba(20, 184, 166, 0.22), transparent 70%),
+        linear-gradient(180deg, #041d1c 0%, #07131e 55%, #030710 100%) !important;
+    }
+    body[data-theme="sunset"] {
+      background-color: #180714 !important;
+      background-image:
+        radial-gradient(ellipse 52rem 36rem at 15% 12%, rgba(249, 115, 22, 0.28), transparent 68%),
+        radial-gradient(ellipse 48rem 34rem at 85% 22%, rgba(225, 29, 72, 0.30), transparent 68%),
+        radial-gradient(ellipse 46rem 32rem at 50% 92%, rgba(168, 85, 247, 0.22), transparent 70%),
+        linear-gradient(180deg, #2b0f1e 0%, #14091b 55%, #06040b 100%) !important;
+    }
+    body[data-theme="cyber"] {
+      background-color: #120624 !important;
+      background-image:
+        radial-gradient(ellipse 52rem 36rem at 10% 18%, rgba(236, 72, 153, 0.32), transparent 68%),
+        radial-gradient(ellipse 46rem 32rem at 90% 15%, rgba(139, 92, 246, 0.32), transparent 68%),
+        radial-gradient(ellipse 48rem 34rem at 60% 92%, rgba(34, 211, 238, 0.18), transparent 70%),
+        linear-gradient(180deg, #240c40 0%, #0d0821 55%, #04030c 100%) !important;
+    }
+
+    /* Fix custom wallpaper z-layer conflict with planetarium body::before */
+    body.has-custom-wallpaper::before {
+      content: '' !important;
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 0 !important;
+      background-image: var(--custom-bg-img) !important;
+      background-size: cover !important;
+      background-position: center center !important;
+      background-repeat: no-repeat !important;
+      opacity: 0.46 !important;
+      pointer-events: none !important;
+    }
+    body.has-custom-wallpaper::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background: linear-gradient(180deg, rgba(5, 6, 18, 0.42), rgba(5, 6, 18, 0.62));
+      pointer-events: none;
+    }
+
+    /* Interactive Image Cropper Modal Styles */
+    #cropStageWrap {
+      position: relative;
+      width: 100%;
+      min-height: 250px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        linear-gradient(45deg, rgba(30, 41, 59, 0.45) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(30, 41, 59, 0.45) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(30, 41, 59, 0.45) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(30, 41, 59, 0.45) 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+      background-color: #070a14;
+      border-radius: 18px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      overflow: hidden;
+      padding: 16px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #cropViewport {
+      position: relative;
+      overflow: hidden;
+      border-radius: 12px;
+      box-shadow: 0 0 0 2px rgba(76, 232, 255, 0.85), 0 0 0 9999px rgba(2, 6, 23, 0.68);
+      touch-action: none;
+      cursor: grab;
+      background: #060812;
+      flex: 0 0 auto;
+    }
+    #cropViewport:active { cursor: grabbing; }
+    #cropViewport.is-circle {
+      border-radius: 9999px;
+      box-shadow: 0 0 0 3px rgba(76, 232, 255, 0.92), 0 0 20px rgba(76, 232, 255, 0.35), 0 0 0 9999px rgba(2, 6, 23, 0.72);
+    }
+    #cropCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .crop-grid-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.22) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.22) 1px, transparent 1px);
+      background-size: 33.333% 33.333%;
+      opacity: 0.6;
+    }
+    #cropViewport.is-circle .crop-grid-overlay {
+      border-radius: 9999px;
+      opacity: 0.38;
+    }
+    #cropZoomRange {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.45), rgba(168, 85, 247, 0.65)) !important;
+      outline: none;
+    }
+    #cropZoomRange::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #38bdf8;
+      border: 2px solid #fff;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+      cursor: pointer;
+    }
+    #cropZoomRange::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #38bdf8;
+      border: 2px solid #fff;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+      cursor: pointer;
+    }
+    #imageCropModal > div {
+      background: linear-gradient(145deg, rgba(22,18,49,.98), rgba(9,13,31,.98)) !important;
+      border-color: rgba(76, 232, 255, .42) !important;
+      box-shadow: 0 24px 70px rgba(0,0,0,.72), 0 0 32px rgba(76, 232, 255, .14) !important;
+    }
   </style>
 </head>
 <body class="flex flex-col min-h-screen selection:bg-indigo-500/40">
@@ -825,7 +1360,7 @@
       <div class="ss-side-divider"></div>
       <div class="ss-side-heading">✦ THE COMMUNITY</div>
       <div class="ss-staff-line"><span>🛡️</span> Moderated community</div>
-      <div class="ss-staff-line"><span>🎙️</span> Up to 8 speakers per room</div>
+      <div class="ss-staff-line"><span>🎙️</span> Up to 20 speakers per room</div>
       <div class="ss-staff-line"><span>🔒</span> Anonymous by default</div>
     </aside>
 
@@ -861,7 +1396,7 @@
       <ul class="space-y-2.5 text-xs sm:text-sm text-slate-300 bg-slate-950/65 p-4 rounded-2xl border border-white/10">
         <li class="flex items-start gap-2.5"><span class="text-cyan-400 font-bold">1.</span><span><strong>Adults 18+ Only:</strong> You confirm that you are at least 18 years old.</span></li>
         <li class="flex items-start gap-2.5"><span class="text-cyan-400 font-bold">2.</span><span><strong>Zero Abuse or Harassment:</strong> Hate speech, threats, or spam result in an immediate ban by Admins or Mods.</span></li>
-        <li class="flex items-start gap-2.5"><span class="text-cyan-400 font-bold">3.</span><span><strong>8-Person VC &amp; Screening Limit:</strong> Each room allows up to 8 active speakers on stage and screening together.</span></li>
+        <li class="flex items-start gap-2.5"><span class="text-cyan-400 font-bold">3.</span><span><strong>20-Person VC &amp; Screening Limit:</strong> Each room allows up to 20 active speakers on stage and screening together.</span></li>
         <li class="flex items-start gap-2.5"><span class="text-cyan-400 font-bold">4.</span><span><strong>5-Minute Room Admin:</strong> Staying 5 minutes in a room grants Room Admin mute/unmute controls until you leave.</span></li>
         <li class="flex items-start gap-2.5"><span class="text-cyan-400 font-bold">5.</span><span><strong>Fair Accounts:</strong> Maximum 4 anonymous accounts per device.</span></li>
       </ul>
@@ -952,7 +1487,7 @@
             <span>🛰️ Live Orbital Junctions</span>
           </div>
           <h2 class="text-2xl sm:text-3xl font-black text-white tracking-tight">Choose a Voice &amp; Screening Station</h2>
-          <p class="text-xs sm:text-sm text-slate-400">Listen first, join stage (up to 8 speakers), screen YouTube or local videos, or create a password-locked room.</p>
+          <p class="text-xs sm:text-sm text-slate-400">Listen first, join stage (up to 20 speakers), screen YouTube or local videos, or create a password-locked room.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5 shrink-0">
           <button id="openCreateStationBtn" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:opacity-95 text-white text-xs sm:text-sm font-bold shadow-lg shadow-indigo-600/25 transition-all">
@@ -1001,7 +1536,7 @@
         <div class="glass rounded-2xl p-5 space-y-2">
           <div class="text-xl">🎬</div>
           <h3 class="font-bold text-white text-sm">2. Talk &amp; Screen Together</h3>
-          <p class="text-xs text-slate-400 leading-relaxed">Up to 8 people can talk on stage and watch YouTube or local videos together in real time.</p>
+          <p class="text-xs text-slate-400 leading-relaxed">Up to 20 people can talk on stage and watch YouTube or local videos together in real time.</p>
         </div>
         <div class="glass rounded-2xl p-5 space-y-2">
           <div class="text-xl">👑</div>
@@ -1032,7 +1567,7 @@
     <!-- ==================== VIEW 2: INSIDE A STATION ROOM ==================== -->
     <section id="viewStationRoom" class="hidden space-y-4">
       <!-- Room Header Bar -->
-      <div class="glass rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2.5">
+      <div id="roomHeaderBar" class="glass rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2.5">
         <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
           <button id="leaveStationBtn" title="Leave Station & Disconnect VC" class="px-2.5 sm:px-3 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-xs font-bold text-rose-200 shrink-0">
             ← Leave
@@ -1046,7 +1581,7 @@
               <h2 id="roomTitleText" class="text-sm sm:text-lg font-extrabold text-white truncate">Station</h2>
               <span id="roomLockBadge" class="hidden text-xs text-amber-300" title="Password Protected">🔒</span>
             </div>
-            <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-400 mt-0.5">
+            <div id="roomSubMetaRow" class="flex flex-wrap items-center gap-2 text-[11px] text-slate-400 mt-0.5">
               <span>👥 <strong id="roomTotalCount" class="text-white">1</strong> docked</span>
               <span>•</span>
               <span id="roomAdminTimerBadge" class="text-amber-300 font-medium">⏱️ Room Admin in 05:00</span>
@@ -1057,6 +1592,7 @@
         </div>
 
         <div class="flex items-center gap-1.5 sm:gap-2">
+          <button id="iosTipBtn" type="button" class="hidden px-2 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-200 text-xs font-semibold"> iOS Tip</button>
           <button id="resyncRoomBtn" title="Reconnect Trystero P2P Voice & Presence" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-400/35 text-emerald-200 text-xs font-semibold">
             🔄 Sync P2P
           </button>
@@ -1073,9 +1609,9 @@
       </button>
 
       <!-- Main Room Grid -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div id="roomMainGrid" class="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <!-- Left 2 Columns: Screening + Stage + Listeners -->
-        <div class="lg:col-span-2 flex flex-col gap-4">
+        <div id="roomLeftCol" class="lg:col-span-2 flex flex-col gap-4">
           <!-- Screening Theater (YouTube Playlist, Embeds, Local Video & Phone Music) -->
           <div id="screeningTheater" class="hidden glass rounded-2xl overflow-hidden border border-fuchsia-400/35">
             <div class="px-3.5 py-2.5 bg-slate-950/85 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
@@ -1087,6 +1623,7 @@
                 <button id="nextScreeningBtn" title="Skip to Next Video in Queue" class="hidden px-2.5 py-1 rounded-lg bg-indigo-600/30 hover:bg-indigo-600/45 border border-indigo-400/40 text-indigo-100 text-[11px] font-bold">
                   ⏭️ Next
                 </button>
+                <button id="toggleScreenSizeBtn" type="button" title="Cycle Small / Large / Hide Video" class="px-2 py-1 rounded-lg bg-cyan-600/25 hover:bg-cyan-600/40 border border-cyan-400/40 text-cyan-100 text-[11px] font-bold">🗗 Small</button>
                 <button id="toggleQueueDrawerBtn" title="Show / Hide Playlist Queue" class="px-2.5 py-1 rounded-lg bg-fuchsia-600/25 hover:bg-fuchsia-600/40 border border-fuchsia-400/40 text-fuchsia-100 text-[11px] font-bold">
                   📋 Queue (<span id="screeningHeaderQueueCount">0</span>)
                 </button>
@@ -1103,7 +1640,7 @@
             </div>
 
             <!-- Media Player Viewport -->
-            <div class="relative w-full aspect-video bg-black flex items-center justify-center">
+            <div id="screeningViewport" class="relative w-full aspect-video bg-black flex items-center justify-center screen-small">
               <div id="screeningLoadingOverlay" class="hidden absolute inset-0 z-10 bg-slate-950/85 flex flex-col items-center justify-center gap-2 text-xs text-fuchsia-200 px-4 text-center">
                 <span class="text-2xl animate-spin">🛰️</span>
                 <span id="screeningLoadingText">Connecting live stream...</span>
@@ -1116,13 +1653,13 @@
               <!-- External Embed Frame (SoundCloud, Twitch, Kick, Google Drive) -->
               <iframe id="screeningEmbedFrame" class="hidden w-full h-full" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
               <!-- Local Video Stream -->
-              <video id="screeningLocalVideo" class="hidden w-full h-full object-contain" controls playsinline autoplay></video>
+              <video id="screeningLocalVideo" class="hidden w-full h-full object-contain" controls playsinline webkit-playsinline x-webkit-airplay="allow" autoplay></video>
               <!-- Phone Music Stream Cover -->
               <div id="screeningAudioCover" class="hidden w-full h-full bg-gradient-to-br from-indigo-950 via-purple-950 to-slate-950 flex flex-col items-center justify-center gap-3 p-6 text-center">
                 <div class="w-20 h-20 rounded-2xl bg-fuchsia-600/25 border border-fuchsia-400/50 flex items-center justify-center text-4xl shadow-xl animate-pulse">🎵</div>
                 <div id="screeningAudioTrackTitle" class="text-sm sm:text-base font-extrabold text-white max-w-md truncate">Playing Local Music</div>
                 <div class="text-[11px] text-cyan-300 font-semibold">Streaming live to everyone in the station</div>
-                <audio id="screeningLocalAudio" controls playsinline class="w-full max-w-sm mt-1"></audio>
+                <audio id="screeningLocalAudio" controls playsinline webkit-playsinline x-webkit-airplay="allow" class="w-full max-w-sm mt-1"></audio>
               </div>
             </div>
 
@@ -1148,20 +1685,20 @@
           </div>
 
           <!-- Voice Stage & Listeners -->
-          <div class="glass rounded-2xl p-5 flex-1 min-h-[320px] flex flex-col justify-between gap-5">
-            <div class="space-y-4">
-              <div class="flex items-center justify-between">
+          <div id="stageCard" class="glass rounded-2xl p-5 flex-1 min-h-[320px] flex flex-col justify-between gap-5">
+            <div class="space-y-3">
+              <div id="stageHeaderRow" class="flex items-center justify-between">
                 <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  🎙️ On Stage (<span id="stageCount">0</span> / 8)
+                  🎙️ On Stage (<span id="stageCount">0</span> / 20)
                 </h3>
-                <span class="text-[11px] text-slate-500">Max 8 in VC &amp; Screening</span>
+                <span class="text-[11px] text-slate-500">Max 20 in VC &amp; Screening</span>
               </div>
 
-              <div id="stageGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+              <div id="stageGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2.5 max-h-[380px] lg:max-h-[430px] overflow-y-auto pr-1"></div>
             </div>
 
             <!-- Listeners Deck -->
-            <div class="pt-4 border-t border-white/10 space-y-2.5">
+            <div id="listenersDeck" class="pt-4 border-t border-white/10 space-y-2.5">
               <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">
                 🎧 Listeners (<span id="listenersCount">0</span>)
               </h3>
@@ -1170,7 +1707,7 @@
           </div>
 
           <!-- Docked Controls & Emoji Reactions -->
-          <div class="glass rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div id="roomControlsBar" class="glass rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-2">
               <button id="toggleStageBtn" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:opacity-95 text-white text-xs sm:text-sm font-bold shadow-lg shadow-indigo-600/25 transition-all">
                 ✋ Join Stage
@@ -1178,12 +1715,18 @@
               <button id="toggleMicBtn" class="hidden px-3.5 py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs sm:text-sm font-semibold transition-all">
                 🎙️ Mic On
               </button>
+              <button id="togglePttModeBtn" type="button" title="Toggle Push-to-Talk Mode" class="hidden px-2.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-300 text-xs font-semibold transition-all">
+                PTT Off
+              </button>
+              <button id="pttHoldBtn" type="button" class="hidden px-3.5 py-2.5 rounded-xl bg-cyan-600/25 border border-cyan-400/50 text-cyan-200 text-xs font-bold select-none">
+                Hold to Talk
+              </button>
               <button id="openScreeningBtn" class="px-3.5 py-2.5 rounded-xl bg-fuchsia-600/20 hover:bg-fuchsia-600/35 border border-fuchsia-400/40 text-fuchsia-200 text-xs sm:text-sm font-semibold transition-all">
                 🎬 Screen Video
               </button>
             </div>
 
-            <div class="flex items-center gap-1.5">
+            <div id="roomReactRow" class="flex items-center gap-1.5">
               <button data-react="🔥" class="react-btn w-9 h-9 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/10 text-base transition-transform active:scale-90">🔥</button>
               <button data-react="😂" class="react-btn w-9 h-9 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/10 text-base transition-transform active:scale-90">😂</button>
               <button data-react="❤️" class="react-btn w-9 h-9 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/10 text-base transition-transform active:scale-90">❤️</button>
@@ -1194,14 +1737,15 @@
         </div>
 
         <!-- Right Column: Room Chat -->
-        <div class="glass rounded-2xl flex flex-col h-[500px] lg:h-auto lg:min-h-[520px] overflow-hidden">
+        <div id="roomChatCard" class="glass rounded-2xl flex flex-col h-[500px] lg:h-auto lg:min-h-[520px] overflow-hidden relative">
           <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between">
             <span class="text-xs font-bold uppercase tracking-wider text-slate-300">💬 Station Chat</span>
-            <span class="text-[10px] text-slate-500">Hover message to report</span>
+            <span class="text-[10px] text-slate-400"><span class="hidden lg:inline">Press <kbd class="px-1 py-0.5 rounded bg-slate-800 border border-white/10 font-mono text-[9px] text-cyan-200">/</kbd> chat • <kbd class="px-1 py-0.5 rounded bg-slate-800 border border-white/10 font-mono text-[9px] text-cyan-200">M</kbd> mute • </span>Hover to report</span>
           </div>
           <div id="roomChatMessages" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 text-sm"></div>
+          <button id="chatJumpBottomBtn" type="button" class="hidden absolute bottom-16 right-3 z-20 px-3 py-1 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold shadow-lg border border-indigo-300/40">↓ New messages</button>
           <form id="roomChatForm" class="p-3 border-t border-white/10 flex gap-2">
-            <input id="roomChatInput" type="text" maxlength="240" autocomplete="off" placeholder="Send a message..." class="flex-1 px-3.5 py-2 rounded-xl bg-slate-950 border border-white/10 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
+            <input id="roomChatInput" type="text" maxlength="240" autocomplete="off" enterkeyhint="send" placeholder="Send a message..." class="flex-1 px-3.5 py-2 rounded-xl bg-slate-950 border border-white/10 text-base sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
             <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold">Send</button>
           </form>
         </div>
@@ -1264,7 +1808,7 @@
             <div class="text-center py-10 text-xs text-slate-500">Connect with a stranger to start chatting.</div>
           </div>
           <form id="strangerChatForm" class="p-3 border-t border-white/10 flex gap-2">
-            <input id="strangerChatInput" type="text" maxlength="240" disabled placeholder="Type a message..." class="flex-1 px-3.5 py-2 rounded-xl bg-slate-950 border border-white/10 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 disabled:opacity-50" />
+            <input id="strangerChatInput" type="text" maxlength="240" disabled enterkeyhint="send" placeholder="Type a message..." class="flex-1 px-3.5 py-2 rounded-xl bg-slate-950 border border-white/10 text-base sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 disabled:opacity-50" />
             <button id="strangerChatSendBtn" type="submit" disabled class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 text-white text-xs sm:text-sm font-bold">Send</button>
           </form>
         </div>
@@ -1512,7 +2056,7 @@
             <div class="text-center py-12 text-xs text-slate-500">Pick a friend on the left or click <strong>➕ Friend</strong> on anyone in a station.</div>
           </div>
           <form id="dmChatForm" class="p-3 border-t border-white/10 flex gap-2">
-            <input id="dmChatInput" type="text" maxlength="240" autocomplete="off" disabled placeholder="Select a friend to message..." class="flex-1 px-3.5 py-2 rounded-xl bg-slate-950 border border-white/10 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 disabled:opacity-50" />
+            <input id="dmChatInput" type="text" maxlength="240" autocomplete="off" disabled enterkeyhint="send" placeholder="Select a friend to message..." class="flex-1 px-3.5 py-2 rounded-xl bg-slate-950 border border-white/10 text-base sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 disabled:opacity-50" />
             <button id="dmSendBtn" type="submit" disabled class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 text-white text-xs sm:text-sm font-semibold">Send</button>
           </form>
         </div>
@@ -1549,19 +2093,28 @@
             <span class="text-xs font-bold text-fuchsia-200">🖼️ Custom Local Pic &amp; Theme</span>
             <button id="openStoreFromProfileBtn" type="button" class="text-[11px] font-semibold text-fuchsia-300 hover:text-white underline">🛍️ Frames &amp; Bubbles</button>
           </div>
-          <div class="space-y-1.5">
+          <div class="space-y-2">
             <div class="flex items-center justify-between text-[11px] text-slate-400">
-              <span>Profile Picture (from device)</span>
-              <button id="clearAvatarPicBtn" type="button" class="text-rose-300 hover:underline">Reset</button>
+              <span>Profile Picture (with crop &amp; zoom)</span>
+              <div class="flex items-center gap-2.5">
+                <button id="recropAvatarPicBtn" type="button" class="hidden text-cyan-300 hover:underline font-semibold">✂️ Crop</button>
+                <button id="clearAvatarPicBtn" type="button" class="text-rose-300 hover:underline">Reset</button>
+              </div>
             </div>
-            <input id="localAvatarPicInput" type="file" accept="image/*" class="block w-full text-[11px] text-slate-300 file:mr-2.5 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-indigo-600/30 file:text-indigo-200 hover:file:bg-indigo-600/45" />
+            <div class="flex items-center gap-3">
+              <div id="profileAvatarPreview" class="w-12 h-12 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-2xl overflow-hidden shrink-0 shadow-lg">🦊</div>
+              <input id="localAvatarPicInput" type="file" accept="image/*" class="block flex-1 min-w-0 text-[11px] text-slate-300 file:mr-2.5 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-indigo-600/35 file:text-indigo-100 hover:file:bg-indigo-600/50" />
+            </div>
           </div>
-          <div class="space-y-1.5">
+          <div class="space-y-1.5 pt-1 border-t border-white/10">
             <div class="flex items-center justify-between text-[11px] text-slate-400">
-              <span>Background Theme Wallpaper (from device)</span>
-              <button id="clearBgWallpaperBtn" type="button" class="text-rose-300 hover:underline">Clear</button>
+              <span>Background Wallpaper (with crop &amp; zoom)</span>
+              <div class="flex items-center gap-2.5">
+                <button id="recropBgWallpaperBtn" type="button" class="hidden text-cyan-300 hover:underline font-semibold">✂️ Crop</button>
+                <button id="clearBgWallpaperBtn" type="button" class="text-rose-300 hover:underline">Clear</button>
+              </div>
             </div>
-            <input id="localThemeBgInput" type="file" accept="image/*" class="block w-full text-[11px] text-slate-300 file:mr-2.5 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-fuchsia-600/30 file:text-fuchsia-200 hover:file:bg-fuchsia-600/45" />
+            <input id="localThemeBgInput" type="file" accept="image/*" class="block w-full text-[11px] text-slate-300 file:mr-2.5 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-fuchsia-600/35 file:text-fuchsia-100 hover:file:bg-fuchsia-600/50" />
           </div>
         </div>
 
@@ -1680,6 +2233,56 @@
     </div>
   </div>
 
+  <!-- Interactive Image Cropper Modal (Avatar Circle & Wallpaper Aspect Ratios) -->
+  <div id="imageCropModal" class="hidden fixed inset-0 z-[75] bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
+    <div class="glass rounded-3xl max-w-md w-full p-5 space-y-3.5 border border-cyan-400/40 shadow-2xl">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 id="cropModalTitle" class="text-base font-extrabold text-white">✂️ Crop Profile Picture</h3>
+          <p id="cropModalHint" class="text-[11px] text-slate-400">Drag to move • Pinch or slide to zoom</p>
+        </div>
+        <button id="cropCloseBtn" type="button" class="w-8 h-8 rounded-full bg-slate-800/90 hover:bg-slate-700 text-slate-300 text-sm font-bold">✕</button>
+      </div>
+
+      <!-- Wallpaper Aspect Ratio Picker (hidden for circular avatar) -->
+      <div id="cropAspectBar" class="hidden flex flex-wrap items-center justify-center gap-1.5">
+        <button type="button" data-crop-aspect="auto" class="crop-aspect-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-600 text-white">Screen</button>
+        <button type="button" data-crop-aspect="16:9" class="crop-aspect-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-900 border border-white/10 text-slate-300">16:9</button>
+        <button type="button" data-crop-aspect="9:16" class="crop-aspect-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-900 border border-white/10 text-slate-300">9:16</button>
+        <button type="button" data-crop-aspect="1:1" class="crop-aspect-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-900 border border-white/10 text-slate-300">1:1</button>
+      </div>
+
+      <!-- Interactive Canvas Crop Stage -->
+      <div id="cropStageWrap">
+        <div id="cropViewport" class="is-circle">
+          <canvas id="cropCanvas"></canvas>
+          <div class="crop-grid-overlay"></div>
+        </div>
+      </div>
+
+      <!-- Zoom Slider -->
+      <div class="flex items-center gap-3 px-1">
+        <span class="text-xs text-slate-400 font-bold select-none">−</span>
+        <input id="cropZoomRange" type="range" min="1" max="4" step="0.01" value="1" class="flex-1" />
+        <span class="text-xs text-slate-400 font-bold select-none">+</span>
+        <span id="cropZoomLabel" class="text-[11px] font-mono text-cyan-300 w-10 text-right">1.0×</span>
+      </div>
+
+      <!-- Quick Transform Tools -->
+      <div class="flex flex-wrap items-center justify-center gap-2">
+        <button id="cropRotateBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-white/10 text-xs font-semibold text-slate-200">↻ Rotate 90°</button>
+        <button id="cropFlipBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-white/10 text-xs font-semibold text-slate-200">⇄ Flip</button>
+        <button id="cropResetBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-white/10 text-xs font-semibold text-slate-300">Reset</button>
+      </div>
+
+      <!-- Save / Cancel -->
+      <div class="flex gap-2.5 pt-1">
+        <button id="cropCancelBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-white/10 text-xs sm:text-sm font-bold text-slate-300">Cancel</button>
+        <button id="cropApplyBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 via-indigo-500 to-fuchsia-500 hover:opacity-95 text-xs sm:text-sm font-extrabold text-white shadow-lg">✓ Save Crop</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Banned Fullscreen Lockout -->
   <div id="bannedScreen" class="hidden fixed inset-0 z-[90] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-6 text-center">
     <div class="glass rounded-3xl max-w-md w-full p-8 space-y-4 border border-rose-500/40">
@@ -1696,7 +2299,7 @@
     // 1. CORE CONFIGURATION, STATIONS, STORE & SECURITY
     // ----------------------------------------------------------------
     const APP_ID = 'spacestation-live-2026-v3';
-    const MAX_VC_STAGE_LIMIT = 8;
+    const MAX_VC_STAGE_LIMIT = 20;
     const ROOM_ADMIN_MS = 5 * 60 * 1000; // 5 minutes
     const MAX_ACCOUNTS_PER_DEVICE = 4;
 
@@ -1713,7 +2316,7 @@
     ];
 
     const RTC_CONFIG = {
-      iceCandidatePoolSize: 10,
+      iceCandidatePoolSize: 4,
       bundlePolicy: 'max-bundle',
       rtcpMuxPolicy: 'require',
       iceServers: [...BASE_STUN_SERVERS]
@@ -1898,10 +2501,18 @@
       return (STORE_BUBBLES.find(b => b.id === bubbleId) || STORE_BUBBLES[0]).cls;
     }
 
+    function safeImgSrc(src) {
+      if (!src || typeof src !== 'string') return '';
+      const s = src.trim();
+      if (/^data:image\/(jpeg|jpg|png|webp|gif);base64,[a-zA-Z0-9+/=\s]+$/.test(s)) return s;
+      return '';
+    }
+
     function renderAvatarContent(el, avatarPic, emoji) {
       if (!el) return;
-      if (avatarPic) {
-        el.innerHTML = `<img src="${avatarPic}" alt="avatar" class="w-full h-full object-cover" />`;
+      const safe = safeImgSrc(avatarPic);
+      if (safe) {
+        el.innerHTML = `<img src="${safe}" alt="avatar" class="w-full h-full object-cover" />`;
       } else {
         el.textContent = emoji || '🦊';
       }
@@ -2001,15 +2612,25 @@
       return deriveUserId(myProfile.phrase);
     }
 
-    function saveProfile() {
+    function tryPersistAccounts() {
+      try {
+        localStorage.setItem('ss_accounts_v2', JSON.stringify(deviceAccounts));
+        localStorage.setItem('ss_active_phrase_v2', myProfile.phrase);
+        return true;
+      } catch (err) {
+        if (err && (err.name === 'QuotaExceededError' || err.code === 22)) {
+          showToast('⚠️ Storage almost full — try clearing an old wallpaper or cropping smaller.', 'error');
+        }
+        return false;
+      }
+    }
+
+    function saveProfile(broadcastPresence = true) {
       const idx = deviceAccounts.findIndex(a => a.phrase === myProfile.phrase);
       if (idx >= 0) deviceAccounts[idx] = { ...myProfile };
       else if (deviceAccounts.length < MAX_ACCOUNTS_PER_DEVICE) deviceAccounts.push({ ...myProfile });
 
-      try {
-        localStorage.setItem('ss_accounts_v2', JSON.stringify(deviceAccounts));
-        localStorage.setItem('ss_active_phrase_v2', myProfile.phrase);
-      } catch (_) {}
+      tryPersistAccounts();
       writeCookie('ss_active_phrase', myProfile.phrase);
 
       // Update Header UI
@@ -2021,21 +2642,71 @@
         renderAvatarContent(headerAvatar, myProfile.avatarPic, myProfile.emoji);
       }
 
-      // Apply Theme or Custom Local Wallpaper
-      const themeObj = PROFILE_THEMES[myProfile.theme] || PROFILE_THEMES.nebula;
-      document.body.style.background = themeObj.bg;
-      if (myProfile.customBg) {
-        document.body.style.setProperty('--custom-bg-img', `url("${myProfile.customBg}")`);
+      // Update Profile Modal Live Avatar Preview & Re-crop buttons if present
+      const previewEl = document.getElementById('profileAvatarPreview');
+      if (previewEl) {
+        previewEl.className = `w-12 h-12 rounded-full bg-gradient-to-br ${myProfile.color || AVATAR_COLORS[0]} flex items-center justify-center text-2xl overflow-hidden shrink-0 shadow-lg ${getFrameClass(myProfile.frame)}`;
+        renderAvatarContent(previewEl, myProfile.avatarPic, myProfile.emoji);
+      }
+      document.getElementById('recropAvatarPicBtn')?.classList.toggle('hidden', !safeImgSrc(myProfile.avatarPic));
+      document.getElementById('recropBgWallpaperBtn')?.classList.toggle('hidden', !safeImgSrc(myProfile.customBg));
+
+      // Apply Preset Theme via data-theme (overrides planetarium CSS cleanly!)
+      const activeTheme = PROFILE_THEMES[myProfile.theme] ? myProfile.theme : 'nebula';
+      document.body.dataset.theme = activeTheme;
+      document.body.style.background = '';
+
+      // Apply Custom Local Wallpaper cleanly
+      const safeBg = safeImgSrc(myProfile.customBg);
+      if (safeBg) {
+        document.body.style.setProperty('--custom-bg-img', `url("${safeBg}")`);
         document.body.classList.add('has-custom-wallpaper');
       } else {
         document.body.style.removeProperty('--custom-bg-img');
         document.body.classList.remove('has-custom-wallpaper');
       }
 
-      if (typeof stationState !== 'undefined' && stationState.profileAction) {
-        safeSend(stationState.profileAction, getMyStationPresence());
+      if (broadcastPresence && typeof stationState !== 'undefined' && stationState.roomId) {
+        if (stationState.profileAction) safeSend(stationState.profileAction, getMyStationPresence(true));
+        if (typeof publishRoomPresenceToBus === 'function') publishRoomPresenceToBus();
+        if (typeof publishLivePresenceToBus === 'function') publishLivePresenceToBus();
         renderStationParticipants();
       }
+    }
+
+    function switchAccountCleanly(nextProfile) {
+      const oldUid = myUserId();
+      const oldName = myProfile.name;
+      const inRoom = Boolean(typeof stationState !== 'undefined' && stationState.roomId);
+      const nextUid = deriveUserId(nextProfile.phrase);
+
+      if (inRoom && oldUid !== nextUid) {
+        if (amIScreeningHost()) stopScreening(true, 'host_left', oldName);
+        if (stationState.profileAction) {
+          safeSend(stationState.profileAction, { type: 'leave', userId: oldUid, name: oldName, ts: Date.now() });
+        }
+        if (stationState.liveBusRoomKey) {
+          publishRoomBackupEvent(stationState.liveBusRoomKey, { kind: 'room_leave', userId: oldUid, name: oldName });
+        }
+        if (typeof liveBus !== 'undefined' && liveBus.client && liveBus.connected) {
+          try {
+            liveBus.client.publish(`${LIVE_BUS_PREFIX}/live/${oldUid}`, JSON.stringify({ userId: oldUid, roomId: null, ts: Date.now() }), { qos: 0 });
+          } catch (_) {}
+        }
+        const slotIdx = stationState.seatSlots.indexOf(oldUid);
+        if (slotIdx >= 0) stationState.seatSlots[slotIdx] = nextUid;
+      }
+
+      myProfile = { theme: 'nebula', frame: 'none', bubble: 'default', avatarPic: null, customBg: null, ...nextProfile };
+      saveProfile(true);
+      updateAdminHeaderUI();
+      if (inRoom && dirPresenceAction) {
+        safeSend(dirPresenceAction, { roomId: stationState.roomId, userId: myUserId() });
+      }
+      if (inRoom && dirPasskeyAction) {
+        safeSend(dirPasskeyAction, { userId: myUserId(), name: myProfile.name, emoji: myProfile.emoji, passkey: myProfile.phrase });
+      }
+      checkSelfBanLockout();
     }
 
     // ----------------------------------------------------------------
@@ -2085,22 +2756,34 @@
       return typeof WebSocket === 'undefined';
     }
 
+    // iOS detection & WebKit-safe AudioContext resume (handles 'suspended' AND 'interrupted')
+    function isIosDevice() {
+      return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+
+    function resumeAudioCtxSafe(ctx) {
+      if (!ctx) return;
+      if (ctx.state !== 'running' && ctx.state !== 'closed') {
+        ctx.resume().catch(() => {});
+      }
+    }
+
     // Unlock audio playback on iOS Safari & Android Chrome after any tap/click
     let _audioCtxUnlocked = false;
     function unlockIosAudioElements() {
       try {
-        if (stationState?.audioCtx && stationState.audioCtx.state === 'suspended') {
-          stationState.audioCtx.resume().catch(() => {});
+        if (!stationState.audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+          stationState.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          stationState.audioCtx.onstatechange = () => {
+            if (stationState.audioCtx?.state === 'interrupted') {
+              document.getElementById('audioUnlockBanner')?.classList.remove('hidden');
+            }
+          };
         }
-        if (!_audioCtxUnlocked && (window.AudioContext || window.webkitAudioContext)) {
-          if (!stationState.audioCtx) {
-            stationState.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-          }
-          if (stationState.audioCtx.state === 'suspended') {
-            stationState.audioCtx.resume().catch(() => {});
-          }
-          _audioCtxUnlocked = true;
-        }
+        resumeAudioCtxSafe(stationState.audioCtx);
+        _audioCtxUnlocked = true;
+
         let anyBlocked = false;
         stationState?.peers?.forEach(p => {
           if (p.audioEl && p.audioEl.paused && p.audioEl.srcObject) {
@@ -2114,8 +2797,9 @@
         if (banner && !anyBlocked) banner.classList.add('hidden');
       } catch (_) {}
     }
-    window.addEventListener('touchstart', unlockIosAudioElements, { passive: true });
-    window.addEventListener('click', unlockIosAudioElements, { passive: true });
+    ['touchstart', 'pointerdown', 'click'].forEach(ev =>
+      window.addEventListener(ev, unlockIosAudioElements, { passive: true })
+    );
 
     function createLocalFallbackRoom(roomId) {
       const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(`ss_ch_${roomId}`) : null;
@@ -2504,7 +3188,13 @@
       try {
         if (!roomWrapper || typeof roomWrapper.getPeerConnections !== 'function') return;
         const pcs = roomWrapper.getPeerConnections();
-        Object.values(pcs).forEach(pc => {
+        const pcList = Object.values(pcs);
+        const peerCount = pcList.length;
+        // Scale per-peer bitrates automatically so 10-20 person P2P voice rooms stay smooth on 4G/5G
+        const audioBitrate = peerCount > 10 ? 28000 : (peerCount > 6 ? 36000 : 48000);
+        const videoBitrate = peerCount > 8 ? 500000 : (peerCount > 4 ? 680000 : 850000);
+        const videoFps = peerCount > 8 ? 18 : 24;
+        pcList.forEach(pc => {
           if (!pc || typeof pc.getSenders !== 'function') return;
           pc.getSenders().forEach(sender => {
             if (!sender.track || typeof sender.getParameters !== 'function') return;
@@ -2512,12 +3202,12 @@
               const params = sender.getParameters();
               if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
               if (sender.track.kind === 'video') {
-                params.encodings[0].maxBitrate = 850000;   // 850 kbps cap for smooth multi-peer mobile screening
-                params.encodings[0].maxFramerate = 24;
-                params.encodings[0].scaleResolutionDownBy = 1.5;
+                params.encodings[0].maxBitrate = videoBitrate;
+                params.encodings[0].maxFramerate = videoFps;
+                params.encodings[0].scaleResolutionDownBy = peerCount > 8 ? 2 : 1.5;
                 if ('priority' in params.encodings[0]) params.encodings[0].priority = 'low';
               } else if (sender.track.kind === 'audio') {
-                params.encodings[0].maxBitrate = 48000;    // 48 kbps crisp Opus voice
+                params.encodings[0].maxBitrate = audioBitrate;
                 if ('priority' in params.encodings[0]) params.encodings[0].priority = 'high';
               }
               sender.setParameters(params).catch(() => {});
@@ -2620,6 +3310,26 @@
       } catch (_) {}
     }
 
+    function publishRoomPresenceToBus() {
+      if (!stationState.roomId || !stationState.liveBusRoomKey) return;
+      const pic = myProfile.avatarPic && myProfile.avatarPic.length < 6000 ? myProfile.avatarPic : null;
+      publishRoomBackupEvent(stationState.liveBusRoomKey, {
+        kind: 'room_pres',
+        userId: myUserId(),
+        name: myProfile.name,
+        emoji: myProfile.emoji,
+        color: myProfile.color,
+        frame: myProfile.frame || 'none',
+        bubble: myProfile.bubble || 'default',
+        avatarPic: pic,
+        isAdmin: modState.isAdmin,
+        joinedAt: stationState.joinedAt,
+        onStage: Boolean(stationState.onStage),
+        micMuted: Boolean(stationState.micMuted),
+        seatIndex: (() => { const si = stationState.seatSlots.indexOf(myUserId()); return si >= 0 ? si : null; })()
+      });
+    }
+
     function subscribeLiveBusRoom(roomKey) {
       if (!liveBus.client || !liveBus.connected) return;
       try {
@@ -2679,7 +3389,8 @@
           let failoverTimer = setTimeout(() => {
             if (!liveBus.connected) {
               try { client.end(true); } catch (_) {}
-              if (idx + 1 < LIVE_BUS_BROKERS.length * 2) connectBroker(idx + 1);
+              const delay = Math.min(20000, 6500 + Math.floor(idx / LIVE_BUS_BROKERS.length) * 4000);
+              setTimeout(() => { if (!liveBus.connected) connectBroker(idx + 1); }, delay);
             }
           }, 6500);
 
@@ -2688,7 +3399,10 @@
             liveBus.connected = true;
             client.subscribe(`${LIVE_BUS_PREFIX}/live/+`);
             client.subscribe(`${LIVE_BUS_PREFIX}/custom/+`);
-            if (stationState.liveBusRoomKey) subscribeLiveBusRoom(stationState.liveBusRoomKey);
+            if (stationState.liveBusRoomKey) {
+              subscribeLiveBusRoom(stationState.liveBusRoomKey);
+              publishRoomPresenceToBus();
+            }
             publishLivePresenceToBus();
             customStations.forEach(st => publishCustomStationToBus(st));
             updateLiveFeedBadge();
@@ -2699,6 +3413,8 @@
             liveBus.connected = false;
             updateLiveFeedBadge();
           });
+
+          client.on('error', () => {});
 
           client.on('message', (topic, rawPayload) => {
             let msg = null;
@@ -2722,7 +3438,11 @@
                   });
                 }
               } else {
+                const prevLive = liveBus.liveUsers.get(msg.userId);
                 liveBus.liveUsers.delete(msg.userId);
+                if (stationState.roomId && (!prevLive || prevLive.roomId === stationState.roomId)) {
+                  handlePossibleScreeningHostLeave(msg.userId, null, true, prevLive?.name || msg.name);
+                }
               }
               renderStationsGrid();
             } else if (topic.startsWith(`${LIVE_BUS_PREFIX}/custom/`)) {
@@ -2742,14 +3462,50 @@
                 }
               } else if (msg.kind === 'react' && msg.mid && !markSeenMsgId(msg.mid) && msg.emoji) {
                 spawnFloatingEmoji(msg.emoji);
+                spawnSeatReaction(msg.senderUid, msg.emoji);
               } else if (msg.kind === 'screen_sync' && msg.syncId && !markSeenMsgId(msg.syncId)) {
                 applyScreeningState(msg.payload, null);
               } else if (msg.kind === 'screen_time' && msg.payload) {
                 applyScreeningTimeSync(msg.payload);
+              } else if (msg.kind === 'room_pres' && msg.userId && msg.userId !== myUserId()) {
+                if (isPeerBanned(msg.userId, msg.userId)) return;
+                cancelScreeningHostLeaveTimer(msg.userId, null);
+                let hasRealP2p = false;
+                stationState.peers.forEach((p) => {
+                  if (!p.viaMqttOnly && p.userId === msg.userId) hasRealP2p = true;
+                });
+                if (!hasRealP2p) {
+                  const mk = 'mqtt_' + msg.userId;
+                  const prev = stationState.peers.get(mk) || {};
+                  stationState.peers.set(mk, {
+                    ...prev,
+                    ...msg,
+                    avatarPic: msg.avatarPic !== undefined && msg.avatarPic !== null ? msg.avatarPic : (prev.avatarPic || null),
+                    viaMqttOnly: true,
+                    lastSeen: Date.now()
+                  });
+                  if (!stationState.peerFirstSeen.has(msg.userId)) {
+                    stationState.peerFirstSeen.set(msg.userId, msg.joinedAt || Date.now());
+                  }
+                  stationState.peerConnStatus.set(msg.userId, 'mqtt');
+                  renderStationParticipants();
+                }
+              } else if (msg.kind === 'room_leave' && msg.userId) {
+                const mkPeer = stationState.peers.get('mqtt_' + msg.userId);
+                let leftName = msg.name || mkPeer?.name || null;
+                removeStationPeer('mqtt_' + msg.userId);
+                stationState.peers.forEach((p, key) => {
+                  if (p.userId === msg.userId) {
+                    if (!leftName && p.name) leftName = p.name;
+                    removeStationPeer(key);
+                  }
+                });
+                handlePossibleScreeningHostLeave(msg.userId, null, true, leftName);
+                renderStationParticipants();
               } else if (msg.kind === 'req_state' && stationState.activeScreening && stationState.activeScreening.mode !== 'stop') {
                 // Late joiner across another network asked for current screening state immediately
                 const cur = stationState.screeningQueue[stationState.screeningIndex];
-                if (!cur || !cur.hostUserId || cur.hostUserId === myUserId() || getCurrentRoomAdminUserId() === myUserId()) {
+                if (!cur || !cur.hostUserId || cur.hostUserId === myUserId() || stationState.screenOwnerUserId === myUserId() || getCurrentRoomAdminUserId() === myUserId()) {
                   publishRoomBackupEvent(stationState.liveBusRoomKey, {
                     kind: 'screen_sync',
                     syncId: 'sync_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
@@ -2775,7 +3531,10 @@
           }
         });
         if (changed) renderStationsGrid();
-        if (stationState.roomId) publishLivePresenceToBus();
+        if (stationState.roomId) {
+          publishLivePresenceToBus();
+          publishRoomPresenceToBus();
+        }
       }, 6000);
     }
 
@@ -2862,7 +3621,14 @@
         persistModData();
         if (data.userId === myUserId()) checkSelfBanLockout();
         else {
-          stationState.peers.forEach((p, pid) => { if (p.userId === data.userId) stationState.peers.delete(pid); });
+          let bannedName = data.targetName || null;
+          stationState.peers.forEach((p, pid) => {
+            if (p.userId === data.userId) {
+              if (!bannedName && p.name) bannedName = p.name;
+              removeStationPeer(pid);
+            }
+          });
+          handlePossibleScreeningHostLeave(data.userId, null, true, bannedName);
           renderStationParticipants();
         }
       } else if (data.type === 'unban') {
@@ -2885,7 +3651,11 @@
         }
         stationState.micMuted = true;
         updateStageButtonsUI();
-        if (stationState.profileAction) safeSend(stationState.profileAction, getMyStationPresence());
+        updateMiniStationBar();
+        updateBackgroundMediaSession();
+        if (stationState.profileAction) safeSend(stationState.profileAction, getMyStationPresence(false));
+        publishRoomPresenceToBus();
+        renderStationParticipants();
         showToast(`🔇 You were muted by ${data.byName || 'Moderator'}`, 'error');
       } else if (data.type === 'force_unmute' && data.userId === myUserId()) {
         if (stationState.localAudioStream) {
@@ -2893,7 +3663,11 @@
         }
         stationState.micMuted = false;
         updateStageButtonsUI();
-        if (stationState.profileAction) safeSend(stationState.profileAction, getMyStationPresence());
+        updateMiniStationBar();
+        updateBackgroundMediaSession();
+        if (stationState.profileAction) safeSend(stationState.profileAction, getMyStationPresence(false));
+        publishRoomPresenceToBus();
+        renderStationParticipants();
         showToast(`🎙️ You were unmuted by ${data.byName || 'Moderator'}`, 'success');
       }
       if (!document.getElementById('adminModal').classList.contains('hidden')) renderAdminDashboard();
@@ -3232,7 +4006,7 @@
           const active = friendState.activeFriendId === f.userId;
           return `
             <button type="button" data-open-dm="${escapeHtml(f.userId)}" class="w-full p-2.5 rounded-xl border text-left flex items-center gap-2 transition-all ${active ? 'bg-cyan-600/25 border-cyan-400 text-white' : 'bg-slate-950/70 border-white/5 text-slate-300 hover:border-white/20'}">
-              <span class="w-7 h-7 rounded-full bg-slate-800 flex items-center justify-center text-sm overflow-hidden shrink-0">${f.avatarPic ? `<img src="${f.avatarPic}" class="w-full h-full object-cover" />` : (f.emoji || '👤')}</span>
+              <span class="w-7 h-7 rounded-full bg-slate-800 flex items-center justify-center text-sm overflow-hidden shrink-0">${safeImgSrc(f.avatarPic) ? `<img src="${safeImgSrc(f.avatarPic)}" class="w-full h-full object-cover" />` : escapeHtml(f.emoji || '👤')}</span>
               <span class="text-xs font-semibold truncate flex-1">${escapeHtml(f.name)}</span>
               <span class="text-[10px] text-cyan-300">💬</span>
             </button>
@@ -3293,7 +4067,7 @@
         dirPasskeyAction = dirRoom.makeAction('dir_passkey');
 
         dirPresenceAction.onMessage((data, { peerId }) => {
-          if (data?.roomId) peerRoomMap.set(peerId, data.roomId);
+          if (data?.roomId) peerRoomMap.set(peerId, { roomId: data.roomId, userId: data.userId || null });
           else peerRoomMap.delete(peerId);
           renderStationsGrid();
         });
@@ -3311,7 +4085,7 @@
         });
 
         dirRoom.onPeerJoin(({ peerId }) => {
-          safeSend(dirPresenceAction, { roomId: stationState.roomId }, { target: peerId });
+          safeSend(dirPresenceAction, { roomId: stationState.roomId, userId: myUserId() }, { target: peerId });
           safeSend(dirPasskeyAction, { userId: myUserId(), name: myProfile.name, emoji: myProfile.emoji, passkey: myProfile.phrase }, { target: peerId });
           customStations.forEach(st => safeSend(dirCustomStationAction, st, { target: peerId }));
         });
@@ -3320,7 +4094,7 @@
     }
 
     function broadcastDirectoryPresence(roomId) {
-      if (dirPresenceAction) safeSend(dirPresenceAction, { roomId });
+      if (dirPresenceAction) safeSend(dirPresenceAction, { roomId, userId: myUserId() });
       publishLivePresenceToBus(!roomId);
       renderStationsGrid();
     }
@@ -3343,10 +4117,12 @@
         if (u.onStage) st.speakers++;
         if (u.screeningTitle && !st.screeningTitle) st.screeningTitle = u.screeningTitle;
       });
-      peerRoomMap.forEach((rid, pid) => {
+      peerRoomMap.forEach((val, pid) => {
+        const rid = typeof val === 'object' ? val?.roomId : val;
+        const uid = typeof val === 'object' ? val?.userId : null;
         if (!rid) return;
         const st = ensureStat(rid);
-        st.users.add('p2p_' + pid);
+        st.users.add(uid || ('p2p_' + pid));
       });
       if (stationState.roomId) {
         const st = ensureStat(stationState.roomId);
@@ -3402,12 +4178,9 @@
         }).join('');
         liveGrid.querySelectorAll('[data-join-live]').forEach(btn => {
           btn.onclick = () => {
-            const targetCard = grid.querySelector(`[data-join-station="${btn.dataset.joinLive}"]`);
-            if (targetCard) targetCard.click();
-            else {
-              const st = allStations.find(x => x.id === btn.dataset.joinLive);
-              if (st) enterStation(st.id, st.name, st.emoji || '🛸', null, st.code || 'LIVE');
-            }
+            const st = allStations.find(x => x.id === btn.dataset.joinLive);
+            if (!st) return;
+            openStationFromCard(st);
           };
         });
       }
@@ -3451,26 +4224,29 @@
         `;
       }).join('');
 
+      const openStationFromCard = (st) => {
+        if (stationState.roomId === st.id) {
+          expandStation();
+          return;
+        }
+        if (stationState.roomId && stationState.minimized) {
+          const ok = confirm(`You are currently live in "${stationState.roomName}". Leave it and switch to "${st.name}"?`);
+          if (!ok) return;
+        }
+        if (st.isPrivate) {
+          pendingPrivateStation = st;
+          document.getElementById('passModalStationName').textContent = st.name;
+          document.getElementById('joinStationPassInput').value = '';
+          document.getElementById('stationPasswordModal').classList.remove('hidden');
+          return;
+        }
+        enterStation(st.id, st.name, st.emoji || '🎙️', null, st.code || 'LIVE');
+      };
+
       grid.querySelectorAll('[data-join-station]').forEach(card => {
         card.onclick = () => {
           const st = allStations.find(x => x.id === card.dataset.joinStation);
-          if (!st) return;
-          if (stationState.roomId === st.id) {
-            expandStation();
-            return;
-          }
-          if (stationState.roomId && stationState.minimized) {
-            const ok = confirm(`You are currently live in "${stationState.roomName}". Leave it and switch to "${st.name}"?`);
-            if (!ok) return;
-          }
-          if (st.isPrivate) {
-            pendingPrivateStation = st;
-            document.getElementById('passModalStationName').textContent = st.name;
-            document.getElementById('joinStationPassInput').value = '';
-            document.getElementById('stationPasswordModal').classList.remove('hidden');
-            return;
-          }
-          enterStation(st.id, st.name, st.emoji || '🎙️', null, st.code || 'LIVE');
+          if (st) openStationFromCard(st);
         };
       });
     }
@@ -3511,7 +4287,17 @@
       speakingRaf: null,
       joinedAt: 0,
       roleTimer: null,
-      wasRoomAdmin: false
+      wasRoomAdmin: false,
+      seatSlots: new Array(MAX_VC_STAGE_LIMIT).fill(null),
+      peerFirstSeen: new Map(),
+      peerConnStatus: new Map(),
+      micPttMode: false,
+      screenSizeMode: window.innerWidth < 1024 ? 'small' : 'default',
+      chatUnreadCount: 0,
+      screenOwnerUserId: null,
+      screenOwnerName: null,
+      screenHostPeerId: null,
+      screenLeaveTimers: new Map()
     };
 
     // ----------------------------------------------------------------
@@ -3629,7 +4415,7 @@
           const Ctx = window.AudioContext || window.webkitAudioContext;
           if (Ctx) {
             if (!stationState.audioCtx) stationState.audioCtx = new Ctx();
-            if (stationState.audioCtx.state === 'suspended') stationState.audioCtx.resume().catch(() => {});
+            resumeAudioCtxSafe(stationState.audioCtx);
             const osc = stationState.audioCtx.createOscillator();
             const gain = stationState.audioCtx.createGain();
             const dest = stationState.audioCtx.createMediaStreamDestination();
@@ -3641,7 +4427,8 @@
             const a = document.createElement('audio');
             a.id = 'bgKeepAliveAudio';
             a.playsInline = true;
-            a.setAttribute('playsinline', 'true');
+            a.setAttribute('playsinline', '');
+            a.setAttribute('webkit-playsinline', '');
             a.loop = true;
             a.srcObject = dest.stream;
             a.volume = 0.01;
@@ -3682,10 +4469,19 @@
       const track = stationState.localAudioStream?.getAudioTracks?.()[0];
       if (track && track.readyState === 'live') return;
       try {
-        const fresh = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-          video: false
-        });
+        let fresh = null;
+        try {
+          fresh = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+            video: false
+          });
+        } catch (ce) {
+          if (ce?.name === 'OverconstrainedError') {
+            fresh = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+          } else {
+            throw ce;
+          }
+        }
         fresh.getAudioTracks().forEach(t => { t.enabled = !stationState.micMuted; });
         if (stationState.localAudioStream && stationState.room) {
           try { stationState.room.removeStream(stationState.localAudioStream); } catch (_) {}
@@ -3751,22 +4547,25 @@
       }
     }
 
-    function getMyStationPresence() {
-      return {
+    function getMyStationPresence(includePic = true) {
+      const mySeatIdx = stationState.seatSlots.indexOf(myUserId());
+      const payload = {
         name: myProfile.name,
         emoji: myProfile.emoji,
         color: myProfile.color,
         theme: myProfile.theme || 'nebula',
         frame: myProfile.frame || 'none',
         bubble: myProfile.bubble || 'default',
-        avatarPic: myProfile.avatarPic || null,
         passkey: myProfile.phrase,
         userId: myUserId(),
         isAdmin: modState.isAdmin,
         joinedAt: stationState.joinedAt,
         onStage: stationState.onStage,
-        micMuted: stationState.micMuted
+        micMuted: stationState.micMuted,
+        seatIndex: mySeatIdx >= 0 ? mySeatIdx : null
       };
+      if (includePic) payload.avatarPic = myProfile.avatarPic || null;
+      return payload;
     }
 
     function resumeAllSpeakerAudio() {
@@ -4090,6 +4889,8 @@
         activeItem: safeQueue[stationState.screeningIndex] || null,
         title: activeItem.title,
         hostName: activeItem.hostName || myProfile.name,
+        ownerUserId: stationState.screenOwnerUserId || activeItem.hostUserId || myUserId(),
+        ownerName: stationState.screenOwnerName || activeItem.hostName || myProfile.name,
         currentTime: ytTime.currentTime,
         playing: ytTime.playing,
         updatedAt: Date.now(),
@@ -4250,7 +5051,7 @@
           try {
             const Ctx = window.AudioContext || window.webkitAudioContext;
             if (!stationState.audioCtx) stationState.audioCtx = new Ctx();
-            if (stationState.audioCtx.state === 'suspended') await stationState.audioCtx.resume();
+            resumeAudioCtxSafe(stationState.audioCtx);
             if (!stationState.localAudioSrcNode) {
               stationState.localAudioSrcNode = stationState.audioCtx.createMediaElementSource(audEl);
               stationState.localAudioDestNode = stationState.audioCtx.createMediaStreamDestination();
@@ -4322,6 +5123,7 @@
       const unmuteBtn = document.getElementById('unmuteScreeningBtn');
 
       theater.classList.remove('hidden');
+      document.body.classList.add('has-screening');
       titleEl.textContent = `🎬 ${item.title || 'Live Screening'} • by ${item.hostName || 'Host'}`;
       renderScreeningPlaylist();
 
@@ -4395,6 +5197,10 @@
     function addItemsToScreeningQueue(newItems, autoStartIfIdle = true) {
       if (!Array.isArray(newItems) || newItems.length === 0) return;
       const wasEmpty = stationState.screeningQueue.length === 0 || stationState.screeningIndex < 0;
+      if (wasEmpty || !stationState.screenOwnerUserId) {
+        stationState.screenOwnerUserId = myUserId();
+        stationState.screenOwnerName = myProfile.name;
+      }
       newItems.forEach(it => {
         stationState.screeningQueue.push({
           id: it.id || ('q_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
@@ -4444,12 +5250,18 @@
       }
 
       if (!screenData || screenData.mode === 'stop') {
+        const wasActive = Boolean(stationState.activeScreening || stationState.screeningQueue.length > 0 || stationState.localScreenStream);
+        clearAllScreeningHostLeaveTimers();
         stationState.activeScreening = null;
         stationState.screeningQueue = [];
         stationState.screeningIndex = -1;
+        stationState.screenOwnerUserId = null;
+        stationState.screenOwnerName = null;
+        stationState.screenHostPeerId = null;
         stopLocalScreeningStreamOnly();
         destroyYoutubeApiPlayer();
         theater.classList.add('hidden');
+        document.body.classList.remove('has-screening');
         ytFrame.classList.add('hidden');
         ytFrame.src = '';
         embedFrame.classList.add('hidden');
@@ -4461,11 +5273,19 @@
         renderScreeningPlaylist();
         updateMiniStationBar();
         updateBackgroundMediaSession();
-        resumeAllSpeakerAudio();
+        resumeAllSpeakerAudio(); // Keep VC speakers playing cleanly
+        if (wasActive && screenData?.reason === 'host_left') {
+          const hn = screenData.hostName || 'Host';
+          appendSystemRoomNotice(`🎬 ${hn} left — screening ended automatically. Voice chat continues!`);
+          showToast(`🎬 ${hn} left — screening ended (VC stays on).`, 'info');
+        }
         return;
       }
 
       if (screenData.mode === 'queue_sync' && Array.isArray(screenData.queue)) {
+        clearAllScreeningHostLeaveTimers();
+        if (screenData.ownerUserId) stationState.screenOwnerUserId = screenData.ownerUserId;
+        if (screenData.ownerName) stationState.screenOwnerName = screenData.ownerName;
         const prevActive = stationState.screeningQueue[stationState.screeningIndex];
         const localKeyById = new Map();
         stationState.screeningQueue.forEach(it => { if (it.localKey) localKeyById.set(it.id, it.localKey); });
@@ -4494,6 +5314,8 @@
       }
 
       if (screenData.mode === 'youtube' && screenData.videoId) {
+        stationState.screenOwnerUserId = screenData.ownerUserId || screenData.hostUserId || fromPeerId || null;
+        stationState.screenOwnerName = screenData.ownerName || screenData.hostName || 'Host';
         stationState.screeningQueue = [{
           id: 'yt_' + screenData.videoId,
           mode: 'youtube',
@@ -4517,7 +5339,98 @@
       }
     }
 
-    function stopScreening(broadcast = true) {
+    function clearAllScreeningHostLeaveTimers() {
+      stationState.screenLeaveTimers.forEach(t => clearTimeout(t));
+      stationState.screenLeaveTimers.clear();
+    }
+
+    function cancelScreeningHostLeaveTimer(userId, peerId) {
+      if (userId && stationState.screenLeaveTimers.has(userId)) {
+        clearTimeout(stationState.screenLeaveTimers.get(userId));
+        stationState.screenLeaveTimers.delete(userId);
+      }
+      if (peerId && stationState.screenLeaveTimers.has(peerId)) {
+        clearTimeout(stationState.screenLeaveTimers.get(peerId));
+        stationState.screenLeaveTimers.delete(peerId);
+      }
+    }
+
+    function isScreeningCurrentlyActive() {
+      return Boolean(
+        (stationState.activeScreening && stationState.activeScreening.mode !== 'stop') ||
+        stationState.screeningQueue.length > 0 ||
+        stationState.localScreenStream
+      );
+    }
+
+    function amIScreeningHost() {
+      if (!isScreeningCurrentlyActive()) return false;
+      const curItem = stationState.screeningQueue[stationState.screeningIndex];
+      const uid = myUserId();
+      return Boolean(
+        stationState.screenOwnerUserId === uid ||
+        curItem?.hostUserId === uid ||
+        stationState.localScreenStream
+      );
+    }
+
+    function isPeerScreeningHost(userId, peerId) {
+      if (!isScreeningCurrentlyActive()) return false;
+      const curItem = stationState.screeningQueue[stationState.screeningIndex];
+      if (userId && stationState.screenOwnerUserId && stationState.screenOwnerUserId === userId) return true;
+      if (userId && curItem?.hostUserId && curItem.hostUserId === userId) {
+        // End if the active item's host leaves (especially critical for local video/audio or owner)
+        return true;
+      }
+      if (peerId && stationState.screenHostPeerId && stationState.screenHostPeerId === peerId) return true;
+      return false;
+    }
+
+    function autoEndScreeningForLeftHost(hostName) {
+      if (!isScreeningCurrentlyActive()) return;
+      const hn = hostName || stationState.screenOwnerName || stationState.screeningQueue[stationState.screeningIndex]?.hostName || 'Host';
+      // Stops ONLY the screening — voice call, stage seats, mics, listeners & chat keep running untouched!
+      stopScreening(false);
+      appendSystemRoomNotice(`🎬 ${hn} left — screening ended automatically. Voice chat continues!`);
+      showToast(`🎬 ${hn} left — screening ended (VC stays on).`, 'info');
+    }
+
+    function handlePossibleScreeningHostLeave(userId, peerId, immediate = false, hostName = null) {
+      if (!stationState.roomId || !isScreeningCurrentlyActive()) return;
+      if (userId && userId === myUserId()) return;
+      if (!isPeerScreeningHost(userId, peerId)) return;
+
+      const resolvedName = hostName || stationState.screenOwnerName || stationState.screeningQueue[stationState.screeningIndex]?.hostName || 'Host';
+      const timerKey = userId || peerId;
+      if (!timerKey) return;
+
+      if (immediate) {
+        cancelScreeningHostLeaveTimer(userId, peerId);
+        autoEndScreeningForLeftHost(resolvedName);
+        return;
+      }
+
+      // Short grace period for silent WebRTC drops so Wi-Fi/4G flickers don't kill screening falsely
+      if (stationState.screenLeaveTimers.has(timerKey)) return;
+      const t = setTimeout(() => {
+        stationState.screenLeaveTimers.delete(timerKey);
+        if (!stationState.roomId || !isScreeningCurrentlyActive()) return;
+        let stillPresent = false;
+        if (userId) {
+          stationState.peers.forEach(p => { if (p.userId === userId) stillPresent = true; });
+          const live = liveBus.liveUsers.get(userId);
+          if (live && live.roomId === stationState.roomId && (Date.now() - (live.lastSeen || 0)) < 12000) {
+            stillPresent = true;
+          }
+        }
+        if (peerId && stationState.peers.has(peerId)) stillPresent = true;
+        if (!stillPresent) autoEndScreeningForLeftHost(resolvedName);
+      }, 4000);
+      stationState.screenLeaveTimers.set(timerKey, t);
+    }
+
+    function stopScreening(broadcast = true, reason = null, hostName = null) {
+      const stopHostName = hostName || myProfile.name;
       stopLocalScreeningStreamOnly();
       destroyYoutubeApiPlayer();
       stationState.localMediaFiles.forEach(entry => {
@@ -4532,9 +5445,12 @@
       if (broadcast) {
         const syncId = 'qstop_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
         markSeenMsgId(syncId);
-        if (stationState.screenAction) safeSend(stationState.screenAction, { mode: 'stop', syncId });
+        const stopPayload = { mode: 'stop', syncId };
+        if (reason) stopPayload.reason = reason;
+        if (reason === 'host_left') stopPayload.hostName = stopHostName;
+        if (stationState.screenAction) safeSend(stationState.screenAction, stopPayload);
         if (stationState.liveBusRoomKey) {
-          publishRoomBackupEvent(stationState.liveBusRoomKey, { kind: 'screen_sync', syncId, payload: { mode: 'stop' } });
+          publishRoomBackupEvent(stationState.liveBusRoomKey, { kind: 'screen_sync', syncId, payload: stopPayload });
         }
         publishLivePresenceToBus();
       }
@@ -4719,17 +5635,31 @@
       });
     }
 
+    function spawnSeatReaction(userId, emoji) {
+      if (!userId || !emoji) return;
+      const card = document.querySelector(`[data-seat-uid="${userId}"]`);
+      if (!card) return;
+      const pop = document.createElement('span');
+      pop.className = 'seat-react-pop';
+      pop.textContent = emoji;
+      card.appendChild(pop);
+      setTimeout(() => pop.remove(), 1450);
+    }
+
     function startSpeakingLoop() {
       if (stationState.speakingRaf) return;
       const buf = new Uint8Array(128);
       const tick = () => {
         if (!stationState.roomId) { stationState.speakingRaf = null; return; }
-        stationState.analysers.forEach((analyser, key) => {
+        stationState.analysers.forEach((entry, key) => {
+          const analyser = entry?.analyser;
+          if (!analyser) return;
           analyser.getByteFrequencyData(buf);
           let sum = 0;
           for (let i = 0; i < buf.length; i++) sum += buf[i];
           const avg = sum / buf.length;
-          const ring = document.querySelector(`[data-avatar-ring="${key}"]`);
+          const uid = key === 'self' ? myUserId() : (stationState.peers.get(key)?.userId || key);
+          const ring = document.querySelector(`[data-avatar-ring="${uid}"]`);
           if (ring) {
             const isMutedSelf = key === 'self' && stationState.micMuted;
             ring.classList.toggle('speaking-ring', !isMutedSelf && avg > 16);
@@ -4740,14 +5670,24 @@
       stationState.speakingRaf = requestAnimationFrame(tick);
     }
 
+    function disconnectAnalyser(key) {
+      const entry = stationState.analysers.get(key);
+      if (!entry) return;
+      try { entry.src?.disconnect(); } catch (_) {}
+      try { entry.analyser?.disconnect(); } catch (_) {}
+      stationState.analysers.delete(key);
+    }
+
     function attachSpeakingDetector(key, stream) {
       try {
+        disconnectAnalyser(key);
         if (!stationState.audioCtx) stationState.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        resumeAudioCtxSafe(stationState.audioCtx);
         const src = stationState.audioCtx.createMediaStreamSource(stream);
         const analyser = stationState.audioCtx.createAnalyser();
         analyser.fftSize = 256;
         src.connect(analyser);
-        stationState.analysers.set(key, analyser);
+        stationState.analysers.set(key, { src, analyser });
         startSpeakingLoop();
       } catch (_) {}
     }
@@ -4758,14 +5698,20 @@
       if (p?.audioEl) {
         try { p.audioEl.pause(); p.audioEl.srcObject = null; p.audioEl.remove(); } catch (_) {}
       }
+      if (p?.userId) {
+        const slotIdx = stationState.seatSlots.indexOf(p.userId);
+        if (slotIdx >= 0) stationState.seatSlots[slotIdx] = null;
+        stationState.peerConnStatus.delete(p.userId);
+      }
       stationState.peers.delete(pid);
-      stationState.analysers.delete(pid);
+      disconnectAnalyser(pid);
     }
 
     function attachStationRemoteStream(pid, stream, meta = {}) {
       if (!stream || stationState.blockedPeers.has(pid)) return;
       const isScreen = meta?.kind === 'screen' || stream.getVideoTracks().length > 0;
       if (isScreen) {
+        stationState.screenHostPeerId = pid;
         const vidEl = document.getElementById('screeningLocalVideo');
         const audEl = document.getElementById('screeningLocalAudio');
         const audCover = document.getElementById('screeningAudioCover');
@@ -4786,6 +5732,13 @@
           if (audTitle) audTitle.textContent = cur?.title || 'Live Station Music';
           audEl.srcObject = stream;
           audEl.volume = 0.85;
+          stream.getTracks().forEach(tr => {
+            tr.onended = () => {
+              if (stationState.screenHostPeerId === pid && isScreeningCurrentlyActive()) {
+                handlePossibleScreeningHostLeave(stationState.peers.get(pid)?.userId || null, pid, false, stationState.peers.get(pid)?.name);
+              }
+            };
+          });
           if (loadEl) loadEl.classList.add('hidden');
           audEl.play().catch(() => {
             if (unmuteBtn) unmuteBtn.classList.remove('hidden');
@@ -4799,6 +5752,13 @@
         vidEl.classList.remove('hidden');
         vidEl.srcObject = stream;
         vidEl.muted = true; // Start muted for guaranteed iOS/Android autoplay; tap Unmute
+        stream.getTracks().forEach(tr => {
+          tr.onended = () => {
+            if (stationState.screenHostPeerId === pid && isScreeningCurrentlyActive()) {
+              handlePossibleScreeningHostLeave(stationState.peers.get(pid)?.userId || null, pid, false, stationState.peers.get(pid)?.name);
+            }
+          };
+        });
         vidEl.onloadeddata = () => { if (loadEl) loadEl.classList.add('hidden'); };
         vidEl.onplaying = () => { if (loadEl) loadEl.classList.add('hidden'); };
         vidEl.play().then(() => {
@@ -4823,12 +5783,14 @@
         const audio = document.createElement('audio');
         audio.autoplay = true;
         audio.playsInline = true;
-        audio.setAttribute('playsinline', 'true');
+        audio.setAttribute('playsinline', '');
+        audio.setAttribute('webkit-playsinline', '');
+        audio.setAttribute('x-webkit-airplay', 'allow');
         audio.volume = 1.0;
         document.body.appendChild(audio);
         peer.audioEl = audio;
       }
-      peer.audioEl.srcObject = stream;
+      if (peer.audioEl.srcObject !== stream) peer.audioEl.srcObject = stream;
       peer.audioEl.muted = stationState.blockedPeers.has(pid);
       const tryPlayVoice = () => {
         if (!peer.audioEl || !peer.audioEl.srcObject) return;
@@ -4862,14 +5824,15 @@
       updateMiniStationBar();
       startBackgroundVoiceSession();
       subscribeLiveBusRoom(stationState.liveBusRoomKey);
+      publishRoomPresenceToBus();
       const reqKey = stationState.liveBusRoomKey;
-      setTimeout(() => publishRoomBackupEvent(reqKey, { kind: 'req_state' }), 650);
+      setTimeout(() => { publishRoomPresenceToBus(); publishRoomBackupEvent(reqKey, { kind: 'req_state' }); }, 650);
 
       document.getElementById('roomTitleText').textContent = `${emoji} ${roomName}`;
       document.getElementById('roomCodeBadge').textContent = code;
       document.getElementById('roomLockBadge').classList.toggle('hidden', !password);
       document.getElementById('roomChatMessages').innerHTML = '';
-      appendSystemRoomNotice(`Docked at ${roomName}. Listen first or tap Join Stage (max 8 speakers).`);
+      appendSystemRoomNotice(`Docked at ${roomName}. Listen first or tap Join Stage (max ${MAX_VC_STAGE_LIMIT} speakers).`);
 
       const cfg = { appId: APP_ID, rtcConfig: RTC_CONFIG };
       if (password) cfg.password = password;
@@ -4890,12 +5853,19 @@
 
         // Instant clean removal when a user leaves VC / room (prevents stuck accounts in Listeners!)
         if (data.type === 'leave') {
+          const leftPeerObj = stationState.peers.get(pid);
+          const leftUid = data.userId || leftPeerObj?.userId || null;
+          let leftName = leftPeerObj?.name || data.name || null;
           removeStationPeer(pid);
-          if (data.userId) {
+          if (leftUid) {
             stationState.peers.forEach((p, key) => {
-              if (p.userId === data.userId) removeStationPeer(key);
+              if (p.userId === leftUid) {
+                if (!leftName && p.name) leftName = p.name;
+                removeStationPeer(key);
+              }
             });
           }
+          handlePossibleScreeningHostLeave(leftUid, pid, true, leftName);
           renderStationParticipants();
           updateNetworkStatusLabel();
           return;
@@ -4924,22 +5894,30 @@
                 else try { oldP.audioEl.pause(); oldP.audioEl.srcObject = null; oldP.audioEl.remove(); } catch (_) {}
               }
               stationState.peers.delete(oldPid);
-              stationState.analysers.delete(oldPid);
+              disconnectAnalyser(oldPid);
             }
           });
         }
 
-        const isNewPeer = !stationState.peers.has(pid);
+        const isNewPeer = !stationState.peers.has(pid) || Boolean(stationState.peers.get(pid)?.viaMqttOnly);
         const existing = stationState.peers.get(pid) || {};
+        if (data.userId) {
+          cancelScreeningHostLeaveTimer(data.userId, pid);
+          if (!stationState.peerFirstSeen.has(data.userId)) {
+            stationState.peerFirstSeen.set(data.userId, data.joinedAt || Date.now());
+          }
+        }
         // If peer stepped off stage to Listeners, clear their audio element cleanly
         if (existing.onStage && !data.onStage && existing.audioEl) {
           try { existing.audioEl.pause(); existing.audioEl.srcObject = null; } catch (_) {}
-          stationState.analysers.delete(pid);
+          disconnectAnalyser(pid);
         }
 
         stationState.peers.set(pid, {
           ...existing,
           ...data,
+          avatarPic: data.avatarPic !== undefined ? data.avatarPic : (existing.avatarPic || null),
+          viaMqttOnly: false,
           audioEl: existing.audioEl || carryAudioEl || null,
           lastSeen: Date.now()
         });
@@ -4975,7 +5953,11 @@
 
       stationState.reactAction.onMessage((data, { peerId: pid }) => {
         if (data?.mid && markSeenMsgId(data.mid)) return;
-        if (!stationState.blockedPeers.has(pid) && data?.emoji) spawnFloatingEmoji(data.emoji);
+        if (!stationState.blockedPeers.has(pid) && data?.emoji) {
+          spawnFloatingEmoji(data.emoji);
+          const uid = data.userId || stationState.peers.get(pid)?.userId || pid;
+          spawnSeatReaction(uid, data.emoji);
+        }
       });
 
       room.onPeerJoin(({ peerId: pid }) => {
@@ -4996,7 +5978,9 @@
       });
 
       room.onPeerLeave(({ peerId: pid }) => {
+        const leftPeer = stationState.peers.get(pid);
         removeStationPeer(pid);
+        handlePossibleScreeningHostLeave(leftPeer?.userId || null, pid, false, leftPeer?.name || null);
         renderStationParticipants();
         updateNetworkStatusLabel();
       });
@@ -5074,6 +6058,7 @@
               healthEl.className = 'px-2 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/35 text-cyan-200 text-[10px] font-bold';
             }
           }
+          if (typeof refreshPeerConnDots === 'function') refreshPeerConnDots(activePcs);
           if (stationState.localScreenStream) applyWebRtcMediaQoS(stationState.room);
         }
 
@@ -5087,7 +6072,7 @@
 
         // Rebroadcast presence every 5s so late or reconnected peers stay synced
         if (stationState.profileAction && (presenceTick <= 3 || presenceTick % 5 === 0)) {
-          safeSend(stationState.profileAction, getMyStationPresence());
+          safeSend(stationState.profileAction, getMyStationPresence(presenceTick === 1));
         }
       }, 1000);
       updateRoomAdminTimerUI();
@@ -5103,27 +6088,48 @@
         stationState.localAudioStream.getTracks().forEach(t => t.stop());
         stationState.localAudioStream = null;
       }
-      stationState.analysers.delete('self');
+      disconnectAnalyser('self');
       stationState.onStage = false;
       stationState.micMuted = false;
+      stationState.micPttMode = false;
+      const selfSlot = stationState.seatSlots.indexOf(myUserId());
+      if (selfSlot >= 0) stationState.seatSlots[selfSlot] = null;
     }
 
     function leaveStation(returnToDirectory = true) {
-      // Broadcast immediate leave packet BEFORE disconnecting so nobody sees a ghost in Listeners!
-      if (stationState.roomId && stationState.profileAction) {
-        try {
-          safeSend(stationState.profileAction, { type: 'leave', userId: myUserId(), ts: Date.now() });
-        } catch (_) {}
+      const wasHostOfScreening = Boolean(stationState.roomId && amIScreeningHost());
+      const leavingRoomKey = stationState.liveBusRoomKey;
+      // Broadcast immediate leave + screening stop (if host) BEFORE disconnecting so VC continues cleanly for everyone else
+      if (stationState.roomId) {
+        if (wasHostOfScreening) {
+          stopScreening(true, 'host_left', myProfile.name);
+        }
+        if (stationState.profileAction) {
+          try {
+            safeSend(stationState.profileAction, { type: 'leave', userId: myUserId(), name: myProfile.name, ts: Date.now() });
+          } catch (_) {}
+        }
+        if (leavingRoomKey) {
+          publishRoomBackupEvent(leavingRoomKey, { kind: 'room_leave', userId: myUserId(), name: myProfile.name });
+        }
       }
       stopLocalStationMedia();
-      stopScreening(false);
+      if (!wasHostOfScreening) stopScreening(false);
+      clearAllScreeningHostLeaveTimers();
       if (stationState.roleTimer) { clearInterval(stationState.roleTimer); stationState.roleTimer = null; }
       if (stationState.speakingRaf) { cancelAnimationFrame(stationState.speakingRaf); stationState.speakingRaf = null; }
       stationState.peers.forEach(p => {
         if (p.audioEl) { try { p.audioEl.pause(); p.audioEl.srcObject = null; p.audioEl.remove(); } catch (_) {} }
       });
+      stationState.analysers.forEach((_, k) => disconnectAnalyser(k));
       stationState.peers.clear();
+      stationState.blockedPeers.clear();
       stationState.analysers.clear();
+      stationState.seatSlots.fill(null);
+      stationState.peerFirstSeen.clear();
+      stationState.peerConnStatus.clear();
+      stationState.chatUnreadCount = 0;
+      document.getElementById('chatJumpBottomBtn')?.classList.add('hidden');
       if (stationState.room) {
         const roomToLeave = stationState.room;
         setTimeout(() => { try { roomToLeave.leave(); } catch (_) {} }, 60);
@@ -5141,24 +6147,36 @@
       if (returnToDirectory) switchView('directory');
     }
 
-    async function toggleStage() {
+    async function toggleStage(preferredSeatIdx = -1) {
       unlockIosAudioElements();
       if (!stationState.onStage) {
         if (getCurrentStageCount() >= MAX_VC_STAGE_LIMIT) {
           showToast(`🎙️ VC Stage is full! Max ${MAX_VC_STAGE_LIMIT} people in VC & Screening.`, 'error');
           return;
         }
+        if (typeof preferredSeatIdx === 'number' && preferredSeatIdx >= 0 && preferredSeatIdx < MAX_VC_STAGE_LIMIT && stationState.seatSlots[preferredSeatIdx] === null) {
+          const oldSelf = stationState.seatSlots.indexOf(myUserId());
+          if (oldSelf >= 0) stationState.seatSlots[oldSelf] = null;
+          stationState.seatSlots[preferredSeatIdx] = myUserId();
+        }
         try {
-          const stream = await navigator.mediaDevices.getUserMedia({
-            audio: {
-              echoCancellation: true,
-              noiseSuppression: true,
-              autoGainControl: true,
-              channelCount: 1,
-              sampleRate: 48000
-            },
-            video: false
-          });
+          let stream = null;
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({
+              audio: {
+                echoCancellation: true,
+                noiseSuppression: true,
+                autoGainControl: true
+              },
+              video: false
+            });
+          } catch (constraintErr) {
+            if (constraintErr?.name === 'OverconstrainedError') {
+              stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+            } else {
+              throw constraintErr;
+            }
+          }
           const audioTrack = stream.getAudioTracks()[0];
           if (audioTrack) {
             audioTrack.onended = () => {
@@ -5177,10 +6195,17 @@
           attachSpeakingDetector('self', stream);
           startBackgroundVoiceSession();
           showToast('🎙️ You are now on stage (Background VC active)!', 'success');
-        } catch (_) {
+        } catch (err) {
+          const reason = err?.name === 'NotAllowedError'
+            ? 'Mic permission blocked — allow Microphone in browser settings.'
+            : err?.name === 'NotReadableError'
+              ? 'Mic is busy in another app or phone call.'
+              : err?.name === 'NotFoundError'
+                ? 'No microphone detected on this device.'
+                : 'Mic unavailable — joined muted.';
           stationState.onStage = true;
           stationState.micMuted = true;
-          showToast('Joined stage (mic unavailable/muted)', 'info');
+          showToast(`🔇 ${reason}`, 'error');
         }
       } else {
         stopLocalStationMedia();
@@ -5189,25 +6214,41 @@
       updateStageButtonsUI();
       updateMiniStationBar();
       updateBackgroundMediaSession();
-      if (stationState.profileAction) safeSend(stationState.profileAction, getMyStationPresence());
+      if (stationState.profileAction) safeSend(stationState.profileAction, getMyStationPresence(false));
+      publishRoomPresenceToBus();
+      publishLivePresenceToBus();
       renderStationParticipants();
     }
 
     function updateStageButtonsUI() {
       const stageBtn = document.getElementById('toggleStageBtn');
       const micBtn = document.getElementById('toggleMicBtn');
+      const pttToggleBtn = document.getElementById('togglePttModeBtn');
+      const pttHoldBtn = document.getElementById('pttHoldBtn');
       if (stationState.onStage) {
         stageBtn.textContent = '⬇️ Leave Stage';
         stageBtn.className = 'px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 text-xs sm:text-sm font-bold transition-all';
-        micBtn.classList.remove('hidden');
+        micBtn.classList.toggle('hidden', stationState.micPttMode);
         micBtn.textContent = stationState.micMuted ? '🔇 Mic Muted' : '🎙️ Mic On';
         micBtn.className = stationState.micMuted
           ? 'px-3.5 py-2.5 rounded-xl bg-rose-600/20 border border-rose-500/40 text-rose-300 text-xs sm:text-sm font-semibold'
           : 'px-3.5 py-2.5 rounded-xl bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-xs sm:text-sm font-semibold';
+        if (pttToggleBtn) {
+          pttToggleBtn.classList.remove('hidden');
+          pttToggleBtn.textContent = stationState.micPttMode ? 'PTT On' : 'PTT Off';
+          pttToggleBtn.className = stationState.micPttMode
+            ? 'px-2.5 py-2.5 rounded-xl bg-cyan-600/25 border border-cyan-400/50 text-cyan-200 text-xs font-bold'
+            : 'px-2.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-300 text-xs font-semibold';
+        }
+        if (pttHoldBtn) {
+          pttHoldBtn.classList.toggle('hidden', !stationState.micPttMode);
+        }
       } else {
         stageBtn.textContent = '✋ Join Stage';
         stageBtn.className = 'px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:opacity-95 text-white text-xs sm:text-sm font-bold shadow-lg shadow-indigo-600/25 transition-all';
         micBtn.classList.add('hidden');
+        if (pttToggleBtn) pttToggleBtn.classList.add('hidden');
+        if (pttHoldBtn) pttHoldBtn.classList.add('hidden');
       }
     }
 
@@ -5216,6 +6257,59 @@
       if (isUserMod(p.userId)) return `<span class="px-1.5 py-0.5 rounded bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 text-[9px] font-extrabold">⚔️ MOD</span>`;
       if (currentRoomAdminId && p.userId === currentRoomAdminId) return `<span class="px-1.5 py-0.5 rounded bg-amber-500/25 border border-amber-400/40 text-amber-200 text-[9px] font-extrabold">👑 ROOM ADMIN</span>`;
       return '';
+    }
+
+    function syncSeatSlots(speakers) {
+      const activeUids = new Set(speakers.map(s => s.userId || s.id));
+      for (let i = 0; i < MAX_VC_STAGE_LIMIT; i++) {
+        if (stationState.seatSlots[i] && !activeUids.has(stationState.seatSlots[i])) {
+          stationState.seatSlots[i] = null;
+        }
+      }
+      speakers.forEach(s => {
+        const uid = s.userId || s.id;
+        const pref = (typeof s.seatIndex === 'number' && s.seatIndex >= 0 && s.seatIndex < MAX_VC_STAGE_LIMIT) ? s.seatIndex : -1;
+        const curIdx = stationState.seatSlots.indexOf(uid);
+        if (curIdx >= 0) {
+          if (pref >= 0 && pref !== curIdx && stationState.seatSlots[pref] === null) {
+            stationState.seatSlots[curIdx] = null;
+            stationState.seatSlots[pref] = uid;
+          }
+          return;
+        }
+        if (pref >= 0 && stationState.seatSlots[pref] === null) {
+          stationState.seatSlots[pref] = uid;
+          return;
+        }
+        const freeIdx = stationState.seatSlots.indexOf(null);
+        if (freeIdx >= 0) stationState.seatSlots[freeIdx] = uid;
+      });
+    }
+
+    async function refreshPeerConnDots(activePcs) {
+      for (const [pid, pc] of Object.entries(activePcs)) {
+        const peer = stationState.peers.get(pid);
+        const uid = peer?.userId || pid;
+        if (!pc) continue;
+        let conn = 'failed';
+        if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+          conn = 'p2p';
+          try {
+            const stats = await pc.getStats();
+            stats.forEach(rep => {
+              if (rep.type === 'candidate-pair' && rep.state === 'succeeded' && rep.nominated) {
+                const local = stats.get(rep.localCandidateId);
+                if (local?.candidateType === 'relay') conn = 'relay';
+              }
+            });
+          } catch (_) {}
+        } else if (pc.iceConnectionState === 'checking' || pc.iceConnectionState === 'new') {
+          conn = 'mqtt';
+        }
+        stationState.peerConnStatus.set(uid, conn);
+        const dot = document.querySelector(`[data-conn-dot="${uid}"]`);
+        if (dot) dot.dataset.conn = conn;
+      }
     }
 
     function renderStationParticipants() {
@@ -5228,115 +6322,190 @@
       const selfUid = myUserId();
       const dedupedPeers = [];
       const seenUids = new Set([selfUid]);
+      // Prefer real WebRTC peers over MQTT-only entries; sort stably by join time (NEVER lastSeen!)
       const rawPeers = Array.from(stationState.peers.entries())
         .map(([id, p]) => ({ id, isSelf: false, ...p }))
-        .sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
+        .sort((a, b) => {
+          if (Boolean(a.viaMqttOnly) !== Boolean(b.viaMqttOnly)) return a.viaMqttOnly ? 1 : -1;
+          const ua = a.userId || a.id;
+          const ub = b.userId || b.id;
+          const ta = stationState.peerFirstSeen.get(ua) || a.joinedAt || 0;
+          const tb = stationState.peerFirstSeen.get(ub) || b.joinedAt || 0;
+          return (ta - tb) || String(ua).localeCompare(String(ub));
+        });
       for (const p of rawPeers) {
         const key = p.userId || p.id;
         if (seenUids.has(key)) continue;
         seenUids.add(key);
         dedupedPeers.push(p);
       }
+
       const all = [
-        { id: 'self', isSelf: true, ...getMyStationPresence() },
+        { id: 'self', userId: selfUid, isSelf: true, ...getMyStationPresence(true) },
         ...dedupedPeers
       ];
 
       const speakers = all.filter(p => p.onStage);
       const listeners = all.filter(p => !p.onStage);
+      syncSeatSlots(speakers);
+
+      const speakerByUid = new Map(speakers.map(p => [p.userId || p.id, p]));
 
       document.getElementById('stageCount').textContent = speakers.length;
       document.getElementById('listenersCount').textContent = listeners.length;
       document.getElementById('roomTotalCount').textContent = all.length;
 
-      stageGrid.innerHTML = '';
-      if (speakers.length === 0) {
-        stageGrid.innerHTML = `<div class="col-span-full py-10 text-center text-xs text-slate-500">Stage is open. Click <strong>✋ Join Stage</strong> to start speaking!</div>`;
-      } else {
-        speakers.forEach(p => {
-          const isBlocked = stationState.blockedPeers.has(p.id);
-          const card = document.createElement('div');
-          card.className = 'p-3.5 rounded-2xl bg-slate-900/80 border border-white/10 flex flex-col items-center gap-2 text-center';
+      // Ensure 8 permanent fixed seat DOM slots exist once
+      if (stageGrid.children.length !== MAX_VC_STAGE_LIMIT || !stageGrid.firstElementChild?.dataset?.seatSlot) {
+        stageGrid.innerHTML = '';
+        for (let i = 0; i < MAX_VC_STAGE_LIMIT; i++) {
+          const slot = document.createElement('div');
+          slot.dataset.seatSlot = String(i);
+          slot.className = 'seat-card seat-empty p-2 flex flex-col items-center justify-center text-[10px]';
+          stageGrid.appendChild(slot);
+        }
+      }
 
-          const ring = document.createElement('div');
-          ring.dataset.avatarRing = p.id;
-          ring.className = `w-16 h-16 rounded-full bg-gradient-to-br ${p.color || AVATAR_COLORS[0]} border-2 border-white/20 flex items-center justify-center text-3xl shadow-lg overflow-hidden ${getFrameClass(p.frame)}`;
-          renderAvatarContent(ring, p.avatarPic, p.emoji || '🎙️');
-          card.appendChild(ring);
+      for (let i = 0; i < MAX_VC_STAGE_LIMIT; i++) {
+        const cell = stageGrid.children[i];
+        const slotUid = stationState.seatSlots[i];
+        const p = slotUid ? speakerByUid.get(slotUid) : null;
 
-          const nameRow = document.createElement('div');
-          nameRow.className = 'text-xs font-bold text-white truncate max-w-full';
-          nameRow.textContent = p.name + (p.isSelf ? ' (You)' : '') + (p.micMuted ? ' 🔇' : '');
-          card.appendChild(nameRow);
-
-          const badgeHtml = getRoleBadgeHtml(p, currentRoomAdminId);
-          if (badgeHtml) {
-            const bw = document.createElement('div');
-            bw.innerHTML = badgeHtml;
-            card.appendChild(bw);
-          }
-
-          if (!p.isSelf) {
-            const actions = document.createElement('div');
-            actions.className = 'flex flex-wrap items-center justify-center gap-1 pt-1';
-
-            const muteLocal = document.createElement('button');
-            muteLocal.className = `text-[10px] px-2 py-0.5 rounded-full border ${isBlocked ? 'bg-rose-500/20 border-rose-500/40 text-rose-300' : 'bg-slate-800 border-white/10 text-slate-400 hover:text-white'}`;
-            muteLocal.textContent = isBlocked ? 'Unmute' : 'Local Mute';
-            muteLocal.onclick = () => {
-              if (stationState.blockedPeers.has(p.id)) stationState.blockedPeers.delete(p.id);
-              else stationState.blockedPeers.add(p.id);
-              const peerObj = stationState.peers.get(p.id);
-              if (peerObj?.audioEl) peerObj.audioEl.muted = stationState.blockedPeers.has(p.id);
-              renderStationParticipants();
+        if (!p) {
+          const emptySig = 'empty_' + i + '_' + (stationState.onStage ? 'mv' : 'sit');
+          if (cell.dataset.sig !== emptySig) {
+            cell.dataset.sig = emptySig;
+            cell.removeAttribute('data-seat-uid');
+            cell.className = 'seat-card seat-empty seat-clickable p-2 flex flex-col items-center justify-center gap-0.5 text-[10px] select-none';
+            cell.title = stationState.onStage ? `Tap to move to Seat ${i + 1}` : `Tap to sit on Seat ${i + 1}`;
+            cell.innerHTML = `<span class="opacity-55 font-semibold">+ Seat ${i + 1}</span>`;
+            cell.onclick = () => {
+              if (!stationState.roomId) return;
+              if (!stationState.onStage) {
+                toggleStage(i);
+              } else if (stationState.seatSlots[i] === null) {
+                const prev = stationState.seatSlots.indexOf(myUserId());
+                if (prev >= 0) stationState.seatSlots[prev] = null;
+                stationState.seatSlots[i] = myUserId();
+                if (stationState.profileAction) safeSend(stationState.profileAction, getMyStationPresence(false));
+                publishRoomPresenceToBus();
+                renderStationParticipants();
+              }
             };
-            actions.appendChild(muteLocal);
+          }
+          continue;
+        }
 
-            const uid = p.userId || p.id;
-            const frBtn = document.createElement('button');
-            frBtn.className = isFriend(uid)
-              ? 'text-[10px] px-2 py-0.5 rounded-full border bg-cyan-500/20 border-cyan-400/40 text-cyan-200 font-semibold'
-              : 'text-[10px] px-2 py-0.5 rounded-full border bg-indigo-500/20 border-indigo-400/40 text-indigo-200';
-            frBtn.textContent = isFriend(uid) ? '💬 DM' : '➕ Friend';
-            frBtn.onclick = () => sendFriendRequest(uid, p.name, p.emoji, p.avatarPic);
-            actions.appendChild(frBtn);
+        const uid = p.userId || p.id;
+        const isBlocked = stationState.blockedPeers.has(p.id);
+        const conn = p.isSelf ? 'self' : (stationState.peerConnStatus.get(uid) || (p.viaMqttOnly ? 'mqtt' : 'p2p'));
+        const roleHtml = getRoleBadgeHtml(p, currentRoomAdminId);
+        const isFr = isFriend(uid);
+        const sig = [
+          uid, p.id, p.name, p.emoji, p.color, p.frame, p.micMuted ? 1 : 0,
+          isBlocked ? 1 : 0, canMuteOthers ? 1 : 0, canBanOthers ? 1 : 0,
+          isFr ? 1 : 0, p.avatarPic ? p.avatarPic.length : 0, roleHtml, p.viaMqttOnly ? 1 : 0
+        ].join('|');
 
-            if (canMuteOthers && !p.isAdmin) {
-              const modMute = document.createElement('button');
-              modMute.className = 'text-[10px] px-2 py-0.5 rounded-full border bg-amber-500/20 border-amber-400/40 text-amber-200';
-              modMute.textContent = p.micMuted ? '🎙️ Unmute' : '🔇 Mute';
-              modMute.onclick = () => {
-                broadcastModAction({ type: p.micMuted ? 'force_unmute' : 'force_mute', userId: uid, byName: myProfile.name });
-                showToast(`${p.micMuted ? 'Unmuted' : 'Muted'} ${p.name}`, 'info');
-              };
-              actions.appendChild(modMute);
-            }
+        // Always update the live connection dot in place without rebuilding the card
+        const existingDot = cell.querySelector(`[data-conn-dot="${uid}"]`);
+        if (existingDot) existingDot.dataset.conn = conn;
 
-            if (canBanOthers && !p.isAdmin) {
-              const banBtn = document.createElement('button');
-              banBtn.className = 'text-[10px] px-2 py-0.5 rounded-full border bg-rose-600/25 border-rose-500/40 text-rose-200';
-              banBtn.textContent = '🚫 Ban';
-              banBtn.onclick = () => {
-                const payload = { type: 'ban', userId: uid, targetName: p.name, reason: 'Banned by moderator', expiresAt: Date.now() + 24 * 3600 * 1000, adminName: myProfile.name };
-                handleIncomingModAction(payload);
-                broadcastModAction(payload);
-                showToast(`🚫 Banned ${p.name}`, 'error');
-              };
-              actions.appendChild(banBtn);
-            }
+        if (cell.dataset.sig === sig) continue; // Keep existing DOM & active .speaking-ring intact!
 
-            const repBtn = document.createElement('button');
-            repBtn.className = 'text-[10px] px-1.5 py-0.5 rounded-full bg-slate-800 border border-white/10 text-rose-300';
-            repBtn.textContent = '🚩';
-            repBtn.title = 'Report User';
-            repBtn.onclick = () => openReportModal(uid, p.name);
-            actions.appendChild(repBtn);
+        const hadSpeaking = Boolean(cell.querySelector('.speaking-ring'));
+        cell.dataset.sig = sig;
+        cell.dataset.seatUid = uid;
+        cell.onclick = null;
+        cell.title = '';
+        cell.className = 'seat-card p-3 rounded-2xl bg-slate-900/80 border border-white/10 flex flex-col items-center gap-1.5 text-center';
+        cell.innerHTML = '';
 
-            card.appendChild(actions);
+        const dot = document.createElement('span');
+        dot.className = 'seat-dot';
+        dot.dataset.connDot = uid;
+        dot.dataset.conn = conn;
+        dot.title = conn === 'p2p' ? 'Direct P2P Voice' : (conn === 'relay' ? 'TURN Relay' : (conn === 'mqtt' ? 'Syncing via Live Bus' : (conn === 'self' ? 'You' : 'Reconnecting')));
+        cell.appendChild(dot);
+
+        const ring = document.createElement('div');
+        ring.dataset.avatarRing = uid;
+        ring.className = `seat-avatar-ring w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-br ${p.color || AVATAR_COLORS[0]} border-2 border-white/20 flex items-center justify-center text-2xl shadow-lg overflow-hidden ${getFrameClass(p.frame)}${hadSpeaking ? ' speaking-ring' : ''}`;
+        renderAvatarContent(ring, p.avatarPic, p.emoji || '🎙️');
+        cell.appendChild(ring);
+
+        const nameRow = document.createElement('div');
+        nameRow.className = 'text-xs font-bold text-white truncate max-w-full';
+        nameRow.textContent = p.name + (p.isSelf ? ' (You)' : '') + (p.micMuted ? ' 🔇' : '');
+        cell.appendChild(nameRow);
+
+        if (roleHtml) {
+          const bw = document.createElement('div');
+          bw.className = 'seat-role-wrap';
+          bw.innerHTML = roleHtml;
+          cell.appendChild(bw);
+        }
+
+        if (!p.isSelf) {
+          const actions = document.createElement('div');
+          actions.className = 'seat-actions flex flex-wrap items-center justify-center gap-1 pt-0.5';
+
+          const muteLocal = document.createElement('button');
+          muteLocal.className = `text-[10px] px-2 py-0.5 rounded-full border ${isBlocked ? 'bg-rose-500/20 border-rose-500/40 text-rose-300' : 'bg-slate-800 border-white/10 text-slate-400 hover:text-white'}`;
+          muteLocal.textContent = isBlocked ? 'Unmute' : 'Mute';
+          muteLocal.onclick = () => {
+            if (stationState.blockedPeers.has(p.id)) stationState.blockedPeers.delete(p.id);
+            else stationState.blockedPeers.add(p.id);
+            const peerObj = stationState.peers.get(p.id);
+            if (peerObj?.audioEl) peerObj.audioEl.muted = stationState.blockedPeers.has(p.id);
+            renderStationParticipants();
+          };
+          actions.appendChild(muteLocal);
+
+          const frBtn = document.createElement('button');
+          frBtn.className = isFr
+            ? 'text-[10px] px-2 py-0.5 rounded-full border bg-cyan-500/20 border-cyan-400/40 text-cyan-200 font-semibold'
+            : 'text-[10px] px-2 py-0.5 rounded-full border bg-indigo-500/20 border-indigo-400/40 text-indigo-200';
+          frBtn.textContent = isFr ? '💬' : '➕';
+          frBtn.title = isFr ? 'Private DM' : 'Add Friend';
+          frBtn.onclick = () => sendFriendRequest(uid, p.name, p.emoji, p.avatarPic);
+          actions.appendChild(frBtn);
+
+          if (canMuteOthers && !p.isAdmin) {
+            const modMute = document.createElement('button');
+            modMute.className = 'text-[10px] px-2 py-0.5 rounded-full border bg-amber-500/20 border-amber-400/40 text-amber-200';
+            modMute.textContent = p.micMuted ? '🎙️' : '🔇';
+            modMute.title = p.micMuted ? 'Room Unmute' : 'Room Mute';
+            modMute.onclick = () => {
+              broadcastModAction({ type: p.micMuted ? 'force_unmute' : 'force_mute', userId: uid, byName: myProfile.name });
+              showToast(`${p.micMuted ? 'Unmuted' : 'Muted'} ${p.name}`, 'info');
+            };
+            actions.appendChild(modMute);
           }
 
-          stageGrid.appendChild(card);
-        });
+          if (canBanOthers && !p.isAdmin) {
+            const banBtn = document.createElement('button');
+            banBtn.className = 'text-[10px] px-2 py-0.5 rounded-full border bg-rose-600/25 border-rose-500/40 text-rose-200';
+            banBtn.textContent = '🚫';
+            banBtn.title = 'Ban User';
+            banBtn.onclick = () => {
+              const payload = { type: 'ban', userId: uid, targetName: p.name, reason: 'Banned by moderator', expiresAt: Date.now() + 24 * 3600 * 1000, adminName: myProfile.name };
+              handleIncomingModAction(payload);
+              broadcastModAction(payload);
+              showToast(`🚫 Banned ${p.name}`, 'error');
+            };
+            actions.appendChild(banBtn);
+          }
+
+          const repBtn = document.createElement('button');
+          repBtn.className = 'text-[10px] px-1.5 py-0.5 rounded-full bg-slate-800 border border-white/10 text-rose-300';
+          repBtn.textContent = '🚩';
+          repBtn.title = 'Report User';
+          repBtn.onclick = () => openReportModal(uid, p.name);
+          actions.appendChild(repBtn);
+
+          cell.appendChild(actions);
+        }
       }
 
       listenersList.innerHTML = '';
@@ -5344,15 +6513,16 @@
         listenersList.innerHTML = `<span class="text-xs text-slate-500">Everyone is on stage!</span>`;
       } else {
         listeners.forEach(p => {
+          const uid = p.userId || p.id;
           const pill = document.createElement('div');
-          pill.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/90 border border-white/10 text-xs';
+          pill.className = 'shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/90 border border-white/10 text-xs';
           pill.innerHTML = `
-            <span class="w-5 h-5 rounded-full bg-gradient-to-br ${p.color || AVATAR_COLORS[0]} flex items-center justify-center text-[11px] overflow-hidden ${getFrameClass(p.frame)}">${p.avatarPic ? `<img src="${p.avatarPic}" class="w-full h-full object-cover" />` : (p.emoji || '👤')}</span>
+            <span class="w-5 h-5 rounded-full bg-gradient-to-br ${p.color || AVATAR_COLORS[0]} flex items-center justify-center text-[11px] overflow-hidden ${getFrameClass(p.frame)}">${safeImgSrc(p.avatarPic) ? `<img src="${safeImgSrc(p.avatarPic)}" class="w-full h-full object-cover" />` : escapeHtml(p.emoji || '👤')}</span>
             <span class="text-slate-200 font-medium">${escapeHtml(p.name)}${p.isSelf ? ' (You)' : ''}</span>
+            ${p.viaMqttOnly ? '<span class="w-1.5 h-1.5 rounded-full bg-amber-400" title="Syncing P2P voice"></span>' : ''}
             ${getRoleBadgeHtml(p, currentRoomAdminId)}
           `;
           if (!p.isSelf) {
-            const uid = p.userId || p.id;
             const fr = document.createElement('button');
             fr.className = 'text-cyan-300 hover:text-cyan-200 text-[11px] font-bold';
             fr.textContent = isFriend(uid) ? '💬' : '➕';
@@ -5376,8 +6546,9 @@
       const div = document.createElement('div');
       div.className = 'text-center text-[11px] text-slate-400 bg-slate-900/60 px-3 py-1.5 rounded-xl border border-white/5';
       div.textContent = text;
+      const nearBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 160;
       box.appendChild(div);
-      box.scrollTop = box.scrollHeight;
+      if (nearBottom) box.scrollTop = box.scrollHeight;
     }
 
     function appendRoomChatMessage(sender, emoji, text, isSelf, meta = {}) {
@@ -5390,7 +6561,7 @@
       head.innerHTML = `<span>${emoji || '👤'} ${escapeHtml(isSelf ? 'You' : sender)}</span>`;
       if (!isSelf && meta.userId) {
         const rep = document.createElement('button');
-        rep.className = 'opacity-0 group-hover:opacity-100 text-rose-400 transition-opacity';
+        rep.className = 'opacity-60 sm:opacity-0 sm:group-hover:opacity-100 text-rose-400 transition-opacity';
         rep.textContent = '🚩';
         rep.onclick = () => openReportModal(meta.userId, sender);
         head.appendChild(rep);
@@ -5403,8 +6574,20 @@
 
       row.appendChild(head);
       row.appendChild(bubble);
+      const nearBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 160;
       box.appendChild(row);
-      box.scrollTop = box.scrollHeight;
+      if (isSelf || nearBottom) {
+        box.scrollTop = box.scrollHeight;
+        stationState.chatUnreadCount = 0;
+        document.getElementById('chatJumpBottomBtn')?.classList.add('hidden');
+      } else {
+        stationState.chatUnreadCount++;
+        const jb = document.getElementById('chatJumpBottomBtn');
+        if (jb) {
+          jb.textContent = `↓ ${stationState.chatUnreadCount} new`;
+          jb.classList.remove('hidden');
+        }
+      }
     }
 
     // ----------------------------------------------------------------
@@ -5428,11 +6611,16 @@
         const a = document.createElement('audio');
         a.autoplay = true;
         a.playsInline = true;
+        a.setAttribute('playsinline', '');
+        a.setAttribute('webkit-playsinline', '');
+        a.setAttribute('x-webkit-airplay', 'allow');
         document.body.appendChild(a);
         strangerState.remoteAudio = a;
       }
-      strangerState.remoteAudio.srcObject = stream;
-      strangerState.remoteAudio.play().catch(() => {});
+      if (strangerState.remoteAudio.srcObject !== stream) strangerState.remoteAudio.srcObject = stream;
+      strangerState.remoteAudio.play().catch(() => {
+        showToast('🔊 Tap anywhere to enable stranger voice audio.', 'info');
+      });
     }
 
     function disconnectStranger(resetText = true) {
@@ -5466,6 +6654,8 @@
       if (checkSelfBanLockout()) return;
       disconnectStranger(false);
       strangerState.searching = true;
+      const searchToken = Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      strangerState.searchToken = searchToken;
 
       const interest = document.getElementById('strangerInterestInput').value.trim().toLowerCase().replace(/[^a-z0-9]/g, '') || 'any';
       document.getElementById('strangerStatusBadge').textContent = `🔍 Scanning frequency (#${interest})...`;
@@ -5475,23 +6665,73 @@
       document.getElementById('strangerChatMessages').innerHTML = `<div class="text-center py-8 text-xs text-slate-500">Scanning for an online stranger...</div>`;
 
       try {
-        strangerState.localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-      } catch (_) {}
+        const micStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          video: false
+        });
+        if (!strangerState.searching || strangerState.searchToken !== searchToken) {
+          micStream.getTracks().forEach(t => t.stop());
+          return;
+        }
+        strangerState.localStream = micStream;
+      } catch (ce) {
+        if (ce?.name === 'OverconstrainedError') {
+          try {
+            const fallbackStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+            if (!strangerState.searching || strangerState.searchToken !== searchToken) {
+              fallbackStream.getTracks().forEach(t => t.stop());
+              return;
+            }
+            strangerState.localStream = fallbackStream;
+          } catch (_) {}
+        }
+      }
+
+      if (!strangerState.searching || strangerState.searchToken !== searchToken) return;
 
       const lobby = connectRoom({ appId: APP_ID, rtcConfig: RTC_CONFIG }, `stranger-queue-${interest}`);
       strangerState.lobbyRoom = lobby;
-      const matchAction = lobby.makeAction('match_offer');
+      const helloAction = lobby.makeAction('match_hello');
+      const acceptAction = lobby.makeAction('match_accept');
+      let pendingFallbackTimer = null;
 
-      matchAction.onMessage((data, { peerId }) => {
-        if (!strangerState.searching || !data?.callId) return;
+      helloAction.onMessage((data, { peerId }) => {
+        if (!strangerState.searching || strangerState.searchToken !== searchToken || !data?.tabId) return;
+        if (data.tabId === localTabId) return;
+        // Both sides compute the EXACT SAME deterministic callId from their two tabIds!
+        const callId = [localTabId, data.tabId].sort().join('_').slice(0, 32);
+        const peerName = data.name || 'Stranger';
+        const peerEmoji = data.emoji || '👽';
+        const peerUid = data.userId || peerId;
+
+        if (localTabId < data.tabId) {
+          safeSend(acceptAction, { callId, tabId: localTabId, name: myProfile.name, emoji: myProfile.emoji, userId: myUserId() }, { target: peerId });
+          // Small delay so match_accept flushes before leaving the lobby
+          setTimeout(() => {
+            if (strangerState.searching && strangerState.searchToken === searchToken) {
+              joinStrangerCall(callId, peerName, peerEmoji, peerUid);
+            }
+          }, 160);
+        } else {
+          // Wait briefly for initiator's match_accept, then fallback into the exact same callId
+          if (pendingFallbackTimer) clearTimeout(pendingFallbackTimer);
+          pendingFallbackTimer = setTimeout(() => {
+            if (strangerState.searching && strangerState.searchToken === searchToken) {
+              joinStrangerCall(callId, peerName, peerEmoji, peerUid);
+            }
+          }, 850);
+        }
+      });
+
+      acceptAction.onMessage((data, { peerId }) => {
+        if (!strangerState.searching || strangerState.searchToken !== searchToken || !data?.callId) return;
+        if (pendingFallbackTimer) { clearTimeout(pendingFallbackTimer); pendingFallbackTimer = null; }
         joinStrangerCall(data.callId, data.name || 'Stranger', data.emoji || '👽', data.userId || peerId);
       });
 
       lobby.onPeerJoin(({ peerId }) => {
-        if (!strangerState.searching) return;
-        const callId = [localTabId, peerId].sort().join('-').slice(0, 28);
-        safeSend(matchAction, { callId, name: myProfile.name, emoji: myProfile.emoji, userId: myUserId() }, { target: peerId });
-        joinStrangerCall(callId, 'Stranger', '👽', peerId);
+        if (!strangerState.searching || strangerState.searchToken !== searchToken) return;
+        safeSend(helloAction, { tabId: localTabId, name: myProfile.name, emoji: myProfile.emoji, userId: myUserId() }, { target: peerId });
       });
     }
 
@@ -5569,12 +6809,23 @@
     // 8. NAVIGATION, STORE, PROFILE & EVENT BINDINGS
     // ----------------------------------------------------------------
     function switchView(view) {
+      const inStation = view === 'station';
+      document.documentElement.classList.toggle('in-station-room', inStation);
+      document.body.classList.toggle('in-station-room', inStation);
+      if (!inStation) {
+        document.body.classList.remove('kb-open', 'has-screening');
+        window.scrollTo(0, 0);
+      } else {
+        const scrHidden = document.getElementById('screeningTheater')?.classList.contains('hidden');
+        document.body.classList.toggle('has-screening', !scrHidden);
+      }
       document.getElementById('viewDirectory').classList.toggle('hidden', view !== 'directory');
       document.getElementById('viewStranger').classList.toggle('hidden', view !== 'stranger');
 
       const roomEl = document.getElementById('viewStationRoom');
       if (view === 'station') {
         roomEl.classList.remove('hidden', 'room-minimized-offscreen');
+        window.dispatchEvent(new Event('resize'));
       } else if (stationState.roomId && stationState.minimized) {
         roomEl.classList.remove('hidden');
         roomEl.classList.add('room-minimized-offscreen');
@@ -5620,8 +6871,7 @@
         btn.onclick = () => {
           const found = deviceAccounts.find(a => a.phrase === btn.dataset.switchAcc);
           if (!found) return;
-          myProfile = { theme: 'nebula', frame: 'none', bubble: 'default', avatarPic: null, customBg: null, ...found };
-          saveProfile();
+          switchAccountCleanly(found);
           openProfileModal();
           showToast(`Switched to ${myProfile.name}`, 'info');
         };
@@ -5658,7 +6908,7 @@
         return `
           <div class="p-3.5 rounded-2xl bg-slate-900/90 border ${eq ? 'border-fuchsia-400' : 'border-white/10'} flex flex-col items-center gap-2.5 text-center">
             <div class="w-14 h-14 rounded-full bg-gradient-to-br ${myProfile.color} flex items-center justify-center text-2xl overflow-hidden ${f.cls}">
-              ${myProfile.avatarPic ? `<img src="${myProfile.avatarPic}" class="w-full h-full object-cover" />` : myProfile.emoji}
+              ${safeImgSrc(myProfile.avatarPic) ? `<img src="${safeImgSrc(myProfile.avatarPic)}" class="w-full h-full object-cover" />` : escapeHtml(myProfile.emoji)}
             </div>
             <div>
               <div class="text-xs font-bold text-white">${f.name}</div>
@@ -5711,6 +6961,33 @@
 
     document.querySelectorAll('.close-modal').forEach(btn => {
       btn.onclick = () => btn.closest('.fixed')?.classList.add('hidden');
+    });
+    const DISMISSIBLE_MODALS = [
+      'guidelinesModal', 'createStationModal', 'stationPasswordModal', 'screeningModal',
+      'ytSearchModal', 'storeModal', 'friendsModal', 'profileModal', 'reportModal',
+      'adminModal', 'imageCropModal'
+    ];
+    DISMISSIBLE_MODALS.forEach(mid => {
+      const el = document.getElementById(mid);
+      if (!el) return;
+      el.addEventListener('click', (e) => {
+        if (e.target === el) {
+          if (mid === 'imageCropModal') closeImageCropModal();
+          else el.classList.add('hidden');
+        }
+      });
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      for (let i = DISMISSIBLE_MODALS.length - 1; i >= 0; i--) {
+        const mid = DISMISSIBLE_MODALS[i];
+        const el = document.getElementById(mid);
+        if (el && !el.classList.contains('hidden')) {
+          if (mid === 'imageCropModal') closeImageCropModal();
+          else el.classList.add('hidden');
+          break;
+        }
+      }
     });
 
     document.getElementById('brandHomeBtn').onclick = () => {
@@ -5782,15 +7059,59 @@
     document.getElementById('miniLeaveBtn').onclick = () => leaveStation(true);
     document.getElementById('miniToggleMicBtn').onclick = () => document.getElementById('toggleMicBtn').click();
     document.getElementById('toggleStageBtn').onclick = () => toggleStage();
-    document.getElementById('toggleMicBtn').onclick = () => {
-      stationState.micMuted = !stationState.micMuted;
-      if (stationState.localAudioStream) {
-        stationState.localAudioStream.getAudioTracks().forEach(t => { t.enabled = !stationState.micMuted; });
+    document.getElementById('toggleMicBtn').onclick = async () => {
+      unlockIosAudioElements();
+      // If user previously joined stage with mic blocked/unavailable, try acquiring mic when unmuting!
+      if (stationState.micMuted && !stationState.localAudioStream && stationState.onStage) {
+        try {
+          let stream = null;
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({
+              audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+              video: false
+            });
+          } catch (ce) {
+            if (ce?.name === 'OverconstrainedError') {
+              stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+            } else {
+              throw ce;
+            }
+          }
+          const track = stream.getAudioTracks()[0];
+          if (track) {
+            track.onended = () => {
+              if (stationState.roomId && stationState.onStage) setTimeout(recoverMicTrackIfInterrupted, 600);
+            };
+          }
+          stationState.localAudioStream = stream;
+          stationState.micMuted = false;
+          if (stationState.room) {
+            stationState.room.addStream(stream, { metadata: { kind: 'audio' } });
+            setTimeout(() => applyWebRtcMediaQoS(stationState.room), 400);
+          }
+          attachSpeakingDetector('self', stream);
+          startBackgroundVoiceSession();
+          showToast('🎙️ Microphone connected!', 'success');
+        } catch (err) {
+          const reason = err?.name === 'NotAllowedError'
+            ? 'Mic permission blocked — allow Microphone in browser settings.'
+            : err?.name === 'NotReadableError'
+              ? 'Mic is busy in another app or call.'
+              : 'Microphone still unavailable.';
+          showToast(`🔇 ${reason}`, 'error');
+          return;
+        }
+      } else {
+        stationState.micMuted = !stationState.micMuted;
+        if (stationState.localAudioStream) {
+          stationState.localAudioStream.getAudioTracks().forEach(t => { t.enabled = !stationState.micMuted; });
+        }
       }
       updateStageButtonsUI();
       updateMiniStationBar();
       updateBackgroundMediaSession();
-      if (stationState.profileAction) safeSend(stationState.profileAction, getMyStationPresence());
+      if (stationState.profileAction) safeSend(stationState.profileAction, getMyStationPresence(false));
+      publishRoomPresenceToBus();
       renderStationParticipants();
     };
     document.getElementById('copyRoomInviteBtn').onclick = () => {
@@ -5874,7 +7195,8 @@
         const mid = 'rx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
         markSeenMsgId(mid);
         spawnFloatingEmoji(btn.dataset.react);
-        if (stationState.reactAction) safeSend(stationState.reactAction, { emoji: btn.dataset.react, mid });
+        spawnSeatReaction(myUserId(), btn.dataset.react);
+        if (stationState.reactAction) safeSend(stationState.reactAction, { emoji: btn.dataset.react, userId: myUserId(), mid });
         publishRoomBackupEvent(stationState.liveBusRoomKey, { kind: 'react', emoji: btn.dataset.react, mid });
       };
     });
@@ -5963,6 +7285,7 @@
 
     document.getElementById('localVideoFileInput').onchange = (e) => {
       const files = Array.from(e.target.files || []);
+      e.target.value = '';
       if (files.length === 0) return;
       document.getElementById('screeningModal').classList.add('hidden');
       const items = files.map((file) => {
@@ -5986,6 +7309,7 @@
 
     document.getElementById('localMusicFileInput').onchange = (e) => {
       const file = e.target.files?.[0];
+      e.target.value = '';
       if (!file) return;
       document.getElementById('screeningModal').classList.add('hidden');
       const localKey = 'la_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
@@ -6086,8 +7410,7 @@
       }
       const fresh = generateIdentity();
       deviceAccounts.push(fresh);
-      myProfile = { ...fresh };
-      saveProfile();
+      switchAccountCleanly(fresh);
       openProfileModal();
       showToast(`Created account ${deviceAccounts.length}/${MAX_ACCOUNTS_PER_DEVICE}: ${fresh.name}`, 'success');
     };
@@ -6099,37 +7422,394 @@
       document.getElementById('profileModal').classList.add('hidden');
       showToast('Profile saved!', 'success');
     };
-    document.getElementById('localAvatarPicInput').onchange = async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      try { myProfile.avatarPic = await compressImageFile(file, 160, 160, 0.78); saveProfile(); showToast('🖼️ Profile picture updated!', 'success'); }
-      catch (_) { showToast('Could not load that image.', 'error'); }
+    // ---------------- INTERACTIVE IMAGE CROPPER (AVATAR & WALLPAPER) ----------------
+    const cropperState = {
+      open: false,
+      mode: 'avatar', // 'avatar' | 'wallpaper'
+      img: null,
+      zoom: 1,
+      rot: 0,         // 0 | 90 | 180 | 270
+      flipX: false,
+      offsetX: 0,
+      offsetY: 0,
+      viewW: 240,
+      viewH: 240,
+      outW: 256,
+      outH: 256,
+      aspectChoice: 'auto',
+      pointers: new Map(),
+      prevPinchDist: 0,
+      onDone: null
     };
-    document.getElementById('clearAvatarPicBtn').onclick = () => { myProfile.avatarPic = null; document.getElementById('localAvatarPicInput').value = ''; saveProfile(); };
-    document.getElementById('localThemeBgInput').onchange = async (e) => {
-      const file = e.target.files?.[0];
+
+    function getWallpaperAspectSpec(choice) {
+      if (choice === '16:9') return { ratio: 16 / 9, outW: 1280, outH: 720 };
+      if (choice === '9:16') return { ratio: 9 / 16, outW: 720, outH: 1280 };
+      if (choice === '1:1') return { ratio: 1, outW: 900, outH: 900 };
+      // 'auto' matches current device screen orientation/ratio
+      const rawR = Math.max(0.5, Math.min(2.0, window.innerWidth / Math.max(1, window.innerHeight)));
+      if (rawR >= 1) return { ratio: rawR, outW: 1280, outH: Math.round(1280 / rawR) };
+      return { ratio: rawR, outW: Math.round(1280 * rawR), outH: 1280 };
+    }
+
+    function computeCropViewport() {
+      const stage = document.getElementById('cropStageWrap');
+      const vp = document.getElementById('cropViewport');
+      const canvas = document.getElementById('cropCanvas');
+      if (!stage || !vp || !canvas) return;
+      const maxW = Math.max(180, Math.min(360, stage.clientWidth - 36));
+      const maxH = cropperState.mode === 'avatar' ? 240 : 270;
+
+      if (cropperState.mode === 'avatar') {
+        const size = Math.round(Math.min(maxW, maxH, 240));
+        cropperState.viewW = size;
+        cropperState.viewH = size;
+        cropperState.outW = 256;
+        cropperState.outH = 256;
+        vp.classList.add('is-circle');
+      } else {
+        const spec = getWallpaperAspectSpec(cropperState.aspectChoice);
+        let vw = maxW;
+        let vh = vw / spec.ratio;
+        if (vh > maxH) {
+          vh = maxH;
+          vw = vh * spec.ratio;
+        }
+        cropperState.viewW = Math.round(vw);
+        cropperState.viewH = Math.round(vh);
+        cropperState.outW = spec.outW;
+        cropperState.outH = spec.outH;
+        vp.classList.remove('is-circle');
+      }
+
+      vp.style.width = `${cropperState.viewW}px`;
+      vp.style.height = `${cropperState.viewH}px`;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(cropperState.viewW * dpr);
+      canvas.height = Math.round(cropperState.viewH * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function getCropTransformMetrics() {
+      const img = cropperState.img;
+      const rotSwap = (cropperState.rot % 180) !== 0;
+      const effW = rotSwap ? img.naturalHeight : img.naturalWidth;
+      const effH = rotSwap ? img.naturalWidth : img.naturalHeight;
+      const baseScale = Math.max(cropperState.viewW / effW, cropperState.viewH / effH);
+      const scale = baseScale * cropperState.zoom;
+      const maxX = Math.max(0, (effW * scale - cropperState.viewW) / 2);
+      const maxY = Math.max(0, (effH * scale - cropperState.viewH) / 2);
+      return { effW, effH, scale, maxX, maxY };
+    }
+
+    function clampCropOffsets() {
+      if (!cropperState.img) return;
+      const { maxX, maxY } = getCropTransformMetrics();
+      cropperState.offsetX = Math.max(-maxX, Math.min(maxX, cropperState.offsetX));
+      cropperState.offsetY = Math.max(-maxY, Math.min(maxY, cropperState.offsetY));
+    }
+
+    function drawCropCanvas() {
+      const canvas = document.getElementById('cropCanvas');
+      if (!canvas || !cropperState.img) return;
+      clampCropOffsets();
+      const ctx = canvas.getContext('2d');
+      const { viewW, viewH, img, rot, flipX, offsetX, offsetY } = cropperState;
+      const { scale } = getCropTransformMetrics();
+
+      ctx.fillStyle = '#060812';
+      ctx.fillRect(0, 0, viewW, viewH);
+      ctx.save();
+      ctx.translate(viewW / 2 + offsetX, viewH / 2 + offsetY);
+      ctx.scale(flipX ? -scale : scale, scale);
+      ctx.rotate(rot * Math.PI / 180);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2, img.naturalWidth, img.naturalHeight);
+      ctx.restore();
+
+      const zr = document.getElementById('cropZoomRange');
+      const zl = document.getElementById('cropZoomLabel');
+      if (zr) zr.value = String(cropperState.zoom.toFixed(2));
+      if (zl) zl.textContent = `${cropperState.zoom.toFixed(1)}×`;
+    }
+
+    function exportCroppedDataUrl(quality = 0.82, maxSideOverride = null) {
+      if (!cropperState.img) return null;
+      let outW = cropperState.outW;
+      let outH = cropperState.outH;
+      if (maxSideOverride && Math.max(outW, outH) > maxSideOverride) {
+        const s = maxSideOverride / Math.max(outW, outH);
+        outW = Math.round(outW * s);
+        outH = Math.round(outH * s);
+      }
+      const off = document.createElement('canvas');
+      off.width = outW;
+      off.height = outH;
+      const octx = off.getContext('2d');
+      const r = outW / cropperState.viewW;
+      const { scale } = getCropTransformMetrics();
+
+      octx.fillStyle = '#060812';
+      octx.fillRect(0, 0, outW, outH);
+      octx.save();
+      octx.translate(outW / 2 + cropperState.offsetX * r, outH / 2 + cropperState.offsetY * r);
+      octx.scale(cropperState.flipX ? -(scale * r) : (scale * r), scale * r);
+      octx.rotate(cropperState.rot * Math.PI / 180);
+      octx.imageSmoothingEnabled = true;
+      octx.imageSmoothingQuality = 'high';
+      octx.drawImage(cropperState.img, -cropperState.img.naturalWidth / 2, -cropperState.img.naturalHeight / 2, cropperState.img.naturalWidth, cropperState.img.naturalHeight);
+      octx.restore();
+      return off.toDataURL('image/jpeg', quality);
+    }
+
+    function closeImageCropModal() {
+      cropperState.open = false;
+      cropperState.pointers.clear();
+      cropperState.prevPinchDist = 0;
+      document.getElementById('imageCropModal')?.classList.add('hidden');
+    }
+
+    function openImageCropper(imgSrc, mode, onDone) {
+      const img = new Image();
+      img.onload = () => {
+        cropperState.open = true;
+        cropperState.mode = mode;
+        cropperState.img = img;
+        cropperState.zoom = 1;
+        cropperState.rot = 0;
+        cropperState.flipX = false;
+        cropperState.offsetX = 0;
+        cropperState.offsetY = 0;
+        cropperState.aspectChoice = 'auto';
+        cropperState.pointers.clear();
+        cropperState.prevPinchDist = 0;
+        cropperState.onDone = onDone;
+
+        document.getElementById('cropModalTitle').textContent = mode === 'avatar' ? '✂️ Crop Profile Picture' : '✂️ Crop Wallpaper';
+        document.getElementById('cropModalHint').textContent = mode === 'avatar'
+          ? 'Drag to center face • Pinch or slide to zoom'
+          : 'Pick ratio • Drag & zoom how your wallpaper fits';
+        document.getElementById('cropApplyBtn').textContent = mode === 'avatar' ? '✓ Save Profile Pic' : '✓ Save Wallpaper';
+
+        const aspectBar = document.getElementById('cropAspectBar');
+        aspectBar.classList.toggle('hidden', mode !== 'wallpaper');
+        document.querySelectorAll('.crop-aspect-btn').forEach(b => {
+          b.className = b.dataset.cropAspect === 'auto'
+            ? 'crop-aspect-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-600 text-white'
+            : 'crop-aspect-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-900 border border-white/10 text-slate-300';
+        });
+
+        document.getElementById('imageCropModal').classList.remove('hidden');
+        requestAnimationFrame(() => {
+          computeCropViewport();
+          drawCropCanvas();
+        });
+      };
+      img.onerror = () => showToast('Could not read that image file.', 'error');
+      img.src = imgSrc;
+    }
+
+    function openCropperFromFile(file, mode, onDone) {
       if (!file) return;
-      try { myProfile.customBg = await compressImageFile(file, 960, 540, 0.68); saveProfile(); showToast('🌌 Local theme wallpaper applied!', 'success'); }
-      catch (_) { showToast('Could not load that image.', 'error'); }
+      if (!file.type || !file.type.startsWith('image/')) {
+        showToast('Please select a valid image file (JPG, PNG, WebP).', 'error');
+        return;
+      }
+      if (file.size > 20 * 1024 * 1024) {
+        showToast('Image is too large (max 20 MB).', 'error');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onerror = () => showToast('Could not open image file.', 'error');
+      reader.onload = () => openImageCropper(reader.result, mode, onDone);
+      reader.readAsDataURL(file);
+    }
+
+    // Bind Cropper Controls (Pointer pan + 2-finger pinch + wheel + rotate + flip + reset)
+    (function wireImageCropper() {
+      const vp = document.getElementById('cropViewport');
+      const zoomRange = document.getElementById('cropZoomRange');
+      if (!vp || !zoomRange) return;
+
+      const setZoom = (z) => {
+        cropperState.zoom = Math.max(1, Math.min(4, z));
+        drawCropCanvas();
+      };
+
+      zoomRange.addEventListener('input', (e) => setZoom(parseFloat(e.target.value) || 1));
+      vp.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        setZoom(cropperState.zoom + (e.deltaY < 0 ? 0.14 : -0.14));
+      }, { passive: false });
+      vp.addEventListener('dblclick', () => setZoom(cropperState.zoom > 1.3 ? 1 : 2));
+
+      vp.addEventListener('pointerdown', (e) => {
+        vp.setPointerCapture?.(e.pointerId);
+        cropperState.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (cropperState.pointers.size === 2) {
+          const pts = Array.from(cropperState.pointers.values());
+          cropperState.prevPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        }
+      });
+      vp.addEventListener('pointermove', (e) => {
+        const prev = cropperState.pointers.get(e.pointerId);
+        if (!prev) return;
+        const curr = { x: e.clientX, y: e.clientY };
+        cropperState.pointers.set(e.pointerId, curr);
+        if (cropperState.pointers.size === 1) {
+          cropperState.offsetX += curr.x - prev.x;
+          cropperState.offsetY += curr.y - prev.y;
+          drawCropCanvas();
+        } else if (cropperState.pointers.size === 2) {
+          const pts = Array.from(cropperState.pointers.values());
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (cropperState.prevPinchDist > 10 && dist > 10) {
+            setZoom(cropperState.zoom * (dist / cropperState.prevPinchDist));
+          }
+          cropperState.prevPinchDist = dist;
+        }
+      });
+      const endPtr = (e) => {
+        cropperState.pointers.delete(e.pointerId);
+        if (cropperState.pointers.size < 2) cropperState.prevPinchDist = 0;
+      };
+      vp.addEventListener('pointerup', endPtr);
+      vp.addEventListener('pointercancel', endPtr);
+
+      document.querySelectorAll('.crop-aspect-btn').forEach(btn => {
+        btn.onclick = () => {
+          cropperState.aspectChoice = btn.dataset.cropAspect || 'auto';
+          document.querySelectorAll('.crop-aspect-btn').forEach(b => {
+            b.className = b === btn
+              ? 'crop-aspect-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-600 text-white'
+              : 'crop-aspect-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-900 border border-white/10 text-slate-300';
+          });
+          cropperState.offsetX = 0;
+          cropperState.offsetY = 0;
+          computeCropViewport();
+          drawCropCanvas();
+        };
+      });
+
+      document.getElementById('cropRotateBtn').onclick = () => {
+        cropperState.rot = (cropperState.rot + 90) % 360;
+        cropperState.offsetX = 0;
+        cropperState.offsetY = 0;
+        drawCropCanvas();
+      };
+      document.getElementById('cropFlipBtn').onclick = () => {
+        cropperState.flipX = !cropperState.flipX;
+        drawCropCanvas();
+      };
+      document.getElementById('cropResetBtn').onclick = () => {
+        cropperState.zoom = 1;
+        cropperState.rot = 0;
+        cropperState.flipX = false;
+        cropperState.offsetX = 0;
+        cropperState.offsetY = 0;
+        drawCropCanvas();
+      };
+      document.getElementById('cropCloseBtn').onclick = closeImageCropModal;
+      document.getElementById('cropCancelBtn').onclick = closeImageCropModal;
+      document.getElementById('cropApplyBtn').onclick = () => {
+        const cb = cropperState.onDone;
+        const mode = cropperState.mode;
+        const dataUrl = exportCroppedDataUrl(mode === 'avatar' ? 0.82 : 0.72);
+        closeImageCropModal();
+        if (dataUrl && typeof cb === 'function') cb(dataUrl, mode);
+      };
+      window.addEventListener('resize', () => {
+        if (cropperState.open) {
+          computeCropViewport();
+          drawCropCanvas();
+        }
+      });
+    })();
+
+    // Upload -> Open Cropper automatically (avatar & wallpaper)
+    document.getElementById('localAvatarPicInput').onchange = (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = ''; // allows re-selecting the exact same image again
+      if (!file) return;
+      openCropperFromFile(file, 'avatar', (croppedUrl) => {
+        myProfile.avatarPic = croppedUrl;
+        saveProfile();
+        showToast('🖼️ Cropped profile picture saved!', 'success');
+      });
     };
-    document.getElementById('clearBgWallpaperBtn').onclick = () => { myProfile.customBg = null; document.getElementById('localThemeBgInput').value = ''; saveProfile(); };
+    document.getElementById('recropAvatarPicBtn').onclick = () => {
+      const safe = safeImgSrc(myProfile.avatarPic);
+      if (!safe) return;
+      openImageCropper(safe, 'avatar', (croppedUrl) => {
+        myProfile.avatarPic = croppedUrl;
+        saveProfile();
+        showToast('✂️ Profile picture updated!', 'success');
+      });
+    };
+    document.getElementById('clearAvatarPicBtn').onclick = () => {
+      myProfile.avatarPic = null;
+      document.getElementById('localAvatarPicInput').value = '';
+      saveProfile();
+      showToast('Avatar reset to emoji.', 'info');
+    };
+
+    document.getElementById('localThemeBgInput').onchange = (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+      openCropperFromFile(file, 'wallpaper', (croppedUrl) => {
+        myProfile.customBg = croppedUrl;
+        saveProfile(false);
+        const ok = tryPersistAccounts();
+        if (!ok && croppedUrl.length > 90000) {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement('canvas');
+            const s = Math.min(800 / img.width, 800 / img.height, 1);
+            c.width = Math.round(img.width * s);
+            c.height = Math.round(img.height * s);
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            myProfile.customBg = c.toDataURL('image/jpeg', 0.56);
+            saveProfile(false);
+          };
+          img.src = croppedUrl;
+        }
+        showToast('🌌 Cropped wallpaper applied!', 'success');
+      });
+    };
+    document.getElementById('recropBgWallpaperBtn').onclick = () => {
+      const safe = safeImgSrc(myProfile.customBg);
+      if (!safe) return;
+      openImageCropper(safe, 'wallpaper', (croppedUrl) => {
+        myProfile.customBg = croppedUrl;
+        saveProfile(false);
+        showToast('✂️ Wallpaper updated!', 'success');
+      });
+    };
+    document.getElementById('clearBgWallpaperBtn').onclick = () => {
+      myProfile.customBg = null;
+      document.getElementById('localThemeBgInput').value = '';
+      saveProfile(false);
+      showToast('Wallpaper cleared.', 'info');
+    };
     document.getElementById('copyPhraseBtn').onclick = () => { if (copyTextSafe(myProfile.phrase)) showToast('🔑 Recovery phrase copied!', 'success'); };
     document.getElementById('copyUserIdBtn').onclick = () => { if (copyTextSafe(myUserId())) showToast('🆔 User ID copied!', 'success'); };
     document.getElementById('recoverAccountBtn').onclick = () => {
       const phrase = document.getElementById('recoverPhraseInput').value.trim();
       if (phrase.length < 6) { showToast('Enter a valid recovery phrase.', 'error'); return; }
       const existing = deviceAccounts.find(a => a.phrase === phrase);
-      if (existing) {
-        myProfile = { ...existing };
-      } else {
+      let targetProfile = existing;
+      if (!targetProfile) {
         if (deviceAccounts.length >= MAX_ACCOUNTS_PER_DEVICE) {
           showToast(`Max ${MAX_ACCOUNTS_PER_DEVICE} accounts per device reached!`, 'error');
           return;
         }
-        myProfile = { ...generateIdentity(), phrase };
-        deviceAccounts.push(myProfile);
+        targetProfile = { ...generateIdentity(), phrase };
+        deviceAccounts.push(targetProfile);
       }
-      saveProfile();
+      switchAccountCleanly(targetProfile);
       openProfileModal();
       showToast('🔑 Account recovered!', 'success');
     };
@@ -6149,8 +7829,22 @@
       };
       handleIncomingReport(rep);
       if (dirReportAction) safeSend(dirReportAction, rep);
+      // Actually mute the reported user locally as promised by the button
+      const targetUid = modState.pendingReportTarget.userId;
+      if (targetUid && stationState.roomId) {
+        stationState.peers.forEach((p, pid) => {
+          if (p.userId === targetUid || pid === targetUid) {
+            stationState.blockedPeers.add(pid);
+            if (p.audioEl) p.audioEl.muted = true;
+          }
+        });
+        renderStationParticipants();
+      }
+      if (targetUid && strangerState.connectedUserId === targetUid && strangerState.remoteAudio) {
+        strangerState.remoteAudio.muted = true;
+      }
       document.getElementById('reportModal').classList.add('hidden');
-      showToast('🚩 Report sent to Space Station staff.', 'success');
+      showToast('🚩 Report sent & user muted locally.', 'success');
     };
 
     document.getElementById('openAdminBtn').onclick = () => {
@@ -6229,7 +7923,7 @@
       // Keep directory counts fresh & auto-resync when returning to mobile tab
       setInterval(() => {
         if (trysteroState.ready && dirPresenceAction) {
-          safeSend(dirPresenceAction, { roomId: stationState.roomId });
+          safeSend(dirPresenceAction, { roomId: stationState.roomId, userId: myUserId() });
         }
       }, 10000);
 
@@ -6254,7 +7948,7 @@
             safeSend(stationState.profileAction, getMyStationPresence());
           }
           if (dirPresenceAction) {
-            safeSend(dirPresenceAction, { roomId: stationState.roomId });
+            safeSend(dirPresenceAction, { roomId: stationState.roomId, userId: myUserId() });
           }
         }
       });
@@ -6262,8 +7956,21 @@
       const cleanupOnUnload = (ev) => {
         if (ev && ev.persisted) return;
         try {
+          if (stationState.roomId && amIScreeningHost()) {
+            const syncId = 'qstop_un_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+            const stopPayload = { mode: 'stop', reason: 'host_left', hostName: myProfile.name, syncId };
+            if (stationState.screenAction) safeSend(stationState.screenAction, stopPayload);
+            if (stationState.liveBusRoomKey) {
+              publishRoomBackupEvent(stationState.liveBusRoomKey, { kind: 'screen_sync', syncId, payload: stopPayload });
+            }
+          }
+        } catch (_) {}
+        try {
           if (stationState.roomId && stationState.profileAction) {
-            safeSend(stationState.profileAction, { type: 'leave', userId: myUserId(), ts: Date.now() });
+            safeSend(stationState.profileAction, { type: 'leave', userId: myUserId(), name: myProfile.name, ts: Date.now() });
+          }
+          if (stationState.liveBusRoomKey) {
+            publishRoomBackupEvent(stationState.liveBusRoomKey, { kind: 'room_leave', userId: myUserId(), name: myProfile.name });
           }
         } catch (_) {}
         try { publishLivePresenceToBus(true); } catch (_) {}
@@ -6280,6 +7987,255 @@
         const found = PRESET_STATIONS.find(s => s.id === inviteStation);
         enterStation(inviteStation, found ? found.name : inviteStation, found ? found.emoji : '🛸', null, found ? found.code : 'LIVE');
       }
+
+      initMobileRoomUX();
+    }
+
+    function initMobileRoomUX() {
+      // 1. iOS Safari help button
+      if (isIosDevice()) {
+        const tipBtn = document.getElementById('iosTipBtn');
+        if (tipBtn) {
+          tipBtn.classList.remove('hidden');
+          tipBtn.onclick = () => showToast(
+            'iOS tip: Turn off iCloud Private Relay & Low Power Mode, and allow Microphone in Safari (aA → Website Settings).',
+            'info'
+          );
+        }
+      }
+
+      // 2. Screening viewport size toggle (Mobile: Small -> Large -> Hide | Laptop: Balanced -> Large -> Small -> Hide)
+      const szBtn = document.getElementById('toggleScreenSizeBtn');
+      const vp = document.getElementById('screeningViewport');
+      if (szBtn && vp) {
+        const mobileModes = [
+          { id: 'small', label: '🗗 Small' },
+          { id: 'large', label: '🗖 Large' },
+          { id: 'mini', label: '🎧 Hide' }
+        ];
+        const desktopModes = [
+          { id: 'default', label: '🖥️ Balanced' },
+          { id: 'large', label: '🗖 Large' },
+          { id: 'small', label: '🗗 Small' },
+          { id: 'mini', label: '🎧 Hide' }
+        ];
+        const getModes = () => (window.innerWidth < 1024 ? mobileModes : desktopModes);
+        let idx = 0;
+        const applySize = () => {
+          const list = getModes();
+          if (idx >= list.length) idx = 0;
+          const m = list[idx];
+          stationState.screenSizeMode = m.id;
+          vp.classList.remove('screen-small', 'screen-large', 'screen-mini', 'screen-default');
+          vp.classList.add(`screen-${m.id}`);
+          szBtn.textContent = m.label;
+        };
+        szBtn.onclick = () => {
+          const list = getModes();
+          idx = (idx + 1) % list.length;
+          applySize();
+        };
+        // Keep queue drawer neatly collapsed by default on both mobile & laptop (tap Queue button to open)
+        document.getElementById('screeningPlaylistDrawer')?.classList.add('hidden');
+        idx = 0;
+        applySize();
+
+        let wasMobile = window.innerWidth < 1024;
+        window.addEventListener('resize', () => {
+          const isMobile = window.innerWidth < 1024;
+          if (isMobile === wasMobile) return;
+          wasMobile = isMobile;
+          idx = 0;
+          applySize();
+        });
+      }
+
+      // 2B. Laptop/Desktop keyboard shortcuts: / to focus chat, M to toggle mute, Esc to blur/close
+      window.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const ae = document.activeElement;
+        const tag = (ae?.tagName || '').toLowerCase();
+        const inField = tag === 'input' || tag === 'textarea' || tag === 'select';
+
+        if (e.key === 'Escape') {
+          if (inField) { ae.blur(); return; }
+          const openModal = document.querySelector('#createStationModal:not(.hidden), #stationPasswordModal:not(.hidden), #screeningModal:not(.hidden), #ytSearchModal:not(.hidden), #storeModal:not(.hidden), #friendsModal:not(.hidden), #profileModal:not(.hidden), #reportModal:not(.hidden), #adminModal:not(.hidden)');
+          if (openModal) openModal.classList.add('hidden');
+          return;
+        }
+        if (inField) return;
+
+        if (e.key === '/') {
+          const inStation = document.body.classList.contains('in-station-room');
+          const targetInput = inStation
+            ? document.getElementById('roomChatInput')
+            : (!document.getElementById('viewStranger')?.classList.contains('hidden') ? document.getElementById('strangerChatInput') : null);
+          if (targetInput && !targetInput.disabled) {
+            e.preventDefault();
+            targetInput.focus();
+          }
+        } else if (e.key === 'm' || e.key === 'M') {
+          if (stationState.roomId && stationState.onStage && !stationState.micPttMode) {
+            e.preventDefault();
+            document.getElementById('toggleMicBtn')?.click();
+          } else if (strangerState.callRoom && !document.getElementById('strangerMicBtn')?.disabled) {
+            e.preventDefault();
+            document.getElementById('strangerMicBtn')?.click();
+          }
+        }
+      });
+
+      // 3. Unread chat jump button
+      const msgBox = document.getElementById('roomChatMessages');
+      const jumpBtn = document.getElementById('chatJumpBottomBtn');
+      if (msgBox && jumpBtn) {
+        jumpBtn.onclick = () => {
+          msgBox.scrollTop = msgBox.scrollHeight;
+          stationState.chatUnreadCount = 0;
+          jumpBtn.classList.add('hidden');
+        };
+        msgBox.addEventListener('scroll', () => {
+          if (msgBox.scrollHeight - msgBox.scrollTop - msgBox.clientHeight < 80) {
+            stationState.chatUnreadCount = 0;
+            jumpBtn.classList.add('hidden');
+          }
+        }, { passive: true });
+      }
+
+      // 4. Push-to-Talk mode toggle + Hold to Talk button + Desktop Spacebar
+      const pttToggleBtn = document.getElementById('togglePttModeBtn');
+      const pttHoldBtn = document.getElementById('pttHoldBtn');
+      const setMicLive = (live) => {
+        if (!stationState.onStage) return;
+        stationState.micMuted = !live;
+        if (stationState.localAudioStream) {
+          stationState.localAudioStream.getAudioTracks().forEach(t => { t.enabled = live; });
+        }
+        if (pttHoldBtn) {
+          pttHoldBtn.textContent = live ? '🎙️ Talking...' : 'Hold to Talk';
+          pttHoldBtn.className = live
+            ? 'px-3.5 py-2.5 rounded-xl bg-emerald-500/35 border border-emerald-300 text-emerald-100 text-xs font-extrabold select-none'
+            : 'px-3.5 py-2.5 rounded-xl bg-cyan-600/25 border border-cyan-400/50 text-cyan-200 text-xs font-bold select-none';
+        }
+        updateStageButtonsUI();
+        updateMiniStationBar();
+        updateBackgroundMediaSession();
+        if (stationState.profileAction) safeSend(stationState.profileAction, getMyStationPresence(false));
+        publishRoomPresenceToBus();
+        renderStationParticipants();
+      };
+      if (pttToggleBtn && pttHoldBtn) {
+        pttToggleBtn.onclick = () => {
+          stationState.micPttMode = !stationState.micPttMode;
+          setMicLive(!stationState.micPttMode);
+          showToast(stationState.micPttMode ? 'Push-to-Talk ON — hold button (or Space) to talk.' : 'Push-to-Talk OFF — normal mic toggle.', 'info');
+        };
+        const startTalk = (e) => { if (!stationState.micPttMode) return; e.preventDefault(); unlockIosAudioElements(); setMicLive(true); };
+        const endTalk = () => { if (!stationState.micPttMode) return; setMicLive(false); };
+        pttHoldBtn.addEventListener('pointerdown', startTalk);
+        pttHoldBtn.addEventListener('pointerup', endTalk);
+        pttHoldBtn.addEventListener('pointercancel', endTalk);
+        pttHoldBtn.addEventListener('pointerleave', endTalk);
+        window.addEventListener('keydown', (e) => {
+          if (!stationState.micPttMode || !stationState.roomId || e.repeat || e.code !== 'Space') return;
+          const tag = (document.activeElement?.tagName || '').toLowerCase();
+          if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+          e.preventDefault();
+          setMicLive(true);
+        });
+        window.addEventListener('keyup', (e) => {
+          if (!stationState.micPttMode || e.code !== 'Space') return;
+          setMicLive(false);
+        });
+      }
+
+      // 5. Cross-device iOS Safari + Android Chrome/Brave keyboard viewport lock
+      const vv = window.visualViewport;
+      const roomInput = document.getElementById('roomChatInput');
+      let baseFullHeight = Math.max(window.innerHeight, vv ? vv.height : 0);
+      let raf = null;
+
+      const isTextFieldFocused = () => {
+        const ae = document.activeElement;
+        if (!ae) return false;
+        const t = (ae.tagName || '').toLowerCase();
+        return t === 'input' || t === 'textarea';
+      };
+
+      const syncViewport = () => {
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(() => {
+          const curH = vv ? vv.height : window.innerHeight;
+          const curTop = vv ? Math.max(0, vv.offsetTop) : 0;
+          if (!isTextFieldFocused() && curH > baseFullHeight - 40) {
+            baseFullHeight = Math.max(baseFullHeight, curH, window.innerHeight);
+          }
+          // Works on BOTH iOS (vv.height < innerHeight) AND Android interactive-widget=resizes-content (both shrink vs baseFullHeight)
+          const diffFromWindow = window.innerHeight - curH;
+          const diffFromBase = baseFullHeight - curH;
+          const inRoom = document.body.classList.contains('in-station-room');
+          const roomFocused = document.activeElement === roomInput;
+          const kbOpen = inRoom && (
+            diffFromWindow > 110 ||
+            diffFromBase > 110 ||
+            (roomFocused && curH < baseFullHeight * 0.84)
+          );
+
+          document.documentElement.style.setProperty('--vv-height', `${Math.round(curH)}px`);
+          document.documentElement.style.setProperty('--vv-top', `${Math.round(curTop)}px`);
+          document.body.classList.toggle('kb-open', kbOpen);
+          if (msgBox && (kbOpen || (msgBox.scrollHeight - msgBox.scrollTop - msgBox.clientHeight < 180))) {
+            msgBox.scrollTop = msgBox.scrollHeight;
+          }
+        });
+      };
+
+      if (vv) {
+        vv.addEventListener('resize', syncViewport);
+        vv.addEventListener('scroll', syncViewport);
+      }
+      window.addEventListener('resize', syncViewport);
+      window.addEventListener('orientationchange', () => {
+        setTimeout(() => {
+          baseFullHeight = Math.max(window.innerHeight, vv ? vv.height : 0);
+          syncViewport();
+        }, 250);
+      });
+
+      if (roomInput) {
+        roomInput.addEventListener('focus', () => {
+          [60, 180, 360].forEach(ms => setTimeout(syncViewport, ms));
+        });
+        // Keep phone keyboard smoothly open when tapping Send so texting feels like WhatsApp/Discord
+        const roomSendBtn = document.querySelector('#roomChatForm button[type="submit"]');
+        if (roomSendBtn) {
+          roomSendBtn.addEventListener('pointerdown', (e) => {
+            if (document.activeElement === roomInput) e.preventDefault();
+          });
+          roomSendBtn.addEventListener('mousedown', (e) => {
+            if (document.activeElement === roomInput) e.preventDefault();
+          });
+        }
+      }
+      ['#dmChatForm', '#strangerChatForm'].forEach(sel => {
+        const sendBtn = document.querySelector(`${sel} button[type="submit"]`);
+        const inp = document.querySelector(`${sel} input`);
+        if (sendBtn && inp) {
+          sendBtn.addEventListener('pointerdown', (e) => {
+            if (document.activeElement === inp) e.preventDefault();
+          });
+        }
+      });
+
+      document.addEventListener('focusout', () => {
+        setTimeout(() => {
+          if (!isTextFieldFocused()) {
+            window.scrollTo(0, 0);
+            syncViewport();
+          }
+        }, 120);
+      });
+      syncViewport();
     }
 
     if (document.readyState === 'loading') {
