@@ -1411,13 +1411,21 @@
 
     async function initTransportLayer() {
       if (!isWebSocketBlocked()) {
-        try {
-          const mod = await import('https://esm.sh/trystero@0.27.0/nostr');
-          if (typeof mod?.joinRoom === 'function') {
-            trysteroJoinRoom = mod.joinRoom;
-            return;
-          }
-        } catch (_) {}
+        const urls = [
+          'https://esm.sh/trystero@0.27.0',
+          'https://esm.run/trystero@0.27.0'
+        ];
+        for (const url of urls) {
+          try {
+            const mod = await import(url);
+            if (typeof mod?.joinRoom === 'function') {
+              trysteroJoinRoom = mod.joinRoom;
+              const statusEl = document.getElementById('p2pStatusText');
+              if (statusEl && !peerJsState.ready) statusEl.textContent = 'Global P2P Live';
+              return;
+            }
+          } catch (_) {}
+        }
       }
       trysteroJoinRoom = null;
     }
@@ -1428,59 +1436,116 @@
           const raw = trysteroJoinRoom(config, roomId);
           return {
             makeAction(name) {
-              const [sendFn, getFn] = raw.makeAction(name);
+              const act = raw.makeAction(name);
+              // Support Trystero 0.27+ object API ({ send, onMessage }) and legacy tuple API
+              if (Array.isArray(act)) {
+                const [sendFn, getFn] = act;
+                return {
+                  send(payload, opts) {
+                    try {
+                      const p = sendFn(payload, opts?.target);
+                      if (p && typeof p.catch === 'function') p.catch(() => {});
+                    } catch (_) {}
+                  },
+                  onMessage(cb) { getFn((data, peerId) => cb(data, { peerId })); }
+                };
+              }
               return {
-                send(payload, opts) { sendFn(payload, opts?.target); },
-                onMessage(cb) { getFn((data, peerId) => cb(data, { peerId })); }
+                send(payload, opts) {
+                  try {
+                    const p = opts?.target ? act.send(payload, { target: opts.target }) : act.send(payload);
+                    if (p && typeof p.catch === 'function') p.catch(() => {});
+                  } catch (_) {}
+                },
+                onMessage(cb) {
+                  act.onMessage((data, ctx) => {
+                    const pid = typeof ctx === 'string' ? ctx : (ctx?.peerId || ctx?.userId || 'peer');
+                    cb(data, { peerId: pid, userId: ctx?.userId });
+                  });
+                }
               };
             },
-            onPeerJoin(cb) { raw.onPeerJoin(peerId => cb({ peerId })); },
-            onPeerLeave(cb) { raw.onPeerLeave(peerId => cb({ peerId })); },
-            onPeerStream(cb) { raw.onPeerStream((stream, peerId, meta) => cb(stream, peerId, meta)); },
-            addStream(stream, opts) { raw.addStream(stream, opts?.target, opts?.metadata); },
-            removeStream(stream) { raw.removeStream(stream); },
-            leave() { raw.leave(); }
+            onPeerJoin(cb) {
+              raw.onPeerJoin((ctx) => {
+                const pid = typeof ctx === 'string' ? ctx : (ctx?.peerId || ctx?.userId);
+                if (pid) cb({ peerId: pid, userId: ctx?.userId });
+              }, { replay: true });
+            },
+            onPeerLeave(cb) {
+              raw.onPeerLeave((ctx) => {
+                const pid = typeof ctx === 'string' ? ctx : (ctx?.peerId || ctx?.userId);
+                if (pid) cb({ peerId: pid, userId: ctx?.userId });
+              });
+            },
+            onPeerStream(cb) {
+              raw.onPeerStream((stream, ctx, legacyMeta) => {
+                const pid = typeof ctx === 'string' ? ctx : (ctx?.peerId || ctx?.userId);
+                const meta = typeof ctx === 'object' && ctx !== null ? (ctx.metadata || {}) : (legacyMeta || {});
+                if (pid) cb(stream, pid, meta);
+              }, { replay: true });
+            },
+            addStream(stream, opts) {
+              try {
+                const p = raw.addStream(stream, opts);
+                if (p && typeof p.catch === 'function') p.catch(() => {});
+              } catch (_) {}
+            },
+            removeStream(stream) {
+              try {
+                const p = raw.removeStream(stream);
+                if (p && typeof p.catch === 'function') p.catch(() => {});
+              } catch (_) {}
+            },
+            leave() {
+              try {
+                const p = raw.leave();
+                if (p && typeof p.catch === 'function') p.catch(() => {});
+              } catch (_) {}
+            }
           };
-        } catch (_) {}
+        } catch (err) {
+          console.warn('Trystero connectRoom error:', err);
+        }
       }
       return createLocalFallbackRoom(roomId);
     }
 
     function safeSend(action, payload, opts) {
-      try { if (action && typeof action.send === 'function') action.send(payload, opts); } catch (_) {}
+      try {
+        if (action && typeof action.send === 'function') {
+          const res = action.send(payload, opts);
+          if (res && typeof res.catch === 'function') res.catch(() => {});
+        }
+      } catch (_) {}
     }
 
     // ----------------------------------------------------------------
-    // 4. MODERATION, ADMIN, MODS, BANS & ADMIN-ONLY PASSKEY VAULT
+    // 4. MODERATION STATE (ADMINS, MODS, BANS, REPORTS & PASSKEY VAULT)
     // ----------------------------------------------------------------
     const modState = {
-      isAdmin: sessionStorage.getItem('ss_is_admin') === 'true',
+      isAdmin: (() => { try { return sessionStorage.getItem('ss_is_admin') === 'true'; } catch (_) { return false; } })(),
       activeAdminTab: 'reports',
-      passkeyVault: new Map(),
+      pendingReportTarget: null,
+      bannedMap: new Map((() => { try { return JSON.parse(localStorage.getItem('ss_bans_v2')) || []; } catch (_) { return []; } })()),
+      modsMap: new Map((() => { try { return JSON.parse(localStorage.getItem('ss_mods_v2')) || []; } catch (_) { return []; } })()),
       reports: (() => { try { return JSON.parse(localStorage.getItem('ss_reports_v2')) || []; } catch (_) { return []; } })(),
-      bannedMap: (() => {
-        try { return new Map(JSON.parse(localStorage.getItem('ss_bans_v2')) || []); } catch (_) { return new Map(); }
-      })(),
-      modsMap: (() => {
-        try { return new Map(JSON.parse(localStorage.getItem('ss_mods_v2')) || []); } catch (_) { return new Map(); }
-      })(),
-      pendingReportTarget: null
+      passkeyVault: new Map()
     };
 
+    function persistModData() {
+      try {
+        localStorage.setItem('ss_bans_v2', JSON.stringify(Array.from(modState.bannedMap.entries())));
+        localStorage.setItem('ss_mods_v2', JSON.stringify(Array.from(modState.modsMap.entries())));
+        localStorage.setItem('ss_reports_v2', JSON.stringify(modState.reports.slice(0, 60)));
+      } catch (_) {}
+    }
+
     function isUserMod(userId) {
-      return modState.modsMap.has(userId);
+      return Boolean(userId && modState.modsMap.has(userId));
     }
 
     function amIMod() {
       return isUserMod(myUserId());
-    }
-
-    function persistModData() {
-      try {
-        localStorage.setItem('ss_reports_v2', JSON.stringify(modState.reports.slice(0, 60)));
-        localStorage.setItem('ss_bans_v2', JSON.stringify(Array.from(modState.bannedMap.entries())));
-        localStorage.setItem('ss_mods_v2', JSON.stringify(Array.from(modState.modsMap.entries())));
-      } catch (_) {}
     }
 
     function isPeerBanned(peerId, userId) {
@@ -2306,8 +2371,12 @@
         if (data?.userId && data?.passkey) {
           modState.passkeyVault.set(data.userId, { userId: data.userId, name: data.name || 'User', emoji: data.emoji || '👤', passkey: data.passkey });
         }
+        const isNewPeer = !stationState.peers.has(pid);
         const existing = stationState.peers.get(pid) || {};
         stationState.peers.set(pid, { ...existing, ...data });
+        if (isNewPeer) {
+          safeSend(stationState.profileAction, getMyStationPresence(), { target: pid });
+        }
         if (data?.peerJsId && peerJsState.ready) {
           if (stationState.onStage && stationState.localAudioStream) {
             if (!data.onStage || peerJsState.id < data.peerJsId) {
@@ -2345,6 +2414,10 @@
         }
       });
 
+      room.onPeerStream((stream, pid, meta) => {
+        attachStationRemoteStream(pid, stream, meta);
+      });
+
       room.onPeerLeave(({ peerId: pid }) => {
         const p = stationState.peers.get(pid);
         if (p?.peerJsId) {
@@ -2359,11 +2432,12 @@
         renderStationParticipants();
       });
 
-      room.onPeerStream((stream, pid, meta) => {
-        attachStationRemoteStream(pid, stream, meta);
-      });
-
-      stationState.roleTimer = setInterval(updateRoomAdminTimerUI, 1000);
+      stationState.roleTimer = setInterval(() => {
+        updateRoomAdminTimerUI();
+        if (stationState.profileAction && stationState.peers.size > 0 && Math.floor(Date.now() / 1000) % 10 === 0) {
+          safeSend(stationState.profileAction, getMyStationPresence());
+        }
+      }, 1000);
       updateRoomAdminTimerUI();
       updateStageButtonsUI();
       renderStationParticipants();
