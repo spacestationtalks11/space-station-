@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>Space Station — Free Voice Rooms, Screening & Random Chat</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Trystero v0.27.0 MQTT P2P WebRTC Engine + Zero-NAT Global Live Presence Bus -->
@@ -736,18 +737,19 @@
       50% { opacity: 1; transform: scale(1.03); }
     }
 
-    /* Global circular avatar fit guarantee (prevents squished/overflowing profile photos everywhere!) */
+    /* Global circular avatar fit guarantee — absolute inset fill so profile photos ALWAYS fit 100% cleanly! */
     .seat-avatar-ring,
     #headerAvatar,
     #profileAvatarPreview,
     .listener-avatar {
-      position: relative;
+      position: relative !important;
       box-sizing: border-box !important;
       flex: 0 0 auto !important;
       aspect-ratio: 1 / 1 !important;
       border-radius: 9999px !important;
       overflow: hidden !important;
       padding: 0 !important;
+      line-height: 1 !important;
       display: flex !important;
       align-items: center;
       justify-content: center;
@@ -756,27 +758,36 @@
     #headerAvatar > img,
     #profileAvatarPreview > img,
     .listener-avatar > img {
+      position: absolute !important;
+      inset: 0 !important;
       width: 100% !important;
       height: 100% !important;
-      min-width: 100% !important;
-      min-height: 100% !important;
-      max-width: none !important;
+      min-width: 0 !important;
+      min-height: 0 !important;
+      max-width: 100% !important;
+      max-height: 100% !important;
       object-fit: cover !important;
       object-position: center center !important;
       display: block !important;
       border-radius: 9999px !important;
     }
 
-    /* Top Live Listeners Strip (visible at the TOP in BOTH VC & Screening!) */
+    /* Top Live Listeners Bar — Built for 1 to 25+ People (Expandable in VC & Screening, Laptop & Phone!) */
     #listenersDeck {
       display: flex;
-      align-items: center;
-      gap: 8px;
+      flex-direction: column;
+      gap: 5px;
       padding: 6px 10px !important;
       border-radius: 14px !important;
       flex: 0 0 auto !important;
-      min-height: 38px;
-      border: 1px solid rgba(92, 214, 255, 0.28) !important;
+      border: 1px solid rgba(92, 214, 255, 0.30) !important;
+      z-index: 12;
+    }
+    #listenersTopRow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 26px;
     }
     #listenersDeck .listeners-label {
       flex: 0 0 auto;
@@ -803,14 +814,29 @@
       overflow-y: hidden;
       -webkit-overflow-scrolling: touch;
       scrollbar-width: thin;
-      padding-bottom: 1px;
+      padding: 1px 0;
+    }
+    /* Expanded Listeners Deck when 20-25+ people join */
+    #listenersDeck.listeners-expanded #listenersTopRow {
+      align-items: flex-start;
+    }
+    #listenersDeck.listeners-expanded #listenersList {
+      flex-wrap: wrap !important;
+      overflow-x: hidden !important;
+      overflow-y: auto !important;
+      max-height: 158px !important;
+      padding: 2px 2px 4px 0 !important;
+    }
+    .listener-pill-new {
+      border-color: rgba(56, 189, 248, 0.75) !important;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.32) !important;
     }
 
-    /* Dual Concentric Cosmic Orbit Arena (8 Inner + 12 Outer = 20 seats with ZERO overlap!) */
+    /* Dual Concentric Cosmic Orbit Arena (8 Inner + 12 Outer = 20 seats, centered at Y=46.5% so Seats 13-16 NEVER clip!) */
     #stageOrbitalArena {
       position: relative;
       width: 100%;
-      flex: 1 1 auto;
+      flex: 1 1 0%;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -818,10 +844,11 @@
       overflow: visible;
     }
     #stageOrbitalArena.orbital-mode {
-      width: min(100%, 660px);
-      height: clamp(295px, calc(100vh - 345px), 400px);
-      margin: auto;
-      flex: 0 0 auto;
+      width: 100%;
+      max-width: 720px;
+      height: 100%;
+      min-height: 290px;
+      margin: 0 auto;
     }
 
     #stageOrbitCore {
@@ -836,8 +863,11 @@
     #stageOrbitCore::before {
       content: '';
       position: absolute;
-      width: 34%;
-      height: 44%;
+      top: 46.5%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 32%;
+      height: 40%;
       border-radius: 9999px;
       background: radial-gradient(circle, rgba(168, 85, 247, 0.28) 0%, rgba(56, 189, 248, 0.16) 45%, transparent 74%);
       animation: orbitAuraPulse 5.5s ease-in-out infinite;
@@ -850,11 +880,14 @@
       overflow: visible;
     }
     #stageOrbitCore .orbit-planet-svg {
-      position: relative;
-      width: 24%;
-      height: 36%;
-      max-width: 120px;
-      max-height: 120px;
+      position: absolute;
+      top: 46.5%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 22%;
+      height: 32%;
+      max-width: 108px;
+      max-height: 108px;
       overflow: visible;
       filter: drop-shadow(0 0 18px rgba(76, 232, 255, 0.42));
       z-index: 2;
@@ -868,12 +901,12 @@
     }
     #stageOrbitCore .orbit-core-badge {
       position: absolute;
-      top: 50%;
+      top: 46.5%;
       left: 50%;
-      transform: translate(-50%, 34px);
+      transform: translate(-50%, 30px);
       padding: 1px 8px;
       border-radius: 9999px;
-      background: rgba(10, 12, 34, 0.84);
+      background: rgba(10, 12, 34, 0.86);
       border: 1px solid rgba(76, 232, 255, 0.36);
       font-size: 8.5px;
       font-weight: 800;
@@ -920,7 +953,7 @@
       z-index: 24;
     }
 
-    /* Circular Empty Seat Pod (Project Z Aesthetic) */
+    /* Circular Empty & Occupied Seat Pods — IDENTICAL clean footprint so occupied profiles ALWAYS fit! */
     .seat-empty-circle {
       width: 38px;
       height: 38px;
@@ -970,15 +1003,17 @@
       flex: 0 0 auto;
     }
     .seat-avatar-ring {
-      width: 42px;
-      height: 42px;
-      border: 2px solid rgba(76, 232, 255, 0.72);
+      width: 38px;
+      height: 38px;
+      font-size: 1.15rem;
+      border: 2px solid rgba(76, 232, 255, 0.74);
       box-shadow: 0 0 14px rgba(155, 123, 255, 0.45), 0 0 6px rgba(76, 232, 255, 0.35);
       transition: box-shadow 140ms ease, border-color 140ms ease;
     }
     .seat-card[data-seat-slot="0"].seat-occupied .seat-avatar-ring {
-      width: 46px;
-      height: 46px;
+      width: 42px;
+      height: 42px;
+      font-size: 1.25rem;
       box-shadow: 0 0 20px rgba(241, 91, 220, 0.52), 0 0 10px rgba(76, 232, 255, 0.55);
     }
     .seat-crown-tag {
@@ -1019,7 +1054,7 @@
       font-size: 9px;
       font-weight: 700;
       line-height: 1.3;
-      max-width: 76px;
+      max-width: 72px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -1037,10 +1072,11 @@
       animation: floatUpFade 1.4s ease-out forwards;
     }
 
-    /* Compact Circular Mode (auto-enabled during Screening or via toggle button — ALL 20 fit cleanly!) */
+    /* Compact Circular Mode — ALL 20 seats visible simultaneously on Laptop (10x2) & Android (5x4)! */
     #stageOrbitalArena.compact-mode {
       width: 100%;
       height: auto;
+      flex: 0 0 auto;
       display: block;
     }
     #stageOrbitalArena.compact-mode #stageOrbitCore {
@@ -1052,8 +1088,8 @@
       grid-template-columns: repeat(10, minmax(0, 1fr));
       gap: 8px 4px;
       padding: 10px 4px 4px;
-      overflow-y: auto;
-      max-height: 158px;
+      overflow: visible;
+      max-height: none;
       align-items: start;
       justify-items: center;
     }
@@ -1065,6 +1101,7 @@
       background: transparent !important;
       border: none !important;
       padding: 0 !important;
+      width: 100%;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -1078,11 +1115,12 @@
     }
     #stageOrbitalArena.compact-mode .seat-avatar-ring,
     #stageOrbitalArena.compact-mode .seat-card[data-seat-slot="0"].seat-occupied .seat-avatar-ring {
-      width: 38px;
-      height: 38px;
+      width: 36px;
+      height: 36px;
+      font-size: 1.05rem;
     }
     #stageOrbitalArena.compact-mode .seat-name-pill {
-      max-width: 68px;
+      max-width: 66px;
       font-size: 8.5px;
       padding: 1px 5px;
     }
@@ -1135,9 +1173,10 @@
       border: 0 !important;
       display: block !important;
     }
+    /* Keep non-zero height in Audio/Mini mode so Android/iOS browsers NEVER pause YouTube audio! */
     #screeningViewport.screen-mini {
-      height: 0px !important;
-      min-height: 0px !important;
+      height: 54px !important;
+      min-height: 54px !important;
       aspect-ratio: auto !important;
       overflow: hidden !important;
     }
@@ -1208,21 +1247,21 @@
         flex-direction: column !important;
         height: 100% !important;
         min-height: 0 !important;
-        gap: 10px !important;
+        gap: 8px !important;
         overflow-y: auto !important;
         padding-right: 2px;
       }
       body.in-station-room #screeningTheater { flex: 0 0 auto !important; }
-      body.in-station-room #screeningQueueList { max-height: 130px !important; }
+      body.in-station-room #screeningQueueList { max-height: 125px !important; }
       body.in-station-room #stageCard {
         flex: 1 1 0% !important;
-        min-height: 175px !important;
-        padding: 10px 14px !important;
-        gap: 6px !important;
-        overflow: visible !important;
+        min-height: 310px !important;
+        padding: 10px 14px 12px !important;
+        gap: 4px !important;
+        overflow: hidden !important;
         display: flex !important;
         flex-direction: column !important;
-        justify-content: center !important;
+        justify-content: flex-start !important;
       }
       body.in-station-room #stageCard > div:first-child {
         flex: 1 1 0% !important;
@@ -1233,19 +1272,19 @@
       }
       body.in-station-room.has-screening #stageCard {
         flex: 0 0 auto !important;
-        min-height: 168px !important;
-        padding: 8px 12px !important;
+        min-height: 156px !important;
+        padding: 8px 12px 10px !important;
       }
       body.in-station-room #listenersDeck {
         flex: 0 0 auto !important;
         padding: 6px 12px !important;
       }
+      /* Non-overlapping controls bar strictly below stageCard — NEVER covers Seats 13-16! */
       body.in-station-room #roomControlsBar {
-        position: sticky !important;
-        bottom: 0;
-        z-index: 15;
+        position: static !important;
+        z-index: 10;
         flex: 0 0 auto !important;
-        padding: 9px 14px !important;
+        padding: 8px 12px !important;
         background: rgba(12, 14, 34, 0.96) !important;
       }
       body.in-station-room #roomChatCard {
@@ -1345,81 +1384,77 @@
       }
       #roomLeftCol {
         flex: 0 0 auto !important;
-        gap: 5px !important;
+        gap: 4px !important;
         min-height: 0 !important;
-        max-height: 58%;
-        overflow-y: auto;
-        -webkit-overflow-scrolling: touch;
-        overscroll-behavior-y: contain;
-      }
-      /* When screening is active on Android/iOS, NEVER trap the video inside a clipped scrollbox */
-      body.in-station-room.has-screening #roomLeftCol {
         max-height: none !important;
         overflow: visible !important;
       }
 
       #listenersDeck {
         padding: 4px 8px !important;
-        min-height: 32px !important;
         border-radius: 12px !important;
       }
       #listenersDeck .listeners-label { font-size: 10px !important; padding-right: 6px !important; }
+      #listenersDeck.listeners-expanded #listenersList { max-height: 124px !important; }
 
       #screeningTheater { flex: 0 0 auto !important; border-radius: 14px !important; }
-      #screeningTheater > div:first-child { padding: 5px 8px !important; }
-      #screeningViewport.screen-small { height: clamp(146px, 21dvh, 184px) !important; }
-      #screeningViewport.screen-large { height: clamp(195px, 31dvh, 250px) !important; }
-      #screeningQueueList { max-height: 100px !important; }
+      #screeningTheater > div:first-child { padding: 4px 8px !important; }
+      #screeningViewport.screen-small { height: clamp(132px, 19dvh, 168px) !important; }
+      #screeningViewport.screen-large { height: clamp(185px, 29dvh, 238px) !important; }
+      #screeningQueueList { max-height: 96px !important; }
 
       #stageCard {
-        padding: 6px 8px !important;
+        padding: 5px 7px 6px !important;
         min-height: 0 !important;
-        gap: 4px !important;
+        gap: 3px !important;
         border-radius: 14px !important;
         overflow: visible !important;
       }
-      /* Mobile Dual Concentric Orbital Ring sizing (all 20 seats fit with ZERO overlap!) */
+      /* Mobile Dual Concentric Orbital Ring — CY=46.5% so Seats 13, 14, 15, 16 are 100% visible with ZERO overlap! */
       #stageOrbitalArena.orbital-mode {
-        width: min(100%, 356px);
-        height: clamp(244px, 33dvh, 286px);
+        width: min(100%, 360px);
+        height: clamp(238px, 31dvh, 276px);
+        min-height: 232px;
+        flex: 0 0 auto;
       }
       #stageOrbitalArena.orbital-mode #stageOrbitCore .orbit-planet-svg {
-        width: 52px;
-        height: 52px;
+        width: 48px;
+        height: 48px;
       }
       #stageOrbitalArena.orbital-mode #stageOrbitCore .orbit-core-badge {
-        transform: translate(-50%, 24px);
+        transform: translate(-50%, 22px);
         font-size: 7.5px;
         padding: 1px 6px;
       }
       #stageOrbitalArena.orbital-mode .seat-empty-circle {
-        width: 28px;
-        height: 28px;
+        width: 27px;
+        height: 27px;
       }
       #stageOrbitalArena.orbital-mode .seat-empty-circle .seat-plus { font-size: 10px; }
       #stageOrbitalArena.orbital-mode .seat-empty-circle .seat-num { font-size: 6.5px; margin-top: 1px; }
       #stageOrbitalArena.orbital-mode .seat-avatar-ring {
+        width: 28px !important;
+        height: 28px !important;
+        font-size: 0.9rem !important;
+      }
+      #stageOrbitalArena.orbital-mode .seat-card[data-seat-slot="0"].seat-occupied .seat-avatar-ring {
         width: 31px !important;
         height: 31px !important;
         font-size: 0.95rem !important;
       }
-      #stageOrbitalArena.orbital-mode .seat-card[data-seat-slot="0"].seat-occupied .seat-avatar-ring {
-        width: 34px !important;
-        height: 34px !important;
-      }
       #stageOrbitalArena.orbital-mode .seat-name-pill {
         font-size: 7.5px;
-        max-width: 54px;
+        max-width: 52px;
         padding: 0px 4px;
       }
 
-      /* Mobile Compact 5-Col Circular Grid during Screening (10 visible at once, smooth scroll to all 20!) */
+      /* Mobile Compact 5-Col x 4-Row Circular Grid (ALL 20 seats including 13, 14, 15, 16 visible at once!) */
       #stageOrbitalArena.compact-mode #stageGrid {
         display: grid !important;
         grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
-        gap: 6px 3px !important;
-        padding: 8px 2px 3px !important;
-        max-height: 118px !important;
+        gap: 5px 2px !important;
+        padding: 7px 2px 3px !important;
+        max-height: clamp(144px, 24dvh, 196px) !important;
         overflow-y: auto !important;
         overflow-x: hidden !important;
         -webkit-overflow-scrolling: touch;
@@ -1427,31 +1462,38 @@
         justify-items: center;
       }
       #stageOrbitalArena.compact-mode .seat-empty-circle {
-        width: 32px;
-        height: 32px;
+        width: 28px;
+        height: 28px;
       }
+      #stageOrbitalArena.compact-mode .seat-empty-circle .seat-plus { font-size: 10px; }
+      #stageOrbitalArena.compact-mode .seat-empty-circle .seat-num { font-size: 6.5px; margin-top: 1px; }
       #stageOrbitalArena.compact-mode .seat-avatar-ring,
       #stageOrbitalArena.compact-mode .seat-card[data-seat-slot="0"].seat-occupied .seat-avatar-ring {
-        width: 34px !important;
-        height: 34px !important;
-        font-size: 1rem !important;
+        width: 29px !important;
+        height: 29px !important;
+        font-size: 0.9rem !important;
       }
       #stageOrbitalArena.compact-mode .seat-name-pill {
-        max-width: 58px;
-        font-size: 8px;
+        max-width: 56px;
+        font-size: 7.5px;
         padding: 0px 4px;
       }
 
-      /* Keep Join Stage / Mic / PTT / Screen crisp and always reachable */
+      /* Non-overlapping controls bar strictly below stageCard — NEVER covers Seats 13-16! */
       #roomControlsBar {
-        position: sticky !important;
-        bottom: 0;
-        z-index: 15;
+        position: static !important;
+        z-index: 10;
         padding: 5px 8px !important;
         gap: 5px !important;
         border-radius: 14px !important;
         background: rgba(12, 14, 34, 0.96) !important;
       }
+
+      /* Mobile Watch + Chat toggle: hides 20-seat grid so video + big chat fit cleanly together */
+      body.in-station-room.mobile-chat-focus #stageCard { display: none !important; }
+      body.in-station-room.mobile-chat-focus #screeningViewport.screen-small { height: 148px !important; }
+      body.in-station-room.mobile-chat-focus #screeningViewport.screen-large { height: 196px !important; }
+      body.in-station-room.mobile-chat-focus #roomChatCard { min-height: 220px !important; }
       #roomControlsBar button { padding: 5px 8px !important; font-size: 11px !important; }
       body.in-station-room.has-screening #roomReactRow { display: none !important; }
 
@@ -1499,8 +1541,8 @@
       body.in-station-room.kb-open #stageHeaderRow,
       body.in-station-room.kb-open #stageOrbitCore,
       body.in-station-room.kb-open .seat-empty { display: none !important; }
-      body.in-station-room.kb-open #screeningViewport { height: 92px !important; }
-      body.in-station-room.kb-open.kb-tight #screeningViewport { height: 0px !important; }
+      body.in-station-room.kb-open #screeningViewport { height: 84px !important; }
+      body.in-station-room.kb-open.kb-tight #screeningViewport { height: 54px !important; }
       body.in-station-room.kb-open #stageCard { padding: 4px 6px !important; }
       body.in-station-room.kb-open #stageOrbitalArena {
         width: 100% !important;
@@ -1677,6 +1719,86 @@
       border-color: rgba(76, 232, 255, .42) !important;
       box-shadow: 0 24px 70px rgba(0,0,0,.72), 0 0 32px rgba(76, 232, 255, .14) !important;
     }
+
+    /* ================================================================
+       PHONE HEADER FIX (STORE, FRIENDS, ADMIN, PROFILE ALL VISIBLE)
+       & VIP CHAT GALLERY IMAGE STYLES
+       ================================================================ */
+    @media (max-width: 639px) {
+      #appHeader > div {
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+        gap: 4px !important;
+        height: 52px !important;
+      }
+      #appHeader .ss-logo-small {
+        width: 30px !important;
+        height: 30px !important;
+      }
+      #appHeader nav {
+        padding: 2px !important;
+        flex-shrink: 1 !important;
+        min-width: 0 !important;
+      }
+      #appHeader nav button {
+        padding: 5px 7px !important;
+        font-size: 11px !important;
+        white-space: nowrap !important;
+      }
+      #headerActionsWrap {
+        gap: 4px !important;
+        flex-shrink: 0 !important;
+      }
+      #openStoreBtn, #openFriendsBtn, #openAdminBtn {
+        padding: 6px 7px !important;
+        min-width: 32px !important;
+        justify-content: center !important;
+      }
+      #openProfileBtn {
+        padding: 3px 6px !important;
+        gap: 3px !important;
+      }
+      #openProfileBtn #headerAvatar {
+        width: 24px !important;
+        height: 24px !important;
+        font-size: 12px !important;
+      }
+    }
+
+    .chat-gallery-img {
+      display: block;
+      max-width: min(230px, 66vw);
+      max-height: 220px;
+      width: auto;
+      height: auto;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      cursor: zoom-in;
+      object-fit: cover;
+      margin-top: 4px;
+    }
+    .chat-gallery-btn {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 10px;
+      border-radius: 12px;
+      font-size: 14px;
+      transition: all 0.16s ease;
+    }
+    .chat-gallery-btn.vip-locked {
+      opacity: 0.58;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: #94a3b8;
+    }
+    .chat-gallery-btn.vip-unlocked {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.30), rgba(56, 189, 248, 0.28));
+      border: 1px solid rgba(76, 232, 255, 0.55);
+      color: #e0f2fe;
+      box-shadow: 0 0 12px rgba(76, 232, 255, 0.18);
+    }
   </style>
 </head>
 <body class="flex flex-col min-h-screen selection:bg-indigo-500/40">
@@ -1834,7 +1956,7 @@
         <li class="flex items-start gap-2.5"><span class="text-cyan-400 font-bold">2.</span><span><strong>Zero Abuse or Harassment:</strong> Hate speech, threats, or spam result in an immediate ban by Admins or Mods.</span></li>
         <li class="flex items-start gap-2.5"><span class="text-cyan-400 font-bold">3.</span><span><strong>20-Person VC &amp; Screening Limit:</strong> Each room allows up to 20 active speakers on stage and screening together.</span></li>
         <li class="flex items-start gap-2.5"><span class="text-cyan-400 font-bold">4.</span><span><strong>5-Minute Room Admin:</strong> Staying 5 minutes in a room grants Room Admin mute/unmute controls until you leave.</span></li>
-        <li class="flex items-start gap-2.5"><span class="text-cyan-400 font-bold">5.</span><span><strong>Fair Accounts:</strong> Maximum 4 anonymous accounts per device.</span></li>
+        <li class="flex items-start gap-2.5"><span class="text-cyan-400 font-bold">5.</span><span><strong>Fair Accounts &amp; IP Safety:</strong> Maximum 2 anonymous accounts per device. 2 banned accounts trigger a permanent IP ban.</span></li>
       </ul>
 
       <label class="flex items-center gap-3 p-3 rounded-xl bg-slate-900/80 border border-white/10 cursor-pointer select-none">
@@ -1850,9 +1972,9 @@
 
   <!-- ==================== APP HEADER (MAIN APP) ==================== -->
   <header id="appHeader" class="hidden sticky top-0 z-30 glass border-b border-white/10">
-    <div class="max-w-6xl mx-auto px-3 sm:px-4 h-16 flex items-center justify-between gap-2">
-      <!-- Brand -->
-      <button id="brandHomeBtn" class="flex items-center gap-2.5 text-left group shrink-0">
+    <div class="max-w-6xl mx-auto px-2 sm:px-4 h-16 flex items-center justify-between gap-1.5 sm:gap-2 min-w-0">
+      <!-- Brand (compact icon on phones so Store, Friends, Admin & Profile NEVER get pushed off-screen!) -->
+      <button id="brandHomeBtn" title="Space Station Home" class="flex items-center gap-2 text-left group shrink-0">
         <span class="ss-logo ss-logo-small" aria-hidden="true">
           <svg viewBox="0 0 64 64" fill="none">
             <ellipse cx="32" cy="32" rx="27" ry="11" transform="rotate(-28 32 32)" stroke="url(#ssHeaderLogoGrad)" stroke-width="4.2"/>
@@ -1864,7 +1986,7 @@
             </defs>
           </svg>
         </span>
-        <div>
+        <div class="hidden sm:block">
           <div class="font-extrabold text-sm sm:text-base tracking-tight text-white leading-none">Space Station</div>
           <div class="text-[10px] text-cyan-300/80 font-medium mt-0.5 flex items-center gap-1.5">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -1874,38 +1996,38 @@
       </button>
 
       <!-- Navigation Mode Switcher -->
-      <nav class="flex items-center bg-slate-900/85 p-1 rounded-xl border border-white/10">
-        <button id="navStationsBtn" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white transition-all">
-          🚉 Stations
+      <nav class="flex items-center bg-slate-900/85 p-1 rounded-xl border border-white/10 shrink min-w-0">
+        <button id="navStationsBtn" class="px-2 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-indigo-600 text-white transition-all whitespace-nowrap">
+          🚉 <span class="hidden sm:inline">Stations</span><span class="sm:hidden">Rooms</span>
         </button>
-        <button id="navStrangerBtn" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition-all">
-          ⚡ Stranger
+        <button id="navStrangerBtn" class="px-2 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold text-slate-400 hover:text-white transition-all whitespace-nowrap">
+          ⚡ <span class="hidden sm:inline">Stranger</span><span class="sm:hidden">1v1</span>
         </button>
       </nav>
 
-      <!-- Action Controls: Store, Friends, Admin, Profile -->
-      <div class="flex items-center gap-1.5 sm:gap-2">
-        <button id="openStoreBtn" title="Free Store (Frames & Chat Bubbles)" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-fuchsia-600/20 hover:bg-fuchsia-600/35 border border-fuchsia-400/35 text-xs font-semibold text-fuchsia-200 transition-all">
+      <!-- Action Controls: Store, Friends, Admin, Profile (100% visible on every phone width!) -->
+      <div id="headerActionsWrap" class="flex items-center gap-1 sm:gap-2 shrink-0">
+        <button id="openStoreBtn" title="Free Store (Frames & Chat Bubbles)" class="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-fuchsia-600/20 hover:bg-fuchsia-600/35 border border-fuchsia-400/35 text-xs font-semibold text-fuchsia-200 transition-all">
           <span>🛍️</span>
           <span class="hidden md:inline">Store</span>
         </button>
 
-        <button id="openFriendsBtn" title="Friends & Private Chat" class="relative flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-cyan-600/20 hover:bg-cyan-600/35 border border-cyan-400/35 text-xs font-semibold text-cyan-200 transition-all">
+        <button id="openFriendsBtn" title="Friends & Private Chat" class="relative flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-cyan-600/20 hover:bg-cyan-600/35 border border-cyan-400/35 text-xs font-semibold text-cyan-200 transition-all">
           <span>👥</span>
           <span class="hidden md:inline">Friends</span>
           <span id="friendsUnreadBadge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-400 text-slate-950 text-[10px] font-extrabold flex items-center justify-center shadow">0</span>
         </button>
 
-        <button id="openAdminBtn" title="Admin & Mod Panel" class="relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-white/10 text-xs font-semibold text-slate-300 hover:text-white transition-all">
+        <button id="openAdminBtn" title="Admin & Mod Panel" class="relative flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-white/10 text-xs font-semibold text-slate-300 hover:text-white transition-all">
           <span>🛡️</span>
-          <span class="hidden sm:inline" id="adminBtnLabel">Admin</span>
+          <span class="hidden md:inline" id="adminBtnLabel">Admin</span>
           <span id="adminReportBadge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center shadow">0</span>
         </button>
 
-        <button id="openProfileBtn" class="flex items-center gap-2 px-2 py-1 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-white/10 transition-all">
+        <button id="openProfileBtn" title="Profile & Settings" class="flex items-center gap-1.5 px-1.5 sm:px-2 py-1 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-white/10 transition-all">
           <span id="headerAvatar" class="w-7 h-7 rounded-full flex items-center justify-center text-sm shadow-inner overflow-hidden">🦊</span>
           <span id="headerName" class="hidden md:inline text-xs font-semibold text-slate-200 max-w-[96px] truncate">Anon</span>
-          <span class="text-slate-400 text-xs">⚙️</span>
+          <span class="text-slate-300 text-xs">⚙️</span>
         </button>
       </div>
     </div>
@@ -2028,9 +2150,16 @@
         </div>
 
         <div class="flex items-center gap-1.5 sm:gap-2">
-          <button id="iosTipBtn" type="button" class="hidden px-2 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-200 text-xs font-semibold"> iOS Tip</button>
+          <button id="bgAudioTipBtn" type="button" title="Keep VC & audio running when switching phone apps" class="lg:hidden px-2 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-200 text-xs font-semibold">📱 BG</button>
+          <button id="iosTipBtn" type="button" class="hidden px-2 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-200 text-xs font-semibold"> iOS</button>
           <button id="resyncRoomBtn" title="Reconnect Trystero P2P Voice & Presence" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-400/35 text-emerald-200 text-xs font-semibold">
             🔄 Sync P2P
+          </button>
+          <button id="roomPrivatePassBtn" type="button" title="Only Creator & Mod Team can see private room password" class="hidden px-2 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/45 text-amber-200 text-[11px] font-bold">
+            🔑 Pass
+          </button>
+          <button id="deleteStationRoomBtn" type="button" title="Delete this custom group (Creator & Mod Team only)" class="hidden px-2 py-1.5 rounded-xl bg-rose-600/25 hover:bg-rose-600/45 border border-rose-500/45 text-rose-200 text-xs font-bold">
+            🗑️ Delete
           </button>
           <button id="copyRoomInviteBtn" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/35 border border-indigo-400/35 text-indigo-200 text-xs font-semibold">
             🔗 Invite
@@ -2048,10 +2177,13 @@
       <div id="roomMainGrid" class="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <!-- Left 2 Columns: Top Listeners Strip + Screening + Orbital Stage -->
         <div id="roomLeftCol" class="lg:col-span-2 flex flex-col gap-4">
-          <!-- Top Live Listeners Bar (Always visible so you can immediately see who joins in VC & Screening) -->
+          <!-- Top Live Listeners Bar (Always visible & expandable for 20-25+ people in VC & Screening) -->
           <div id="listenersDeck" class="glass">
-            <span class="listeners-label">🎧 Listeners (<span id="listenersCount">0</span>)</span>
-            <div id="listenersList"></div>
+            <div id="listenersTopRow">
+              <span class="listeners-label">🎧 Listeners (<span id="listenersCount">0</span>)</span>
+              <div id="listenersList"></div>
+              <button id="toggleListenersExpandBtn" type="button" title="Expand to view all listeners" class="shrink-0 px-2 py-0.5 rounded-full bg-cyan-500/15 hover:bg-cyan-500/30 border border-cyan-400/35 text-cyan-200 text-[10px] font-bold">All ▾</button>
+            </div>
           </div>
 
           <!-- Screening Theater (YouTube Playlist, Embeds, Local Video & Phone Music) -->
@@ -2065,7 +2197,9 @@
                 <button id="nextScreeningBtn" title="Skip to Next Video in Queue" class="hidden px-2.5 py-1 rounded-lg bg-indigo-600/30 hover:bg-indigo-600/45 border border-indigo-400/40 text-indigo-100 text-[11px] font-bold">
                   ⏭️ Next
                 </button>
-                <button id="toggleScreenSizeBtn" type="button" title="Cycle Small / Large / Hide Video" class="px-2 py-1 rounded-lg bg-cyan-600/25 hover:bg-cyan-600/40 border border-cyan-400/40 text-cyan-100 text-[11px] font-bold">🗗 Small</button>
+                <button id="pipScreeningBtn" type="button" title="Float video over other apps (Picture-in-Picture)" class="hidden px-2 py-1 rounded-lg bg-purple-600/30 hover:bg-purple-600/45 border border-purple-400/40 text-purple-100 text-[11px] font-bold">🪟 Float</button>
+                <button id="toggleScreenSizeBtn" type="button" title="Cycle Small / Large / Audio Mode" class="px-2 py-1 rounded-lg bg-cyan-600/25 hover:bg-cyan-600/40 border border-cyan-400/40 text-cyan-100 text-[11px] font-bold">🗗 Small</button>
+                <button id="screeningChatToggleBtn" type="button" title="Chat while watching or listening" class="px-2 py-1 rounded-lg bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-400/45 text-indigo-100 text-[11px] font-bold">💬 Chat</button>
                 <button id="toggleQueueDrawerBtn" title="Show / Hide Playlist Queue" class="px-2.5 py-1 rounded-lg bg-fuchsia-600/25 hover:bg-fuchsia-600/40 border border-fuchsia-400/40 text-fuchsia-100 text-[11px] font-bold">
                   📋 Queue (<span id="screeningHeaderQueueCount">0</span>)
                 </button>
@@ -2075,6 +2209,7 @@
                 <button id="syncScreeningBtn" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 text-[11px] font-semibold" title="Sync Screening">
                   🔄
                 </button>
+                <span id="screeningLockBadge" class="hidden px-2 py-1 rounded-lg bg-slate-900/90 border border-white/10 text-slate-400 text-[10px] font-semibold" title="Only the screening starter or Mod Team can stop screening">🔒 Host Only</span>
                 <button id="stopScreeningBtn" class="px-2.5 py-1 rounded-lg bg-rose-600/25 hover:bg-rose-600/40 border border-rose-500/40 text-rose-200 text-[11px] font-semibold">
                   ⏹️ Stop
                 </button>
@@ -2086,6 +2221,13 @@
               <div id="screeningLoadingOverlay" class="hidden absolute inset-0 z-10 bg-slate-950/85 flex flex-col items-center justify-center gap-2 text-xs text-fuchsia-200 px-4 text-center">
                 <span class="text-2xl animate-spin">🛰️</span>
                 <span id="screeningLoadingText">Connecting live stream...</span>
+              </div>
+              <div id="screeningYtErrorOverlay" class="hidden absolute inset-0 z-20 bg-slate-950/95 flex flex-col items-center justify-center gap-2.5 text-xs text-rose-200 px-4 text-center">
+                <div id="screeningYtErrorText" class="font-bold max-w-sm">YouTube video could not be embedded.</div>
+                <div class="flex items-center gap-2">
+                  <a id="screeningYtOpenExtBtn" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold">Open in YouTube ↗</a>
+                  <button id="screeningYtRetryBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/15 text-slate-100 text-[11px] font-bold">🔄 Retry</button>
+                </div>
               </div>
               <!-- YouTube Player Mount (YT IFrame API with fallback iframe) -->
               <div id="screeningYoutubeWrap" class="hidden w-full h-full">
@@ -2150,8 +2292,8 @@
                         <stop offset="100%" stop-color="#f472b6" stop-opacity="0.38" />
                       </linearGradient>
                     </defs>
-                    <ellipse cx="50" cy="50" rx="43.5" ry="39.5" stroke="url(#dualTrackOuter)" stroke-width="0.45" stroke-dasharray="1.4 1.6" />
-                    <ellipse cx="50" cy="50" rx="24.5" ry="21.5" stroke="#38bdf8" stroke-opacity="0.34" stroke-width="0.45" />
+                    <ellipse cx="50" cy="46.5" rx="42.5" ry="35.5" stroke="url(#dualTrackOuter)" stroke-width="0.45" stroke-dasharray="1.4 1.6" />
+                    <ellipse cx="50" cy="46.5" rx="22.5" ry="19.0" stroke="#38bdf8" stroke-opacity="0.34" stroke-width="0.45" />
                   </svg>
                   <!-- Central Floating Ringed Planet -->
                   <svg class="orbit-planet-svg" viewBox="0 0 260 260" fill="none">
@@ -2228,15 +2370,20 @@
 
         <!-- Right Column: Room Chat -->
         <div id="roomChatCard" class="glass rounded-2xl flex flex-col h-[500px] lg:h-auto lg:min-h-[520px] overflow-hidden relative">
-          <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between">
+          <div class="px-3 sm:px-4 py-2 sm:py-3 border-b border-white/10 flex items-center justify-between gap-2">
             <span class="text-xs font-bold uppercase tracking-wider text-slate-300">💬 Station Chat</span>
-            <span class="text-[10px] text-slate-400"><span class="hidden lg:inline">Press <kbd class="px-1 py-0.5 rounded bg-slate-800 border border-white/10 font-mono text-[9px] text-cyan-200">/</kbd> chat • <kbd class="px-1 py-0.5 rounded bg-slate-800 border border-white/10 font-mono text-[9px] text-cyan-200">M</kbd> mute • </span>Hover to report</span>
+            <div class="flex items-center gap-2">
+              <button id="toggleMobileChatFocusBtn" type="button" class="lg:hidden px-2 py-0.5 rounded-full bg-indigo-500/20 hover:bg-indigo-500/35 border border-indigo-400/40 text-indigo-200 text-[10px] font-bold">⤢ Big Chat</button>
+              <span class="text-[10px] text-slate-400"><span class="hidden lg:inline">Press <kbd class="px-1 py-0.5 rounded bg-slate-800 border border-white/10 font-mono text-[9px] text-cyan-200">/</kbd> chat • <kbd class="px-1 py-0.5 rounded bg-slate-800 border border-white/10 font-mono text-[9px] text-cyan-200">M</kbd> mute • </span><span class="hidden sm:inline">Hover to report</span></span>
+            </div>
           </div>
           <div id="roomChatMessages" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 text-sm"></div>
           <button id="chatJumpBottomBtn" type="button" class="hidden absolute bottom-16 right-3 z-20 px-3 py-1 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold shadow-lg border border-indigo-300/40">↓ New messages</button>
           <form id="roomChatForm" class="p-3 border-t border-white/10 flex gap-2">
-            <input id="roomChatInput" type="text" maxlength="240" autocomplete="off" enterkeyhint="send" placeholder="Send a message..." class="flex-1 px-3.5 py-2 rounded-xl bg-slate-950 border border-white/10 text-base sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
-            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold">Send</button>
+            <input id="roomGalleryInput" type="file" accept="image/*" class="hidden" />
+            <button id="roomGalleryBtn" type="button" title="Send Gallery Photo (VIP Only)" class="chat-gallery-btn vip-locked">🔒🖼️</button>
+            <input id="roomChatInput" type="text" maxlength="240" autocomplete="off" enterkeyhint="send" placeholder="Send a message..." class="flex-1 min-w-0 px-3.5 py-2 rounded-xl bg-slate-950 border border-white/10 text-base sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold shrink-0">Send</button>
           </form>
         </div>
       </div>
@@ -2546,8 +2693,10 @@
             <div class="text-center py-12 text-xs text-slate-500">Pick a friend on the left or click <strong>➕ Friend</strong> on anyone in a station.</div>
           </div>
           <form id="dmChatForm" class="p-3 border-t border-white/10 flex gap-2">
-            <input id="dmChatInput" type="text" maxlength="240" autocomplete="off" disabled enterkeyhint="send" placeholder="Select a friend to message..." class="flex-1 px-3.5 py-2 rounded-xl bg-slate-950 border border-white/10 text-base sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 disabled:opacity-50" />
-            <button id="dmSendBtn" type="submit" disabled class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 text-white text-xs sm:text-sm font-semibold">Send</button>
+            <input id="dmGalleryInput" type="file" accept="image/*" class="hidden" />
+            <button id="dmGalleryBtn" type="button" disabled title="Send Private Gallery Photo (VIP Only)" class="chat-gallery-btn vip-locked disabled:opacity-40">🔒🖼️</button>
+            <input id="dmChatInput" type="text" maxlength="240" autocomplete="off" disabled enterkeyhint="send" placeholder="Select a friend to message..." class="flex-1 min-w-0 px-3.5 py-2 rounded-xl bg-slate-950 border border-white/10 text-base sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 disabled:opacity-50" />
+            <button id="dmSendBtn" type="submit" disabled class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 text-white text-xs sm:text-sm font-semibold shrink-0">Send</button>
           </form>
         </div>
       </div>
@@ -2565,7 +2714,7 @@
       <!-- My Accounts (Max 4 per device) -->
       <div class="p-3.5 rounded-xl bg-slate-900/90 border border-white/10 space-y-2.5">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-bold text-cyan-300">👤 My Accounts (<span id="accountsCountText">1 / 4</span>)</span>
+          <span class="text-xs font-bold text-cyan-300">👤 My Accounts (<span id="accountsCountText">1 / 2</span>)</span>
           <button id="createNewAccountBtn" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-[11px] font-bold">+ New Account</button>
         </div>
         <div id="accountsListGrid" class="space-y-1.5"></div>
@@ -2692,11 +2841,12 @@
         <button class="close-modal text-slate-400 hover:text-white text-lg">✕</button>
       </div>
 
-      <!-- Admin Login View (Passcode completely hidden) -->
+      <!-- Admin Login View (Passcode completely hidden + 4-attempt rate limit) -->
       <form id="adminLoginView" class="space-y-3.5 py-4">
-        <p class="text-xs text-slate-400">Enter your private administrator passcode to unlock global controls.</p>
-        <input id="adminPassInput" type="password" required placeholder="Administrator passcode..." class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-sm text-white focus:outline-none focus:border-indigo-500" />
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:opacity-95 text-white font-bold text-sm">
+        <p class="text-xs text-slate-400">Enter your private administrator passcode to unlock global controls. (Max 4 attempts)</p>
+        <div id="adminRateLimitNotice" class="hidden px-3 py-2 rounded-xl bg-rose-950/75 border border-rose-500/40 text-xs font-semibold text-rose-200"></div>
+        <input id="adminPassInput" type="password" required placeholder="Administrator passcode..." class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-sm text-white focus:outline-none focus:border-indigo-500 disabled:opacity-45" />
+        <button id="adminUnlockBtn" type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:opacity-95 disabled:opacity-45 disabled:cursor-not-allowed text-white font-bold text-sm">
           Unlock Command Center
         </button>
       </form>
@@ -2705,10 +2855,12 @@
       <div id="adminDashboardView" class="hidden flex-1 flex flex-col gap-4 overflow-hidden">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-white/10">
-            <button id="adminTabReportsBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 text-white">🚩 Reports (<span id="adminReportsCount">0</span>)</button>
-            <button id="adminTabBansBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white">🚫 Bans (<span id="adminBansCount">0</span>)</button>
-            <button id="adminTabModsBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white">⚔️ Mods (<span id="adminModsCount">0</span>)</button>
-            <button id="adminTabPasskeysBtn" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white">🔑 Passkeys (<span id="adminPasskeysCount">0</span>)</button>
+            <button id="adminTabReportsBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 text-white">🚩 Reports (<span id="adminReportsCount">0</span>)</button>
+            <button id="adminTabBansBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white">🚫 Bans (<span id="adminBansCount">0</span>)</button>
+            <button id="adminTabModsBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white">⚔️ Mods (<span id="adminModsCount">0</span>)</button>
+            <button id="adminTabVipsBtn" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white">💎 VIPs (<span id="adminVipsCount">0</span>)</button>
+            <button id="adminTabRoomsBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white">🚉 Rooms (<span id="adminRoomsCount">0</span>)</button>
+            <button id="adminTabPasskeysBtn" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white">🔑 Passkeys (<span id="adminPasskeysCount">0</span>)</button>
           </div>
           <button id="adminLogoutBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-semibold text-slate-300">
             🔒 Lock
@@ -2718,6 +2870,8 @@
         <div id="adminReportsList" class="flex-1 overflow-y-auto space-y-2.5 pr-1"></div>
         <div id="adminBansList" class="hidden flex-1 overflow-y-auto space-y-2.5 pr-1"></div>
         <div id="adminModsList" class="hidden flex-1 overflow-y-auto space-y-2.5 pr-1"></div>
+        <div id="adminVipsList" class="hidden flex-1 overflow-y-auto space-y-2.5 pr-1"></div>
+        <div id="adminRoomsList" class="hidden flex-1 overflow-y-auto space-y-2.5 pr-1"></div>
         <div id="adminPasskeysList" class="hidden flex-1 overflow-y-auto space-y-2.5 pr-1"></div>
       </div>
     </div>
@@ -2773,6 +2927,12 @@
     </div>
   </div>
 
+  <!-- Fullscreen Chat Gallery Image Lightbox -->
+  <div id="chatImageLightbox" class="hidden fixed inset-0 z-[85] bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
+    <button id="closeChatLightboxBtn" type="button" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-slate-900/90 border border-white/20 text-white text-lg font-bold">✕</button>
+    <img id="chatLightboxImg" src="" alt="Full preview" class="max-w-[95vw] max-h-[88vh] rounded-2xl border border-white/15 shadow-2xl object-contain" />
+  </div>
+
   <!-- Banned Fullscreen Lockout -->
   <div id="bannedScreen" class="hidden fixed inset-0 z-[90] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-6 text-center">
     <div class="glass rounded-3xl max-w-md w-full p-8 space-y-4 border border-rose-500/40">
@@ -2791,7 +2951,9 @@
     const APP_ID = 'spacestation-live-2026-v3';
     const MAX_VC_STAGE_LIMIT = 20;
     const ROOM_ADMIN_MS = 5 * 60 * 1000; // 5 minutes
-    const MAX_ACCOUNTS_PER_DEVICE = 4;
+    const MAX_ACCOUNTS_PER_DEVICE = 2; // Normal users: max 2 accounts; Mod Team: unlimited
+    const ADMIN_MAX_LOGIN_ATTEMPTS = 4;
+    const ADMIN_LOCKOUT_MS = 15 * 60 * 1000; // 15 min cooldown after 4 failed attempts
 
     // Optional: Paste your FREE Metered Open Relay TURN API URL (20 GB/mo free) for strict 4G/5G CGNAT:
     // Get one free at https://www.metered.ca/tools/openrelay/ -> e.g.
@@ -3075,7 +3237,7 @@
     let deviceAccounts = (() => {
       try {
         const saved = JSON.parse(localStorage.getItem('ss_accounts_v2'));
-        if (Array.isArray(saved) && saved.length > 0) return saved.slice(0, MAX_ACCOUNTS_PER_DEVICE);
+        if (Array.isArray(saved) && saved.length > 0) return saved;
       } catch (_) {}
       return [];
     })();
@@ -3118,7 +3280,7 @@
     function saveProfile(broadcastPresence = true) {
       const idx = deviceAccounts.findIndex(a => a.phrase === myProfile.phrase);
       if (idx >= 0) deviceAccounts[idx] = { ...myProfile };
-      else if (deviceAccounts.length < MAX_ACCOUNTS_PER_DEVICE) deviceAccounts.push({ ...myProfile });
+      else if (deviceAccounts.length < MAX_ACCOUNTS_PER_DEVICE || (typeof isModTeam === 'function' && isModTeam())) deviceAccounts.push({ ...myProfile });
 
       tryPersistAccounts();
       writeCookie('ss_active_phrase', myProfile.phrase);
@@ -3188,6 +3350,12 @@
       }
 
       myProfile = { theme: 'nebula', frame: 'none', bubble: 'default', avatarPic: null, customBg: null, ...nextProfile };
+      if (typeof liveBus !== 'undefined' && liveBus.client && liveBus.connected) {
+        try {
+          if (oldUid && oldUid !== nextUid) liveBus.client.unsubscribe(`${LIVE_BUS_PREFIX}/dm/${oldUid}`);
+          liveBus.client.subscribe(`${LIVE_BUS_PREFIX}/dm/${myUserId()}`);
+        } catch (_) {}
+      }
       saveProfile(true);
       updateAdminHeaderUI();
       if (inRoom && dirPresenceAction) {
@@ -3889,6 +4057,9 @@
             liveBus.connected = true;
             client.subscribe(`${LIVE_BUS_PREFIX}/live/+`);
             client.subscribe(`${LIVE_BUS_PREFIX}/custom/+`);
+            client.subscribe(`${LIVE_BUS_PREFIX}/custom_del/+`);
+            client.subscribe(`${LIVE_BUS_PREFIX}/mod`);
+            client.subscribe(`${LIVE_BUS_PREFIX}/dm/${myUserId()}`);
             if (stationState.liveBusRoomKey) {
               subscribeLiveBusRoom(stationState.liveBusRoomKey);
               publishRoomPresenceToBus();
@@ -3916,7 +4087,7 @@
               if (msg.roomId) {
                 liveBus.liveUsers.set(msg.userId, { ...msg, lastSeen: Date.now() });
                 // Auto-register any custom station someone on another network is currently live in!
-                if (!PRESET_STATIONS.some(p => p.id === msg.roomId) && !customStations.has(msg.roomId) && msg.roomName) {
+                if (!PRESET_STATIONS.some(p => p.id === msg.roomId) && !customStations.has(msg.roomId) && !deletedStationIds.has(msg.roomId) && msg.roomName) {
                   customStations.set(msg.roomId, {
                     id: msg.roomId,
                     code: msg.roomCode || (msg.isPrivate ? 'LOCK' : 'USER'),
@@ -3935,10 +4106,19 @@
                 }
               }
               renderStationsGrid();
+            } else if (topic.startsWith(`${LIVE_BUS_PREFIX}/custom_del/`)) {
+              if (msg.roomId) applyDeletedStation(msg.roomId, msg.byName || 'Host');
+            } else if (topic === `${LIVE_BUS_PREFIX}/mod`) {
+              if (msg.mid && markSeenMsgId(msg.mid)) return;
+              handleIncomingModAction(msg);
+            } else if (topic === `${LIVE_BUS_PREFIX}/dm/${myUserId()}`) {
+              if (msg.mid && markSeenMsgId(msg.mid)) return;
+              handleIncomingFriendAction(msg);
             } else if (topic.startsWith(`${LIVE_BUS_PREFIX}/custom/`)) {
-              if (msg.id && msg.name && !PRESET_STATIONS.some(p => p.id === msg.id)) {
+              if (msg.id && msg.name && !PRESET_STATIONS.some(p => p.id === msg.id) && !deletedStationIds.has(msg.id)) {
                 customStations.set(msg.id, msg);
                 renderStationsGrid();
+                if (!document.getElementById('adminModal').classList.contains('hidden')) renderAdminDashboard();
               }
             } else if (stationState.liveBusRoomKey && topic === `${LIVE_BUS_PREFIX}/room/${stationState.liveBusRoomKey}`) {
               if (msg.senderUid === myUserId()) return;
@@ -3947,7 +4127,9 @@
                   appendRoomChatMessage(msg.name || 'Guest', msg.emoji || '👤', msg.text || '', false, {
                     peerId: msg.senderUid,
                     userId: msg.senderUid,
-                    bubble: msg.bubble || 'default'
+                    bubble: msg.bubble || 'default',
+                    image: msg.image || null,
+                    isVip: Boolean(msg.isVip || isUserVip(msg.senderUid))
                   });
                 }
               } else if (msg.kind === 'react' && msg.mid && !markSeenMsgId(msg.mid) && msg.emoji) {
@@ -4033,14 +4215,137 @@
     }
 
     // ----------------------------------------------------------------
-    // 4. MODERATION STATE (ADMINS, MODS, BANS, REPORTS & PASSKEY VAULT)
+    // 4. MODERATION STATE (ADMIN/MOD, 2-BAN IP BAN, VIP GALLERY, ROOMS & PASSKEYS)
     // ----------------------------------------------------------------
+    const deletedStationIds = new Set((() => {
+      try { return JSON.parse(localStorage.getItem('ss_del_stations_v1')) || []; } catch (_) { return []; }
+    })());
+    const myRoomPasswords = new Map((() => {
+      try { return JSON.parse(localStorage.getItem('ss_my_room_passes_v1')) || []; } catch (_) { return []; }
+    })());
+
+    function encodeRoomPass(pass) {
+      if (!pass) return null;
+      try {
+        const bytes = new TextEncoder().encode(String(pass));
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i] ^ 0x5A);
+        return 'sp1_' + btoa(bin);
+      } catch (_) { return null; }
+    }
+    function decodeRoomPass(enc) {
+      if (!enc || typeof enc !== 'string' || !enc.startsWith('sp1_')) return null;
+      try {
+        const bin = atob(enc.slice(4));
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i) ^ 0x5A;
+        return new TextDecoder().decode(bytes);
+      } catch (_) { return null; }
+    }
+
+    // Persistent Device ID + Public IP Hash + IndexedDB backup for Permanent 2-Ban IP Lockout
+    const clientNetIdentity = {
+      deviceId: (() => {
+        let id = null;
+        try { id = localStorage.getItem('ss_device_id_v1') || readCookie('ss_device_id_v1'); } catch (_) {}
+        if (!id) id = 'dev_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
+        try { localStorage.setItem('ss_device_id_v1', id); } catch (_) {}
+        writeCookie('ss_device_id_v1', id);
+        return id;
+      })(),
+      ipHash: (() => {
+        try { return localStorage.getItem('ss_ip_hash_v1') || readCookie('ss_ip_hash_v1') || null; } catch (_) { return null; }
+      })(),
+      idbIpBanned: false
+    };
+
+    function writeSecurityIdb(key, val) {
+      try {
+        if (!window.indexedDB) return;
+        const req = indexedDB.open('ss_sec_vault_v1', 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+        };
+        req.onsuccess = () => {
+          try {
+            const tx = req.result.transaction('kv', 'readwrite');
+            tx.objectStore('kv').put(val, key);
+          } catch (_) {}
+        };
+      } catch (_) {}
+    }
+
+    function readSecurityIdb(key) {
+      return new Promise((resolve) => {
+        try {
+          if (!window.indexedDB) { resolve(null); return; }
+          const req = indexedDB.open('ss_sec_vault_v1', 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+          };
+          req.onerror = () => resolve(null);
+          req.onsuccess = () => {
+            try {
+              const tx = req.result.transaction('kv', 'readonly');
+              const g = tx.objectStore('kv').get(key);
+              g.onsuccess = () => resolve(g.result ?? null);
+              g.onerror = () => resolve(null);
+            } catch (_) { resolve(null); }
+          };
+        } catch (_) { resolve(null); }
+      });
+    }
+
+    async function initClientIpAndSecurityVault() {
+      // Restore permanent IP ban marker from IndexedDB (survives clearing localStorage!)
+      try {
+        const storedBan = await readSecurityIdb('ip_ban_flag');
+        if (storedBan && storedBan.banned) {
+          clientNetIdentity.idbIpBanned = true;
+          if (storedBan.key) modState.ipBanMap.set(storedBan.key, storedBan);
+          checkSelfBanLockout();
+        }
+        const storedUids = await readSecurityIdb('banned_dev_uids');
+        if (Array.isArray(storedUids)) {
+          storedUids.forEach(u => modState.bannedDeviceUids.add(u));
+          if (modState.bannedDeviceUids.size >= 2) triggerLocalPermanentIpBan('2 accounts banned on this device/IP');
+        }
+      } catch (_) {}
+
+      // Resolve public IP hash via CORS-enabled IP service
+      const ipEndpoints = ['https://api.ipify.org?format=json', 'https://api64.ipify.org?format=json'];
+      for (const ep of ipEndpoints) {
+        try {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 3500);
+          const resp = await fetch(ep, { cache: 'no-store', signal: ctrl.signal });
+          clearTimeout(t);
+          if (resp.ok) {
+            const data = await resp.json();
+            if (data?.ip) {
+              clientNetIdentity.ipHash = 'ip_' + deriveUserId('ss_ip_salt::' + String(data.ip).trim());
+              try { localStorage.setItem('ss_ip_hash_v1', clientNetIdentity.ipHash); } catch (_) {}
+              writeCookie('ss_ip_hash_v1', clientNetIdentity.ipHash);
+              checkSelfBanLockout();
+              break;
+            }
+          }
+        } catch (_) {}
+      }
+    }
+
     const modState = {
       isAdmin: (() => { try { return sessionStorage.getItem('ss_is_admin') === 'true'; } catch (_) { return false; } })(),
       activeAdminTab: 'reports',
       pendingReportTarget: null,
       bannedMap: new Map((() => { try { return JSON.parse(localStorage.getItem('ss_bans_v2')) || []; } catch (_) { return []; } })()),
+      ipBanMap: new Map((() => { try { return JSON.parse(localStorage.getItem('ss_ip_bans_v1')) || []; } catch (_) { return []; } })()),
+      bannedDeviceUids: new Set((() => { try { return JSON.parse(localStorage.getItem('ss_banned_dev_uids_v1')) || []; } catch (_) { return []; } })()),
+      ipOffenseMap: new Map(), // ipHash/deviceId -> Set(bannedUserIds)
       modsMap: new Map((() => { try { return JSON.parse(localStorage.getItem('ss_mods_v2')) || []; } catch (_) { return []; } })()),
+      vipMap: new Map((() => { try { return JSON.parse(localStorage.getItem('ss_vips_v2')) || []; } catch (_) { return []; } })()),
       reports: (() => { try { return JSON.parse(localStorage.getItem('ss_reports_v2')) || []; } catch (_) { return []; } })(),
       passkeyVault: new Map()
     };
@@ -4048,9 +4353,15 @@
     function persistModData() {
       try {
         localStorage.setItem('ss_bans_v2', JSON.stringify(Array.from(modState.bannedMap.entries())));
+        localStorage.setItem('ss_ip_bans_v1', JSON.stringify(Array.from(modState.ipBanMap.entries())));
+        localStorage.setItem('ss_banned_dev_uids_v1', JSON.stringify(Array.from(modState.bannedDeviceUids)));
         localStorage.setItem('ss_mods_v2', JSON.stringify(Array.from(modState.modsMap.entries())));
+        localStorage.setItem('ss_vips_v2', JSON.stringify(Array.from(modState.vipMap.entries())));
         localStorage.setItem('ss_reports_v2', JSON.stringify(modState.reports.slice(0, 60)));
+        localStorage.setItem('ss_del_stations_v1', JSON.stringify(Array.from(deletedStationIds)));
+        localStorage.setItem('ss_my_room_passes_v1', JSON.stringify(Array.from(myRoomPasswords.entries())));
       } catch (_) {}
+      writeSecurityIdb('banned_dev_uids', Array.from(modState.bannedDeviceUids));
     }
 
     function isUserMod(userId) {
@@ -4061,26 +4372,179 @@
       return isUserMod(myUserId());
     }
 
-    function isPeerBanned(peerId, userId) {
+    function isModTeam() {
+      return Boolean(modState.isAdmin || amIMod());
+    }
+
+    function isUserVip(userId) {
+      return Boolean(userId && modState.vipMap.has(userId));
+    }
+
+    function canSendChatImages() {
+      return Boolean(modState.isAdmin || amIMod() || isUserVip(myUserId()));
+    }
+
+    function canViewStationPassword(st) {
+      if (!st || !st.isPrivate) return false;
+      return Boolean(isModTeam() || (st.creatorUserId && st.creatorUserId === myUserId()) || myRoomPasswords.has(st.id));
+    }
+
+    function getStationPlainPassword(st) {
+      if (!st) return null;
+      if (myRoomPasswords.has(st.id)) return myRoomPasswords.get(st.id);
+      if (st.passEnc) return decodeRoomPass(st.passEnc);
+      return null;
+    }
+
+    function canDeleteStation(st) {
+      if (!st || st.cat !== 'custom') return false;
+      if (PRESET_STATIONS.some(p => p.id === st.id)) return false;
+      return Boolean(isModTeam() || (st.creatorUserId && st.creatorUserId === myUserId()));
+    }
+
+    function updateChatGalleryButtonsUI() {
+      const allowed = canSendChatImages();
+      const rBtn = document.getElementById('roomGalleryBtn');
+      const dBtn = document.getElementById('dmGalleryBtn');
+      if (rBtn) {
+        rBtn.textContent = allowed ? '🖼️' : '🔒🖼️';
+        rBtn.title = allowed ? 'Send Gallery Photo (VIP Access Active)' : 'VIP Only — Ask Admin for VIP Gallery Access';
+        rBtn.className = `chat-gallery-btn ${allowed ? 'vip-unlocked' : 'vip-locked'}`;
+      }
+      if (dBtn) {
+        dBtn.textContent = allowed ? '🖼️' : '🔒🖼️';
+        dBtn.title = allowed ? 'Send Private Gallery Photo (VIP Access Active)' : 'VIP Only — Ask Admin for VIP Gallery Access';
+        dBtn.className = `chat-gallery-btn ${allowed ? 'vip-unlocked' : 'vip-locked'} disabled:opacity-40`;
+        dBtn.disabled = !friendState.activeFriendId;
+      }
+    }
+
+    function getAdminRateLimitState() {
+      try {
+        const s = JSON.parse(localStorage.getItem('ss_admin_rl_v1') || '{}');
+        return { attempts: Number(s.attempts) || 0, lockedUntil: Number(s.lockedUntil) || 0 };
+      } catch (_) { return { attempts: 0, lockedUntil: 0 }; }
+    }
+    function setAdminRateLimitState(st) {
+      try { localStorage.setItem('ss_admin_rl_v1', JSON.stringify(st)); } catch (_) {}
+    }
+    let _adminRlTimer = null;
+    function refreshAdminRateLimitUI() {
+      const notice = document.getElementById('adminRateLimitNotice');
+      const inp = document.getElementById('adminPassInput');
+      const btn = document.getElementById('adminUnlockBtn');
+      if (!notice || !inp || !btn) return;
+      clearInterval(_adminRlTimer);
+      const st = getAdminRateLimitState();
+      const now = Date.now();
+      if (st.lockedUntil && st.lockedUntil > now) {
+        inp.disabled = true;
+        btn.disabled = true;
+        notice.classList.remove('hidden');
+        const tick = () => {
+          const rem = Math.max(0, Math.ceil((st.lockedUntil - Date.now()) / 1000));
+          if (rem <= 0) {
+            clearInterval(_adminRlTimer);
+            setAdminRateLimitState({ attempts: 0, lockedUntil: 0 });
+            inp.disabled = false;
+            btn.disabled = false;
+            notice.classList.add('hidden');
+            return;
+          }
+          const m = String(Math.floor(rem / 60)).padStart(2, '0');
+          const s = String(rem % 60).padStart(2, '0');
+          notice.textContent = `🔒 Admin login rate-limited (4/4 failed attempts). Try again in ${m}:${s}.`;
+        };
+        tick();
+        _adminRlTimer = setInterval(tick, 1000);
+      } else {
+        if (st.lockedUntil && st.lockedUntil <= now) setAdminRateLimitState({ attempts: 0, lockedUntil: 0 });
+        inp.disabled = false;
+        btn.disabled = false;
+        const freshSt = getAdminRateLimitState();
+        if (freshSt.attempts > 0) {
+          notice.classList.remove('hidden');
+          notice.textContent = `⚠️ Invalid passcode attempts: ${freshSt.attempts} / ${ADMIN_MAX_LOGIN_ATTEMPTS} (${ADMIN_MAX_LOGIN_ATTEMPTS - freshSt.attempts} left)`;
+        } else {
+          notice.classList.add('hidden');
+        }
+      }
+    }
+
+    function isDeviceIpBanned() {
+      if (modState.isAdmin) return false;
+      if (clientNetIdentity.idbIpBanned) return true;
+      if (readCookie('ss_ip_banned_v1') === '1') return true;
+      if (modState.bannedDeviceUids.size >= 2) return true;
+      if (clientNetIdentity.ipHash && modState.ipBanMap.has(clientNetIdentity.ipHash)) return true;
+      if (clientNetIdentity.deviceId && modState.ipBanMap.has(clientNetIdentity.deviceId)) return true;
+      let bannedOnThisDevice = 0;
+      deviceAccounts.forEach(acc => {
+        const uid = deriveUserId(acc.phrase);
+        if (isPeerBanned(null, uid)) bannedOnThisDevice++;
+      });
+      if (bannedOnThisDevice >= 2) return true;
+      return false;
+    }
+
+    function triggerLocalPermanentIpBan(reason = 'Permanent IP Ban: 2 accounts banned on this device/IP', broadcast = true) {
+      if (modState.isAdmin) return;
+      const key = clientNetIdentity.ipHash || clientNetIdentity.deviceId;
+      const entry = {
+        banned: true,
+        key,
+        ipHash: clientNetIdentity.ipHash || null,
+        deviceId: clientNetIdentity.deviceId,
+        reason,
+        by: 'Auto IP Shield (2-Ban Limit)',
+        bannedAt: Date.now()
+      };
+      clientNetIdentity.idbIpBanned = true;
+      if (clientNetIdentity.ipHash) modState.ipBanMap.set(clientNetIdentity.ipHash, entry);
+      if (clientNetIdentity.deviceId) modState.ipBanMap.set(clientNetIdentity.deviceId, entry);
+      writeCookie('ss_ip_banned_v1', '1');
+      writeSecurityIdb('ip_ban_flag', entry);
+      persistModData();
+      if (broadcast) {
+        broadcastModAction({ type: 'ip_ban', ipHash: clientNetIdentity.ipHash, deviceId: clientNetIdentity.deviceId, reason, by: entry.by });
+      }
+      checkSelfBanLockout();
+    }
+
+    function isPeerBanned(peerId, userId, peerIpHash = null, peerDeviceId = null) {
+      if (peerIpHash && modState.ipBanMap.has(peerIpHash)) return modState.ipBanMap.get(peerIpHash);
+      if (peerDeviceId && modState.ipBanMap.has(peerDeviceId)) return modState.ipBanMap.get(peerDeviceId);
       const now = Date.now();
       for (const [key, info] of modState.bannedMap.entries()) {
         if (info.expiresAt && info.expiresAt < now) {
           modState.bannedMap.delete(key);
           continue;
         }
-        if (key === userId || key === peerId) return info;
+        if ((userId && key === userId) || (peerId && key === peerId)) return info;
       }
       return null;
     }
 
     function checkSelfBanLockout() {
-      const ban = isPeerBanned(localTabId, myUserId());
       const screen = document.getElementById('bannedScreen');
-      if (ban && !modState.isAdmin) {
-        document.getElementById('bannedReasonText').textContent = `Reason: ${ban.reason || 'Violation of guidelines'}`;
-        document.getElementById('bannedExpiryText').textContent = ban.expiresAt ? `Expires: ${new Date(ban.expiresAt).toLocaleString()}` : 'Permanent suspension';
+      const ipBanned = isDeviceIpBanned();
+      const acctBan = isPeerBanned(localTabId, myUserId(), clientNetIdentity.ipHash, clientNetIdentity.deviceId);
+      if ((ipBanned || acctBan) && !modState.isAdmin) {
+        if (ipBanned) {
+          document.getElementById('bannedReasonText').textContent = '🚫 Permanent IP Ban: 2 accounts were banned on this device/network. You can no longer access Space Station.';
+          document.getElementById('bannedExpiryText').textContent = 'Permanent IP/Device Lockout — Contact Space Station Admin';
+          ['landingScreen', 'appHeader', 'appMain', 'appFooter', 'miniStationBar'].forEach(id => {
+            document.getElementById(id)?.classList.add('hidden');
+          });
+          document.querySelectorAll('.fixed.inset-0').forEach(m => {
+            if (m.id !== 'bannedScreen') m.classList.add('hidden');
+          });
+        } else {
+          document.getElementById('bannedReasonText').textContent = `Reason: ${acctBan.reason || 'Violation of guidelines'}`;
+          document.getElementById('bannedExpiryText').textContent = acctBan.expiresAt ? `Expires: ${new Date(acctBan.expiresAt).toLocaleString()} • Warning: 2 banned accounts = Permanent IP Ban` : 'Permanent suspension';
+        }
         screen.classList.remove('hidden');
-        leaveStation(false);
+        if (typeof stationState !== 'undefined' && stationState.roomId) leaveStation(false);
         return true;
       }
       screen.classList.add('hidden');
@@ -4090,31 +4554,114 @@
     function updateAdminHeaderUI() {
       const label = document.getElementById('adminBtnLabel');
       const badge = document.getElementById('adminReportBadge');
-      if (modState.isAdmin) label.textContent = 'Admin ✓';
-      else if (amIMod()) label.textContent = 'Mod ✓';
-      else label.textContent = 'Admin';
+      if (label) {
+        if (modState.isAdmin) label.textContent = 'Admin ✓';
+        else if (amIMod()) label.textContent = 'Mod ✓';
+        else label.textContent = 'Admin';
+      }
 
       const openCount = modState.reports.filter(r => !r.resolved).length;
-      if ((modState.isAdmin || amIMod()) && openCount > 0) {
-        badge.textContent = openCount > 9 ? '9+' : String(openCount);
-        badge.classList.remove('hidden');
-      } else {
-        badge.classList.add('hidden');
+      if (badge) {
+        if (isModTeam() && openCount > 0) {
+          badge.textContent = openCount > 9 ? '9+' : String(openCount);
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
       }
+      updateChatGalleryButtonsUI();
+      if (typeof updateRoomHeaderModControls === 'function') updateRoomHeaderModControls();
+      if (typeof updateScreeningControlPermissions === 'function') updateScreeningControlPermissions();
     }
 
     function broadcastModAction(payload) {
-      if (dirModAction) safeSend(dirModAction, payload);
-      if (stationState.modAction) safeSend(stationState.modAction, payload);
+      const mid = payload.mid || ('mod_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
+      markSeenMsgId(mid);
+      const packet = { ...payload, mid };
+      if (dirModAction) safeSend(dirModAction, packet);
+      if (stationState.modAction) safeSend(stationState.modAction, packet);
+      if (liveBus.client && liveBus.connected) {
+        try { liveBus.client.publish(`${LIVE_BUS_PREFIX}/mod`, JSON.stringify(packet), { qos: 0 }); } catch (_) {}
+      }
+    }
+
+    function applyDeletedStation(roomId, byName = 'Moderator') {
+      if (!roomId || PRESET_STATIONS.some(p => p.id === roomId)) return;
+      deletedStationIds.add(roomId);
+      customStations.delete(roomId);
+      myRoomPasswords.delete(roomId);
+      liveBus.liveUsers.forEach((u, uid) => {
+        if (u.roomId === roomId) liveBus.liveUsers.delete(uid);
+      });
+      persistModData();
+      if (stationState.roomId === roomId) {
+        leaveStation(true);
+        showToast(`🗑️ Station deleted by ${byName}.`, 'error');
+      }
+      renderStationsGrid();
+      if (!document.getElementById('adminModal').classList.contains('hidden')) renderAdminDashboard();
+    }
+
+    function deleteCustomStation(roomId) {
+      const st = customStations.get(roomId);
+      if (!st || !canDeleteStation(st)) {
+        showToast('🔒 Only the group creator or Mod Team can delete this group.', 'error');
+        return;
+      }
+      const payload = { type: 'delete_station', roomId, byName: myProfile.name };
+      broadcastModAction(payload);
+      if (liveBus.client && liveBus.connected) {
+        try { liveBus.client.publish(`${LIVE_BUS_PREFIX}/custom_del/${roomId}`, JSON.stringify(payload), { qos: 0 }); } catch (_) {}
+      }
+      applyDeletedStation(roomId, myProfile.name);
+      showToast(`🗑️ Deleted "${st.name}"!`, 'success');
     }
 
     function handleIncomingModAction(data) {
       if (!data || !data.type) return;
       if (data.type === 'ban') {
-        modState.bannedMap.set(data.userId, { name: data.targetName || 'User', reason: data.reason || 'Abuse', expiresAt: data.expiresAt || null, by: data.adminName || 'Staff' });
-        persistModData();
-        if (data.userId === myUserId()) checkSelfBanLockout();
-        else {
+        const vaultEntry = modState.passkeyVault.get(data.userId) || {};
+        const bIpHash = data.ipHash || vaultEntry.ipHash || null;
+        const bDevId = data.deviceId || vaultEntry.deviceId || null;
+        modState.bannedMap.set(data.userId, {
+          name: data.targetName || 'User',
+          reason: data.reason || 'Abuse',
+          expiresAt: data.expiresAt || null,
+          by: data.adminName || 'Staff',
+          ipHash: bIpHash,
+          deviceId: bDevId
+        });
+
+        const netKeys = [bIpHash, bDevId].filter(Boolean);
+        netKeys.forEach(nk => {
+          if (!modState.ipOffenseMap.has(nk)) modState.ipOffenseMap.set(nk, new Set());
+          const set = modState.ipOffenseMap.get(nk);
+          set.add(data.userId);
+          if (set.size >= 2 && !modState.ipBanMap.has(nk)) {
+            modState.ipBanMap.set(nk, {
+              banned: true,
+              key: nk,
+              ipHash: bIpHash,
+              deviceId: bDevId,
+              reason: `Permanent IP Ban (2 banned accounts: ${data.targetName || data.userId})`,
+              by: data.adminName || 'Auto IP Shield',
+              bannedAt: Date.now()
+            });
+          }
+        });
+
+        const isOneOfMyAccounts = deviceAccounts.some(a => deriveUserId(a.phrase) === data.userId) || data.userId === myUserId();
+        const matchesMyNet = (bIpHash && bIpHash === clientNetIdentity.ipHash) || (bDevId && bDevId === clientNetIdentity.deviceId);
+        if (isOneOfMyAccounts || matchesMyNet) {
+          modState.bannedDeviceUids.add(data.userId);
+          persistModData();
+          if (modState.bannedDeviceUids.size >= 2) {
+            triggerLocalPermanentIpBan('Permanent IP Ban: 2 accounts banned on this device/network', true);
+          } else {
+            checkSelfBanLockout();
+          }
+        } else {
+          persistModData();
           let bannedName = data.targetName || null;
           stationState.peers.forEach((p, pid) => {
             if (p.userId === data.userId) {
@@ -4125,20 +4672,69 @@
           handlePossibleScreeningHostLeave(data.userId, null, true, bannedName);
           renderStationParticipants();
         }
+      } else if (data.type === 'ip_ban') {
+        const entry = {
+          banned: true,
+          key: data.ipHash || data.deviceId,
+          ipHash: data.ipHash || null,
+          deviceId: data.deviceId || null,
+          reason: data.reason || 'Permanent IP Ban (2 banned accounts)',
+          by: data.by || 'Mod Team',
+          bannedAt: Date.now()
+        };
+        if (data.ipHash) modState.ipBanMap.set(data.ipHash, entry);
+        if (data.deviceId) modState.ipBanMap.set(data.deviceId, entry);
+        if ((data.ipHash && data.ipHash === clientNetIdentity.ipHash) || (data.deviceId && data.deviceId === clientNetIdentity.deviceId)) {
+          triggerLocalPermanentIpBan(entry.reason, false);
+        } else {
+          persistModData();
+        }
+      } else if (data.type === 'ip_unban') {
+        if (data.key) modState.ipBanMap.delete(data.key);
+        if (data.ipHash) modState.ipBanMap.delete(data.ipHash);
+        if (data.deviceId) modState.ipBanMap.delete(data.deviceId);
+        if ((data.key && (data.key === clientNetIdentity.ipHash || data.key === clientNetIdentity.deviceId)) ||
+            (data.ipHash && data.ipHash === clientNetIdentity.ipHash) ||
+            (data.deviceId && data.deviceId === clientNetIdentity.deviceId)) {
+          clientNetIdentity.idbIpBanned = false;
+          modState.bannedDeviceUids.clear();
+          writeCookie('ss_ip_banned_v1', '0');
+          writeSecurityIdb('ip_ban_flag', { banned: false });
+          writeSecurityIdb('banned_dev_uids', []);
+        }
+        persistModData();
+        checkSelfBanLockout();
       } else if (data.type === 'unban') {
         modState.bannedMap.delete(data.userId);
+        modState.bannedDeviceUids.delete(data.userId);
         persistModData();
         checkSelfBanLockout();
       } else if (data.type === 'add_mod') {
         modState.modsMap.set(data.userId, { name: data.targetName || 'Mod', addedBy: data.adminName || 'Admin' });
         persistModData();
         updateAdminHeaderUI();
+        renderStationsGrid();
         renderStationParticipants();
       } else if (data.type === 'remove_mod') {
         modState.modsMap.delete(data.userId);
         persistModData();
         updateAdminHeaderUI();
+        renderStationsGrid();
         renderStationParticipants();
+      } else if (data.type === 'add_vip') {
+        modState.vipMap.set(data.userId, { name: data.targetName || 'VIP', addedBy: data.adminName || 'Admin' });
+        persistModData();
+        updateChatGalleryButtonsUI();
+        renderStationParticipants();
+        if (data.userId === myUserId()) showToast('💎 Admin granted you VIP Gallery Photo access in public & private chat!', 'success');
+      } else if (data.type === 'remove_vip') {
+        modState.vipMap.delete(data.userId);
+        persistModData();
+        updateChatGalleryButtonsUI();
+        renderStationParticipants();
+        if (data.userId === myUserId()) showToast('💎 Your VIP Gallery Photo access was revoked by Admin.', 'info');
+      } else if (data.type === 'delete_station' && data.roomId) {
+        applyDeletedStation(data.roomId, data.byName || 'Mod Team');
       } else if (data.type === 'force_mute' && data.userId === myUserId()) {
         if (stationState.localAudioStream) {
           stationState.localAudioStream.getAudioTracks().forEach(t => { t.enabled = false; });
@@ -4189,31 +4785,44 @@
     function renderAdminDashboard() {
       const loginView = document.getElementById('adminLoginView');
       const dashView = document.getElementById('adminDashboardView');
-      const hasAccess = modState.isAdmin || amIMod();
+      const hasAccess = isModTeam();
 
       loginView.classList.toggle('hidden', hasAccess);
       dashView.classList.toggle('hidden', !hasAccess);
-      if (!hasAccess) return;
+      if (!hasAccess) {
+        refreshAdminRateLimitUI();
+        return;
+      }
 
       const reportsEl = document.getElementById('adminReportsList');
       const bansEl = document.getElementById('adminBansList');
       const modsEl = document.getElementById('adminModsList');
+      const vipsEl = document.getElementById('adminVipsList');
+      const roomsEl = document.getElementById('adminRoomsList');
       const passkeysEl = document.getElementById('adminPasskeysList');
       const passkeysTabBtn = document.getElementById('adminTabPasskeysBtn');
+      const vipsTabBtn = document.getElementById('adminTabVipsBtn');
 
-      // Only Global Admin sees Passkeys tab
-      passkeysTabBtn.classList.toggle('hidden', !modState.isAdmin);
-      if (!modState.isAdmin && modState.activeAdminTab === 'passkeys') modState.activeAdminTab = 'reports';
+      // Passkeys visible to BOTH Admin & Mod (never normal users!)
+      passkeysTabBtn.classList.toggle('hidden', !hasAccess);
+      // VIP Gallery Access granting is ONLY Admin!
+      vipsTabBtn.classList.toggle('hidden', !modState.isAdmin);
+      if (!modState.isAdmin && modState.activeAdminTab === 'vips') modState.activeAdminTab = 'reports';
 
       const openReports = modState.reports.filter(r => !r.resolved);
+      const customList = Array.from(customStations.values());
       document.getElementById('adminReportsCount').textContent = openReports.length;
-      document.getElementById('adminBansCount').textContent = modState.bannedMap.size;
+      document.getElementById('adminBansCount').textContent = modState.bannedMap.size + modState.ipBanMap.size;
       document.getElementById('adminModsCount').textContent = modState.modsMap.size;
+      document.getElementById('adminVipsCount').textContent = modState.vipMap.size;
+      document.getElementById('adminRoomsCount').textContent = customList.length;
       document.getElementById('adminPasskeysCount').textContent = modState.passkeyVault.size;
 
       reportsEl.classList.toggle('hidden', modState.activeAdminTab !== 'reports');
       bansEl.classList.toggle('hidden', modState.activeAdminTab !== 'bans');
       modsEl.classList.toggle('hidden', modState.activeAdminTab !== 'mods');
+      vipsEl.classList.toggle('hidden', modState.activeAdminTab !== 'vips');
+      roomsEl.classList.toggle('hidden', modState.activeAdminTab !== 'rooms');
       passkeysEl.classList.toggle('hidden', modState.activeAdminTab !== 'passkeys');
 
       // Reports Tab
@@ -4237,7 +4846,8 @@
             const rep = modState.reports.find(x => x.id === btn.dataset.banRep);
             if (!rep) return;
             rep.resolved = true;
-            const payload = { type: 'ban', userId: rep.targetUserId, targetName: rep.targetName, reason: rep.reason, expiresAt: Date.now() + 24 * 3600 * 1000, adminName: myProfile.name };
+            const vEntry = modState.passkeyVault.get(rep.targetUserId) || {};
+            const payload = { type: 'ban', userId: rep.targetUserId, targetName: rep.targetName, reason: rep.reason, expiresAt: Date.now() + 24 * 3600 * 1000, adminName: myProfile.name, ipHash: vEntry.ipHash || null, deviceId: vEntry.deviceId || null };
             handleIncomingModAction(payload);
             broadcastModAction(payload);
             persistModData();
@@ -4256,20 +4866,38 @@
         });
       }
 
-      // Bans Tab
+      // Bans & Permanent IP Bans Tab (BOTH Admin & Mod can Ban & Unban!)
       const bansArr = Array.from(modState.bannedMap.entries());
-      if (bansArr.length === 0) {
-        bansEl.innerHTML = `<div class="text-center py-10 text-xs text-slate-500">No active bans.</div>`;
+      const ipBansArr = Array.from(modState.ipBanMap.entries());
+      if (bansArr.length === 0 && ipBansArr.length === 0) {
+        bansEl.innerHTML = `<div class="text-center py-10 text-xs text-slate-500">No active account or IP bans.</div>`;
       } else {
-        bansEl.innerHTML = bansArr.map(([uid, info]) => `
-          <div class="p-3.5 rounded-xl bg-slate-900/90 border border-white/10 flex items-center justify-between gap-2">
-            <div>
-              <div class="text-xs font-bold text-white">🚫 ${escapeHtml(info.name)} <span class="font-mono text-[10px] text-slate-400">(${escapeHtml(uid)})</span></div>
-              <div class="text-[11px] text-slate-400">${escapeHtml(info.reason)} • By ${escapeHtml(info.by)}</div>
-            </div>
-            ${modState.isAdmin ? `<button data-unban-uid="${escapeHtml(uid)}" class="px-3 py-1.5 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/40 text-emerald-200 text-xs font-bold">Unban</button>` : ''}
-          </div>
-        `).join('');
+        bansEl.innerHTML = `
+          ${ipBansArr.length > 0 ? `
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-rose-300 px-1">🌐 Permanent IP / Device Bans (${ipBansArr.length})</div>
+            ${ipBansArr.map(([k, info]) => `
+              <div class="p-3 rounded-xl bg-rose-950/40 border border-rose-500/40 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-rose-200 truncate">🌐 IP/Device Lockout <span class="font-mono text-[10px] text-rose-300/80">(${escapeHtml(k)})</span></div>
+                  <div class="text-[11px] text-slate-300">${escapeHtml(info.reason || '2 banned accounts')} • By ${escapeHtml(info.by || 'Shield')}</div>
+                </div>
+                <button data-unban-ip="${escapeHtml(k)}" class="shrink-0 px-3 py-1.5 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/40 text-emerald-200 text-xs font-bold">Unban IP</button>
+              </div>
+            `).join('')}
+          ` : ''}
+          ${bansArr.length > 0 ? `
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 px-1 pt-1">🚫 Account Bans (${bansArr.length})</div>
+            ${bansArr.map(([uid, info]) => `
+              <div class="p-3.5 rounded-xl bg-slate-900/90 border border-white/10 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-white truncate">🚫 ${escapeHtml(info.name)} <span class="font-mono text-[10px] text-slate-400">(${escapeHtml(uid)})</span></div>
+                  <div class="text-[11px] text-slate-400">${escapeHtml(info.reason)} • By ${escapeHtml(info.by)}</div>
+                </div>
+                <button data-unban-uid="${escapeHtml(uid)}" class="shrink-0 px-3 py-1.5 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/40 text-emerald-200 text-xs font-bold">Unban</button>
+              </div>
+            `).join('')}
+          ` : ''}
+        `;
         bansEl.querySelectorAll('[data-unban-uid]').forEach(btn => {
           btn.onclick = () => {
             const payload = { type: 'unban', userId: btn.dataset.unbanUid };
@@ -4278,19 +4906,31 @@
             showToast('User unbanned!', 'success');
           };
         });
+        bansEl.querySelectorAll('[data-unban-ip]').forEach(btn => {
+          btn.onclick = () => {
+            const k = btn.dataset.unbanIp;
+            const entry = modState.ipBanMap.get(k) || {};
+            const payload = { type: 'ip_unban', key: k, ipHash: entry.ipHash || null, deviceId: entry.deviceId || null };
+            handleIncomingModAction(payload);
+            broadcastModAction(payload);
+            showToast('🌐 IP/Device ban lifted!', 'success');
+          };
+        });
       }
 
-      // Mods Tab (Add New Mod Form + Current Mods)
+      // Mods Tab (Admin appoints/removes Mods; Mods can view team)
       const modsArr = Array.from(modState.modsMap.entries());
       modsEl.innerHTML = `
-        <form id="addModManualForm" class="p-3.5 rounded-xl bg-slate-900/90 border border-emerald-500/30 space-y-2.5">
-          <div class="text-xs font-bold text-emerald-300">⚔️ Add New Mod</div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <input id="manualModNameInput" required placeholder="Display Name" class="px-3 py-2 rounded-lg bg-slate-950 border border-white/10 text-xs text-white" />
-            <input id="manualModIdInput" required placeholder="User ID (u_...) or Phrase" class="px-3 py-2 rounded-lg bg-slate-950 border border-white/10 text-xs text-white" />
-          </div>
-          <button type="submit" class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">+ Add Mod</button>
-        </form>
+        ${modState.isAdmin ? `
+          <form id="addModManualForm" class="p-3.5 rounded-xl bg-slate-900/90 border border-emerald-500/30 space-y-2.5">
+            <div class="text-xs font-bold text-emerald-300">⚔️ Add New Mod (Unlimited Accounts + Full Mod Power)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="manualModNameInput" required placeholder="Display Name" class="px-3 py-2 rounded-lg bg-slate-950 border border-white/10 text-xs text-white" />
+              <input id="manualModIdInput" required placeholder="User ID (u_...) or Phrase" class="px-3 py-2 rounded-lg bg-slate-950 border border-white/10 text-xs text-white" />
+            </div>
+            <button type="submit" class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">+ Add Mod</button>
+          </form>
+        ` : `<div class="p-3 rounded-xl bg-emerald-950/35 border border-emerald-500/30 text-xs text-emerald-200">⚔️ Mod Team Active — You can view Passkeys, Ban/Unban, Control Screening, Delete any group, and create Unlimited Accounts.</div>`}
         <div class="space-y-2 pt-1">
           ${modsArr.length === 0 ? '<div class="text-center py-6 text-xs text-slate-500">No appointed Mods yet.</div>' : modsArr.map(([uid, info]) => `
             <div class="p-3 rounded-xl bg-slate-900/90 border border-white/10 flex items-center justify-between gap-2">
@@ -4326,22 +4966,139 @@
         };
       });
 
-      // Admin-Only Passkeys Tab
+      // Admin-Only VIP Gallery Access Tab
       if (modState.isAdmin) {
+        const vipsArr = Array.from(modState.vipMap.entries());
+        const roomPeersQuick = Array.from(stationState.peers.values()).filter((p, idx, arr) =>
+          p.userId && !isUserVip(p.userId) && arr.findIndex(x => x.userId === p.userId) === idx
+        );
+        vipsEl.innerHTML = `
+          <form id="addVipManualForm" class="p-3.5 rounded-xl bg-slate-900/90 border border-fuchsia-500/35 space-y-2.5">
+            <div class="text-xs font-bold text-fuchsia-200">💎 Grant VIP Gallery Pic Access (Public &amp; Private Chat)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="manualVipNameInput" required placeholder="Display Name" class="px-3 py-2 rounded-lg bg-slate-950 border border-white/10 text-xs text-white" />
+              <input id="manualVipIdInput" required placeholder="User ID (u_...) or Phrase" class="px-3 py-2 rounded-lg bg-slate-950 border border-white/10 text-xs text-white" />
+            </div>
+            <button type="submit" class="w-full py-2 rounded-lg bg-gradient-to-r from-fuchsia-600 to-cyan-600 hover:opacity-95 text-white text-xs font-extrabold">+ Grant VIP Access</button>
+          </form>
+          ${roomPeersQuick.length > 0 ? `
+            <div class="p-2.5 rounded-xl bg-slate-950/70 border border-white/10 space-y-1.5">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-cyan-300">Quick-Grant Online Room Users</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${roomPeersQuick.map(p => `<button type="button" data-quick-vip-uid="${escapeHtml(p.userId)}" data-quick-vip-name="${escapeHtml(p.name || 'User')}" class="px-2.5 py-1 rounded-full bg-fuchsia-600/20 hover:bg-fuchsia-600/40 border border-fuchsia-400/40 text-fuchsia-200 text-[11px] font-semibold">+ 💎 ${escapeHtml(p.name || 'User')}</button>`).join('')}
+              </div>
+            </div>
+          ` : ''}
+          <div class="space-y-2 pt-1">
+            ${vipsArr.length === 0 ? '<div class="text-center py-6 text-xs text-slate-500">No VIPs granted yet. Only Admin can grant gallery photo access.</div>' : vipsArr.map(([uid, info]) => `
+              <div class="p-3 rounded-xl bg-slate-900/90 border border-fuchsia-400/25 flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs font-bold text-white">💎 ${escapeHtml(info.name)} <span class="font-mono text-[10px] text-slate-400">(${escapeHtml(uid)})</span></div>
+                  <div class="text-[10px] text-slate-400">Granted by ${escapeHtml(info.addedBy)} • Can send gallery pics in Public &amp; Private Chat</div>
+                </div>
+                <button data-remove-vip="${escapeHtml(uid)}" class="px-2.5 py-1 rounded-lg bg-rose-600/25 hover:bg-rose-600/40 text-rose-200 text-xs font-bold">Revoke</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        const addVipForm = document.getElementById('addVipManualForm');
+        if (addVipForm) {
+          addVipForm.onsubmit = (e) => {
+            e.preventDefault();
+            const name = document.getElementById('manualVipNameInput').value.trim();
+            const rawId = document.getElementById('manualVipIdInput').value.trim();
+            if (!name || !rawId) return;
+            const uid = rawId.startsWith('u_') ? rawId : deriveUserId(rawId);
+            const payload = { type: 'add_vip', userId: uid, targetName: name, adminName: myProfile.name };
+            handleIncomingModAction(payload);
+            broadcastModAction(payload);
+            showToast(`💎 Granted VIP Gallery access to ${name}!`, 'success');
+          };
+        }
+        vipsEl.querySelectorAll('[data-quick-vip-uid]').forEach(btn => {
+          btn.onclick = () => {
+            const payload = { type: 'add_vip', userId: btn.dataset.quickVipUid, targetName: btn.dataset.quickVipName, adminName: myProfile.name };
+            handleIncomingModAction(payload);
+            broadcastModAction(payload);
+            showToast(`💎 Granted VIP Gallery access to ${btn.dataset.quickVipName}!`, 'success');
+          };
+        });
+        vipsEl.querySelectorAll('[data-remove-vip]').forEach(btn => {
+          btn.onclick = () => {
+            const payload = { type: 'remove_vip', userId: btn.dataset.removeVip };
+            handleIncomingModAction(payload);
+            broadcastModAction(payload);
+            showToast('💎 VIP access revoked', 'info');
+          };
+        });
+      } else {
+        vipsEl.innerHTML = '';
+      }
+
+      // Mod Team Custom Rooms & Private Passwords Tab (View Passwords, Bypass Join & Delete ANY Group)
+      if (customList.length === 0) {
+        roomsEl.innerHTML = `<div class="text-center py-10 text-xs text-slate-500">No custom or private groups active yet.</div>`;
+      } else {
+        roomsEl.innerHTML = customList.map(st => {
+          const plainPass = getStationPlainPassword(st);
+          return `
+            <div class="p-3.5 rounded-xl bg-slate-900/90 border border-cyan-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="min-w-0 space-y-0.5">
+                <div class="text-xs font-bold text-white truncate">${st.emoji || '🛸'} ${escapeHtml(st.name)} ${st.isPrivate ? '<span class="text-amber-300">🔒 Private</span>' : '<span class="text-emerald-300">🌐 Public</span>'}</div>
+                <div class="text-[10px] text-slate-400">Creator: ${escapeHtml(st.creatorName || 'Unknown')} ${st.creatorUserId ? `(${escapeHtml(st.creatorUserId)})` : ''}</div>
+                ${st.isPrivate ? `<div class="text-[11px] font-mono text-amber-300">🔑 Password: <strong>${escapeHtml(plainPass || '(Created before update)')}</strong></div>` : ''}
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button data-mod-join-room="${escapeHtml(st.id)}" class="px-2.5 py-1.5 rounded-lg bg-cyan-600/25 hover:bg-cyan-600/40 border border-cyan-400/40 text-cyan-200 text-xs font-bold">Enter</button>
+                <button data-mod-del-room="${escapeHtml(st.id)}" class="px-2.5 py-1.5 rounded-lg bg-rose-600/25 hover:bg-rose-600/45 border border-rose-500/40 text-rose-200 text-xs font-bold">🗑️ Delete</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+        roomsEl.querySelectorAll('[data-mod-join-room]').forEach(btn => {
+          btn.onclick = () => {
+            const st = customStations.get(btn.dataset.modJoinRoom);
+            if (!st) return;
+            document.getElementById('adminModal').classList.add('hidden');
+            const plainPass = getStationPlainPassword(st);
+            enterStation(st.id, st.name, st.emoji || '🛸', st.isPrivate ? (plainPass || '') : null, st.code || 'LOCK');
+          };
+        });
+        roomsEl.querySelectorAll('[data-mod-del-room]').forEach(btn => {
+          btn.onclick = () => deleteCustomStation(btn.dataset.modDelRoom);
+        });
+      }
+
+      // Mod Team (Admin + Mods) Passkeys Vault — NEVER visible to normal users!
+      if (hasAccess) {
         const entries = Array.from(modState.passkeyVault.values());
         passkeysEl.innerHTML = entries.length === 0
-          ? `<div class="text-center py-10 text-xs text-slate-500">No passkeys recorded yet.</div>`
+          ? `<div class="text-center py-10 text-xs text-slate-500">No user passkeys recorded yet.</div>`
           : entries.map(u => `
             <div class="p-3.5 rounded-xl bg-slate-900/90 border border-amber-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div class="min-w-0">
                 <div class="text-xs font-bold text-white truncate">${u.emoji || '👤'} ${escapeHtml(u.name)} <span class="font-mono text-[10px] text-slate-400">(${escapeHtml(u.userId)})</span></div>
                 <code class="block mt-1 text-[11px] font-mono text-amber-300 bg-black/40 px-2 py-1 rounded break-all">${escapeHtml(u.passkey)}</code>
               </div>
-              <button data-copy-pk="${escapeHtml(u.passkey)}" class="shrink-0 px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-200 text-xs font-semibold">🔑 Copy</button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button data-copy-pk="${escapeHtml(u.passkey)}" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-200 text-xs font-semibold">🔑 Copy</button>
+                ${u.userId !== myUserId() ? `<button data-ban-pk-uid="${escapeHtml(u.userId)}" data-ban-pk-name="${escapeHtml(u.name || 'User')}" class="px-2.5 py-1.5 rounded-lg bg-rose-600/25 hover:bg-rose-600/45 border border-rose-500/40 text-rose-200 text-xs font-bold">🚫 Ban</button>` : ''}
+              </div>
             </div>
           `).join('');
         passkeysEl.querySelectorAll('[data-copy-pk]').forEach(btn => {
           btn.onclick = () => { if (copyTextSafe(btn.dataset.copyPk)) showToast('🔑 Passkey copied!', 'success'); };
+        });
+        passkeysEl.querySelectorAll('[data-ban-pk-uid]').forEach(btn => {
+          btn.onclick = () => {
+            const uid = btn.dataset.banPkUid;
+            const nm = btn.dataset.banPkName;
+            const vEntry = modState.passkeyVault.get(uid) || {};
+            const payload = { type: 'ban', userId: uid, targetName: nm, reason: 'Banned by Mod Team', expiresAt: Date.now() + 24 * 3600 * 1000, adminName: myProfile.name, ipHash: vEntry.ipHash || null, deviceId: vEntry.deviceId || null };
+            handleIncomingModAction(payload);
+            broadcastModAction(payload);
+            showToast(`🚫 Banned ${nm}`, 'error');
+          };
         });
       } else {
         passkeysEl.innerHTML = '';
@@ -4429,16 +5186,19 @@
           showToast(`✨ ${data.fromName} accepted your friend request!`, 'success');
         }
       } else if (data.type === 'dm_msg') {
+        if (data.mid && markSeenMsgId(data.mid)) return;
         const fid = data.fromUserId;
         if (!friendState.dms[fid]) friendState.dms[fid] = [];
-        friendState.dms[fid].push({ from: fid, name: data.fromName, text: data.text, bubble: data.bubble || 'default', ts: Date.now() });
+        const safePic = data.image ? safeImgSrc(data.image) : '';
+        friendState.dms[fid].push({ from: fid, name: data.fromName, text: data.text || '', image: safePic || null, bubble: data.bubble || 'default', ts: Date.now() });
+        if (friendState.dms[fid].length > 80) friendState.dms[fid] = friendState.dms[fid].slice(-80);
         persistFriendState();
         if (friendState.activeFriendId === fid && !document.getElementById('friendsModal').classList.contains('hidden')) {
           renderDmThread();
         } else {
           friendState.unreadCount++;
           updateFriendsBadge();
-          showToast(`💬 Private message from ${data.fromName}`, 'info');
+          showToast(safePic ? `🖼️ Private photo from ${data.fromName}` : `💬 Private message from ${data.fromName}`, 'info');
         }
       }
     }
@@ -4520,16 +5280,19 @@
       const sendBtn = document.getElementById('dmSendBtn');
       const friend = friendState.friends.find(f => f.userId === friendState.activeFriendId);
 
+      const dmGalBtn = document.getElementById('dmGalleryBtn');
       if (!friend) {
         header.innerHTML = '<span>Select a friend to start private chat</span>';
         input.disabled = true;
         sendBtn.disabled = true;
+        if (dmGalBtn) dmGalBtn.disabled = true;
         return;
       }
 
       header.innerHTML = `<span>💬 Private Chat with <strong class="text-white">${escapeHtml(friend.name)}</strong></span><span class="text-[10px] text-emerald-400">🔒 Private DM</span>`;
       input.disabled = false;
       sendBtn.disabled = false;
+      updateChatGalleryButtonsUI();
       input.placeholder = `Message ${friend.name}...`;
 
       const msgs = friendState.dms[friend.userId] || [];
@@ -4540,13 +5303,20 @@
       box.innerHTML = msgs.map(m => {
         const isSelf = m.from === myUserId();
         const bCls = isSelf ? getBubbleClass(myProfile.bubble) : getBubbleClass(m.bubble || 'default');
+        const safePic = m.image ? safeImgSrc(m.image) : '';
         return `
           <div class="flex flex-col ${isSelf ? 'items-end' : 'items-start'}">
             <span class="text-[10px] text-slate-400 mb-0.5 px-1">${isSelf ? 'You' : escapeHtml(friend.name)}</span>
-            <div class="px-3 py-2 rounded-2xl max-w-[85%] break-words text-xs sm:text-sm ${bCls}">${escapeHtml(m.text)}</div>
+            <div class="px-3 py-2 rounded-2xl max-w-[85%] break-words text-xs sm:text-sm ${bCls}">
+              ${m.text ? `<div>${escapeHtml(m.text)}</div>` : ''}
+              ${safePic ? `<img src="${safePic}" alt="Gallery photo" data-lightbox-img="1" class="chat-gallery-img" />` : ''}
+            </div>
           </div>
         `;
       }).join('');
+      box.querySelectorAll('[data-lightbox-img]').forEach(im => {
+        im.onclick = () => openChatImageLightbox(im.src);
+      });
       box.scrollTop = box.scrollHeight;
     }
 
@@ -4566,7 +5336,11 @@
           renderStationsGrid();
         });
         dirCustomStationAction.onMessage((st) => {
-          if (st?.id && st?.name) { customStations.set(st.id, st); renderStationsGrid(); }
+          if (st?.id && st?.name && !deletedStationIds.has(st.id)) {
+            customStations.set(st.id, st);
+            renderStationsGrid();
+            if (!document.getElementById('adminModal').classList.contains('hidden')) renderAdminDashboard();
+          }
         });
         dirModAction.onMessage((data) => handleIncomingModAction(data));
         dirReportAction.onMessage((rep) => handleIncomingReport(rep));
@@ -4574,13 +5348,13 @@
         dirPasskeyAction.onMessage((data) => {
           if (data?.userId && data?.passkey) {
             modState.passkeyVault.set(data.userId, data);
-            if (modState.isAdmin) renderAdminDashboard();
+            if (isModTeam() && !document.getElementById('adminModal').classList.contains('hidden')) renderAdminDashboard();
           }
         });
 
         dirRoom.onPeerJoin(({ peerId }) => {
           safeSend(dirPresenceAction, { roomId: stationState.roomId, userId: myUserId() }, { target: peerId });
-          safeSend(dirPasskeyAction, { userId: myUserId(), name: myProfile.name, emoji: myProfile.emoji, passkey: myProfile.phrase }, { target: peerId });
+          safeSend(dirPasskeyAction, { userId: myUserId(), name: myProfile.name, emoji: myProfile.emoji, passkey: myProfile.phrase, ipHash: clientNetIdentity.ipHash, deviceId: clientNetIdentity.deviceId }, { target: peerId });
           customStations.forEach(st => safeSend(dirCustomStationAction, st, { target: peerId }));
         });
         dirRoom.onPeerLeave(({ peerId }) => { peerRoomMap.delete(peerId); renderStationsGrid(); });
@@ -4670,17 +5444,47 @@
             </button>
           `;
         }).join('');
+      }
+
+      const openStationFromCard = (st) => {
+        if (checkSelfBanLockout()) return;
+        if (stationState.roomId === st.id) {
+          expandStation();
+          return;
+        }
+        if (stationState.roomId && stationState.minimized) {
+          const ok = confirm(`You are currently live in "${stationState.roomName}". Leave it and switch to "${st.name}"?`);
+          if (!ok) return;
+        }
+        if (st.isPrivate) {
+          if (canViewStationPassword(st)) {
+            const knownPass = getStationPlainPassword(st);
+            if (knownPass) {
+              enterStation(st.id, st.name, st.emoji || '🛸', knownPass, st.code || 'LOCK');
+              return;
+            }
+          }
+          pendingPrivateStation = st;
+          document.getElementById('passModalStationName').textContent = st.name;
+          document.getElementById('joinStationPassInput').value = '';
+          document.getElementById('stationPasswordModal').classList.remove('hidden');
+          return;
+        }
+        enterStation(st.id, st.name, st.emoji || '🎙️', null, st.code || 'LIVE');
+      };
+
+      if (liveGrid) {
         liveGrid.querySelectorAll('[data-join-live]').forEach(btn => {
           btn.onclick = () => {
             const st = allStations.find(x => x.id === btn.dataset.joinLive);
-            if (!st) return;
-            openStationFromCard(st);
+            if (st) openStationFromCard(st);
           };
         });
       }
 
       const q = stationSearchQuery.trim().toLowerCase();
       const filtered = allStations.filter(st => {
+        if (deletedStationIds.has(st.id)) return false;
         if (activeCategoryFilter !== 'all' && st.cat !== activeCategoryFilter) return false;
         if (q && !(st.name.toLowerCase().includes(q) || (st.code || '').toLowerCase().includes(q) || (st.desc || '').toLowerCase().includes(q))) return false;
         return true;
@@ -4693,8 +5497,11 @@
 
       grid.innerHTML = filtered.map(st => {
         const liveCount = counts.get(st.id) || 0;
+        const canDel = canDeleteStation(st);
+        const canSeePass = canViewStationPassword(st);
+        const plainPass = canSeePass ? getStationPlainPassword(st) : null;
         return `
-          <button type="button" data-join-station="${escapeHtml(st.id)}" class="station-board-card rounded-2xl p-5 text-left flex flex-col justify-between gap-4">
+          <div role="button" tabindex="0" data-join-station="${escapeHtml(st.id)}" class="station-board-card cursor-pointer rounded-2xl p-5 text-left flex flex-col justify-between gap-4">
             <div class="space-y-2.5">
               <div class="flex items-center justify-between gap-2">
                 <span class="px-2.5 py-0.5 rounded-md bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 font-mono text-[10px] font-bold">${escapeHtml(st.code || 'LIVE')}</span>
@@ -4702,6 +5509,7 @@
                   ${st.isPrivate ? '<span title="Password Protected">🔒</span>' : ''}
                   <span class="w-1.5 h-1.5 rounded-full ${liveCount > 0 ? 'bg-emerald-400 animate-pulse' : 'bg-slate-600'}"></span>
                   <span>${liveCount} online</span>
+                  ${canDel ? `<button type="button" data-del-station="${escapeHtml(st.id)}" title="Delete Group" class="ml-1 px-1.5 py-0.5 rounded bg-rose-600/25 hover:bg-rose-600/50 border border-rose-500/40 text-rose-200 text-[10px] font-bold">🗑️</button>` : ''}
                 </div>
               </div>
               <div class="flex items-center gap-2.5">
@@ -4709,33 +5517,26 @@
                 <h3 class="font-extrabold text-white text-base truncate">${escapeHtml(st.name)}</h3>
               </div>
               <p class="text-xs text-slate-400 line-clamp-2">${escapeHtml(st.desc || 'Voice & Screening station')}</p>
+              ${plainPass ? `<div class="text-[10px] font-mono text-amber-300 bg-amber-500/10 border border-amber-400/25 px-2 py-0.5 rounded-lg inline-block">🔑 Pass: ${escapeHtml(plainPass)}</div>` : ''}
             </div>
             <div class="flex items-center justify-between pt-2 border-t border-white/10 text-xs font-bold ${stationState.roomId === st.id ? 'text-emerald-300' : 'text-indigo-300'}">
-              <span>${stationState.roomId === st.id ? '🟢 Active VC — Tap to Return' : (st.isPrivate ? '🔒 Unlock & Dock' : '🎧 Listen & Join')}</span>
+              <span>${stationState.roomId === st.id ? '🟢 Active VC — Tap to Return' : (st.isPrivate ? (plainPass ? '🔓 Enter Private Room' : '🔒 Unlock & Dock') : '🎧 Listen & Join')}</span>
               <span>→</span>
             </div>
-          </button>
+          </div>
         `;
       }).join('');
 
-      const openStationFromCard = (st) => {
-        if (stationState.roomId === st.id) {
-          expandStation();
-          return;
-        }
-        if (stationState.roomId && stationState.minimized) {
-          const ok = confirm(`You are currently live in "${stationState.roomName}". Leave it and switch to "${st.name}"?`);
-          if (!ok) return;
-        }
-        if (st.isPrivate) {
-          pendingPrivateStation = st;
-          document.getElementById('passModalStationName').textContent = st.name;
-          document.getElementById('joinStationPassInput').value = '';
-          document.getElementById('stationPasswordModal').classList.remove('hidden');
-          return;
-        }
-        enterStation(st.id, st.name, st.emoji || '🎙️', null, st.code || 'LIVE');
-      };
+      grid.querySelectorAll('[data-del-station]').forEach(btn => {
+        btn.onclick = (ev) => {
+          ev.stopPropagation();
+          const st = customStations.get(btn.dataset.delStation);
+          if (!st) return;
+          if (confirm(`Delete "${st.name}" permanently for everyone?`)) {
+            deleteCustomStation(st.id);
+          }
+        };
+      });
 
       grid.querySelectorAll('[data-join-station]').forEach(card => {
         card.onclick = () => {
@@ -4776,6 +5577,7 @@
       ytPlayer: null,
       ytPlayerReady: false,
       ytPendingVideoId: null,
+      _ytHostSyncInterval: null,
       audioCtx: null,
       analysers: new Map(),
       speakingRaf: null,
@@ -4902,37 +5704,57 @@
       } catch (_) {}
     }
 
+    let _silentWavBlobUrl = null;
+    function getSilentWavBlobUrl() {
+      if (_silentWavBlobUrl) return _silentWavBlobUrl;
+      // Real 2-second 8kHz mono PCM WAV with ultra-quiet inaudible signal (-78dB)
+      // Unlike WebAudio oscillators (suspended when app backgrounds), a real file-backed <audio loop>
+      // triggers Android/iOS Media Playback Foreground Service so VC audio & mic stay alive!
+      const sampleRate = 8000;
+      const numSamples = sampleRate * 2;
+      const buffer = new ArrayBuffer(44 + numSamples * 2);
+      const view = new DataView(buffer);
+      const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + numSamples * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, numSamples * 2, true);
+      for (let i = 0; i < numSamples; i++) {
+        // +-1 LSB inaudible dither keeps Android's audio pipeline actively engaged
+        view.setInt16(44 + i * 2, (i & 1) ? 1 : -1, true);
+      }
+      _silentWavBlobUrl = URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
+      return _silentWavBlobUrl;
+    }
+
     function startBackgroundVoiceSession() {
       bgVoiceState.active = true;
       requestBgWakeLock();
       try {
         if (!bgVoiceState.keepAliveAudioEl) {
-          const Ctx = window.AudioContext || window.webkitAudioContext;
-          if (Ctx) {
-            if (!stationState.audioCtx) stationState.audioCtx = new Ctx();
-            resumeAudioCtxSafe(stationState.audioCtx);
-            const osc = stationState.audioCtx.createOscillator();
-            const gain = stationState.audioCtx.createGain();
-            const dest = stationState.audioCtx.createMediaStreamDestination();
-            osc.frequency.value = 18;
-            gain.gain.value = 0.00008;
-            osc.connect(gain);
-            gain.connect(dest);
-            osc.start();
-            const a = document.createElement('audio');
-            a.id = 'bgKeepAliveAudio';
-            a.playsInline = true;
-            a.setAttribute('playsinline', '');
-            a.setAttribute('webkit-playsinline', '');
-            a.loop = true;
-            a.srcObject = dest.stream;
-            a.volume = 0.01;
-            document.body.appendChild(a);
-            bgVoiceState.keepAliveOsc = osc;
-            bgVoiceState.keepAliveAudioEl = a;
-          }
+          const a = document.createElement('audio');
+          a.id = 'bgKeepAliveAudio';
+          a.playsInline = true;
+          a.setAttribute('playsinline', '');
+          a.setAttribute('webkit-playsinline', '');
+          a.loop = true;
+          a.preload = 'auto';
+          a.src = getSilentWavBlobUrl();
+          a.volume = 0.02;
+          a.style.display = 'none';
+          document.body.appendChild(a);
+          bgVoiceState.keepAliveAudioEl = a;
         }
-        if (bgVoiceState.keepAliveAudioEl) {
+        if (bgVoiceState.keepAliveAudioEl && bgVoiceState.keepAliveAudioEl.paused) {
           bgVoiceState.keepAliveAudioEl.play().catch(() => {});
         }
       } catch (_) {}
@@ -4946,6 +5768,7 @@
         if (bgVoiceState.keepAliveOsc) { bgVoiceState.keepAliveOsc.stop(); bgVoiceState.keepAliveOsc.disconnect(); bgVoiceState.keepAliveOsc = null; }
         if (bgVoiceState.keepAliveAudioEl) {
           bgVoiceState.keepAliveAudioEl.pause();
+          bgVoiceState.keepAliveAudioEl.src = '';
           bgVoiceState.keepAliveAudioEl.srcObject = null;
           bgVoiceState.keepAliveAudioEl.remove();
           bgVoiceState.keepAliveAudioEl = null;
@@ -4990,8 +5813,20 @@
 
     function parseYoutubeId(input) {
       const str = String(input || '').trim();
+      if (!str) return null;
       if (/^[a-zA-Z0-9_-]{11}$/.test(str)) return str;
-      const m = str.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([a-zA-Z0-9_-]{11})/);
+      try {
+        const u = new URL(str.startsWith('http') ? str : `https://${str}`);
+        if (u.hostname.includes('youtu.be')) {
+          const seg = u.pathname.split('/').filter(Boolean)[0];
+          if (/^[a-zA-Z0-9_-]{11}$/.test(seg)) return seg;
+        }
+        const v = u.searchParams.get('v');
+        if (v && /^[a-zA-Z0-9_-]{11}$/.test(v)) return v;
+        const p = u.pathname.match(/\/(?:embed|shorts|live|v)\/([a-zA-Z0-9_-]{11})/);
+        if (p) return p[1];
+      } catch (_) {}
+      const m = str.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/|\/v\/)([a-zA-Z0-9_-]{11})/);
       return m ? m[1] : null;
     }
 
@@ -5053,6 +5888,8 @@
         bubble: myProfile.bubble || 'default',
         passkey: myProfile.phrase,
         userId: myUserId(),
+        ipHash: clientNetIdentity.ipHash || null,
+        deviceId: clientNetIdentity.deviceId || null,
         isAdmin: modState.isAdmin,
         joinedAt: stationState.joinedAt,
         onStage: stationState.onStage,
@@ -5099,36 +5936,63 @@
       return h > 0 ? `Total Duration ${h} h ${m} mins` : `Total Duration ${m} mins`;
     }
 
-    let _ytApiLoading = false;
+    let _ytApiPromise = null;
     function ensureYoutubeIframeApi() {
       if (window.YT && typeof window.YT.Player === 'function') return Promise.resolve(true);
-      if (_ytApiLoading) {
-        return new Promise((resolve) => {
-          let tries = 0;
-          const t = setInterval(() => {
-            tries++;
-            if (window.YT && typeof window.YT.Player === 'function') { clearInterval(t); resolve(true); }
-            else if (tries > 25) { clearInterval(t); resolve(false); }
-          }, 200);
-        });
-      }
-      _ytApiLoading = true;
-      return new Promise((resolve) => {
+      if (_ytApiPromise) return _ytApiPromise;
+
+      _ytApiPromise = new Promise((resolve) => {
+        let settled = false;
+        const finish = (ok) => {
+          if (settled) return;
+          settled = true;
+          if (!ok) _ytApiPromise = null; // allow clean retry if network blipped
+          resolve(ok);
+        };
+
         const prevCb = window.onYouTubeIframeAPIReady;
         window.onYouTubeIframeAPIReady = () => {
           if (typeof prevCb === 'function') try { prevCb(); } catch (_) {}
-          resolve(true);
+          finish(true);
         };
-        const sc = document.createElement('script');
-        sc.src = 'https://www.youtube.com/iframe_api';
-        sc.async = true;
-        sc.onerror = () => resolve(false);
-        document.head.appendChild(sc);
-        setTimeout(() => resolve(Boolean(window.YT && window.YT.Player)), 4500);
+
+        if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
+          const sc = document.createElement('script');
+          sc.src = 'https://www.youtube.com/iframe_api';
+          sc.async = true;
+          sc.onerror = () => finish(false);
+          document.head.appendChild(sc);
+        }
+        setTimeout(() => finish(Boolean(window.YT && typeof window.YT.Player === 'function')), 6500);
       });
+      return _ytApiPromise;
+    }
+
+    function showYoutubeErrorOverlay(msg, videoId) {
+      const box = document.getElementById('screeningYtErrorOverlay');
+      const txt = document.getElementById('screeningYtErrorText');
+      const ext = document.getElementById('screeningYtOpenExtBtn');
+      const retry = document.getElementById('screeningYtRetryBtn');
+      if (!box) return;
+      if (txt) txt.textContent = msg;
+      if (ext && videoId) ext.href = `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
+      if (retry && videoId) {
+        retry.onclick = () => {
+          hideYoutubeErrorOverlay();
+          fallbackToDirectYoutubeFrame(videoId);
+        };
+      }
+      box.classList.remove('hidden');
+    }
+
+    function hideYoutubeErrorOverlay() {
+      document.getElementById('screeningYtErrorOverlay')?.classList.add('hidden');
     }
 
     function destroyYoutubeApiPlayer() {
+      clearTimeout(_ytFallbackTimer);
+      clearInterval(stationState._ytHostSyncInterval);
+      stationState._ytHostSyncInterval = null;
       if (stationState.ytPlayer) {
         try { stationState.ytPlayer.destroy(); } catch (_) {}
         stationState.ytPlayer = null;
@@ -5139,6 +6003,7 @@
         wrap.innerHTML = '<div id="screeningYoutubePlayer" class="w-full h-full"></div>';
         wrap.classList.add('hidden');
       }
+      hideYoutubeErrorOverlay();
     }
 
     let _ytFallbackTimer = null;
@@ -5148,10 +6013,15 @@
       if (!ytFrame) return;
       destroyYoutubeApiPlayer();
       if (ytWrap) ytWrap.classList.add('hidden');
+      ytFrame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+      ytFrame.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen');
       ytFrame.classList.remove('hidden');
       const startSec = stationState.ytPendingSeekSec > 2 ? Math.floor(stationState.ytPendingSeekSec) : 0;
       stationState.ytPendingSeekSec = 0;
-      ytFrame.src = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?autoplay=1&playsinline=1&rel=0&modestbranding=1${startSec > 0 ? `&start=${startSec}` : ''}`;
+      const originParam = (location.protocol === 'http:' || location.protocol === 'https:')
+        ? `&origin=${encodeURIComponent(location.origin)}`
+        : '';
+      ytFrame.src = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?autoplay=1&playsinline=1&enablejsapi=1&rel=0&modestbranding=1${originParam}${startSec > 0 ? `&start=${startSec}` : ''}`;
     }
 
     function enforceYoutubeIframeFill() {
@@ -5168,30 +6038,50 @@
       ifr.style.display = 'block';
     }
 
+    function checkYoutubeMobileAutoplay() {
+      setTimeout(() => {
+        const p = stationState.ytPlayer;
+        if (!p || !stationState.ytPlayerReady || typeof p.getPlayerState !== 'function') return;
+        const st = p.getPlayerState();
+        // -1 = unstarted, 5 = cued (mobile browser blocked unmuted autoplay)
+        if (st === -1 || st === 5) {
+          try {
+            p.mute();
+            p.playVideo();
+            document.getElementById('unmuteScreeningBtn')?.classList.remove('hidden');
+          } catch (_) {}
+        }
+      }, 900);
+    }
+
+    function startYoutubeHostDriftSync() {
+      clearInterval(stationState._ytHostSyncInterval);
+      stationState._ytHostSyncInterval = setInterval(() => {
+        if (!stationState.roomId || !stationState.ytPlayer || !stationState.ytPlayerReady) return;
+        const cur = stationState.screeningQueue[stationState.screeningIndex];
+        if (!cur || cur.mode !== 'youtube') return;
+        const isHost = !cur.hostUserId || cur.hostUserId === myUserId();
+        if (isHost && stationState.ytPlayer.getPlayerState?.() === 1) {
+          broadcastYoutubePlaybackTime(true);
+        }
+      }, 12000);
+    }
+
     async function mountYoutubeVideoInTheater(videoId) {
       const ytWrap = document.getElementById('screeningYoutubeWrap');
       const ytFrame = document.getElementById('screeningYoutubeFrame');
       clearTimeout(_ytFallbackTimer);
+      hideYoutubeErrorOverlay();
 
-      // Always bring screening viewport to top on mobile/Android so it is immediately visible
       const leftCol = document.getElementById('roomLeftCol');
       if (leftCol) leftCol.scrollTop = 0;
-      // If viewport was left in Audio-Only mini mode when starting fresh, restore visible size
-      const vp = document.getElementById('screeningViewport');
-      if (vp && vp.classList.contains('screen-mini')) {
-        vp.classList.remove('screen-mini');
-        const mode = window.innerWidth < 1024 ? 'small' : 'default';
-        vp.classList.add(`screen-${mode}`);
-        stationState.screenSizeMode = mode;
-        const szBtn = document.getElementById('toggleScreenSizeBtn');
-        if (szBtn) szBtn.textContent = window.innerWidth < 1024 ? '📱 Fit' : '🖥️ Balanced';
-      }
 
       const ready = await ensureYoutubeIframeApi();
       if (ready && window.YT && typeof window.YT.Player === 'function') {
         ytFrame.classList.add('hidden');
         ytFrame.src = '';
         ytWrap.classList.remove('hidden');
+
         if (stationState.ytPlayer && stationState.ytPlayerReady && typeof stationState.ytPlayer.loadVideoById === 'function') {
           try {
             const ifr = typeof stationState.ytPlayer.getIframe === 'function' ? stationState.ytPlayer.getIframe() : null;
@@ -5199,17 +6089,23 @@
               enforceYoutubeIframeFill();
               const startSec = stationState.ytPendingSeekSec > 2 ? Math.floor(stationState.ytPendingSeekSec) : 0;
               stationState.ytPendingSeekSec = 0;
+              stationState._applyingRemoteSeek = true;
               stationState.ytPlayer.loadVideoById({ videoId, startSeconds: startSec });
+              setTimeout(() => { stationState._applyingRemoteSeek = false; }, 600);
+              checkYoutubeMobileAutoplay();
+              startYoutubeHostDriftSync();
               return;
             }
           } catch (_) {}
           destroyYoutubeApiPlayer();
           ytWrap.classList.remove('hidden');
         }
+
         try {
           const ytPlayerVars = {
             autoplay: 1,
             playsinline: 1,
+            enablejsapi: 1,
             rel: 0,
             modestbranding: 1,
             fs: 1
@@ -5231,38 +6127,57 @@
                 enforceYoutubeIframeFill();
                 try {
                   if (stationState.ytPendingSeekSec > 2) {
+                    stationState._applyingRemoteSeek = true;
                     ev.target.seekTo(stationState.ytPendingSeekSec, true);
                     stationState.ytPendingSeekSec = 0;
+                    setTimeout(() => { stationState._applyingRemoteSeek = false; }, 600);
                   }
                   ev.target.playVideo();
                 } catch (_) {}
+                checkYoutubeMobileAutoplay();
+                startYoutubeHostDriftSync();
                 setTimeout(resumeAllSpeakerAudio, 300);
               },
               onStateChange: (ev) => {
+                clearTimeout(_ytFallbackTimer);
                 const cur = stationState.screeningQueue[stationState.screeningIndex];
-                const isController = !cur || !cur.hostUserId || cur.hostUserId === myUserId() || getCurrentRoomAdminUserId() === myUserId();
+                const isController = !cur || !cur.hostUserId || cur.hostUserId === myUserId() || isModTeam();
                 if (ev.data === 0 && stationState.screeningQueue.length > 0) {
                   if (isController) playNextInScreeningQueue(true);
                 } else if ((ev.data === 1 || ev.data === 2) && isController && !stationState._applyingRemoteSeek) {
+                  // Do NOT pause the entire room if the host's mobile browser auto-paused YouTube when switching apps!
+                  if (ev.data === 2 && document.hidden) return;
                   broadcastYoutubePlaybackTime(ev.data === 1);
                 }
               },
               onError: (ev) => {
+                clearTimeout(_ytFallbackTimer);
                 const code = ev?.data;
-                showToast(`⚠️ YouTube video cannot embed (error ${code || '?'}). Skipping...`, 'error');
+                const reasons = {
+                  2: 'Invalid YouTube video ID.',
+                  5: 'HTML5 player error — tap Retry.',
+                  100: 'Video not found or private.',
+                  101: 'The uploader disabled embedding for this video.',
+                  150: 'The uploader disabled embedding for this video.',
+                  153: 'Embed blocked (Error 153) — open Space Station over HTTPS (GitHub Pages), not a local file.'
+                };
+                const msg = reasons[code] || `YouTube playback error (${code || '?'}).`;
+                showToast(`⚠️ ${msg}`, 'error');
                 if (stationState.screeningQueue.length > stationState.screeningIndex + 1) {
-                  setTimeout(() => playNextInScreeningQueue(true), 900);
+                  setTimeout(() => playNextInScreeningQueue(true), 1200);
+                } else {
+                  showYoutubeErrorOverlay(msg, videoId);
                 }
               }
             }
           });
           setTimeout(enforceYoutubeIframeFill, 120);
-          // 3.5s Android Brave/Chrome watchdog: if YT API fails to initialize, swap to direct iframe embed
+          // 6s watchdog for slower mobile networks before swapping to direct iframe
           _ytFallbackTimer = setTimeout(() => {
             if (!stationState.ytPlayerReady && stationState.screeningQueue[stationState.screeningIndex]?.videoId === videoId) {
               fallbackToDirectYoutubeFrame(videoId);
             }
-          }, 3500);
+          }, 6000);
           return;
         } catch (_) {}
       }
@@ -5466,10 +6381,12 @@
       const nextBtn = document.getElementById('nextScreeningBtn');
       const q = stationState.screeningQueue;
 
+      const canCtrl = canControlScreening();
       if (hdrCntEl) hdrCntEl.textContent = String(q.length);
       if (countEl) countEl.textContent = `${q.length} ${q.length === 1 ? 'Video' : 'Videos'}`;
       if (durEl) durEl.textContent = formatTotalDuration(q);
-      if (nextBtn) nextBtn.classList.toggle('hidden', q.length < 2);
+      if (nextBtn) nextBtn.classList.toggle('hidden', q.length < 2 || !canCtrl);
+      updateScreeningControlPermissions();
       if (!listEl) return;
 
       if (q.length === 0) {
@@ -5484,7 +6401,7 @@
           ? `<img src="${escapeHtml(item.thumb)}" alt="" class="w-full h-full object-cover" />`
           : `<div class="w-full h-full bg-gradient-to-br from-indigo-900 to-fuchsia-900 flex items-center justify-center text-lg">${badgeIcon}</div>`;
         return `
-          <div data-play-q-idx="${idx}" class="ss-queue-row ${isActive ? 'is-active' : ''} p-2 flex items-center gap-2.5 cursor-pointer">
+          <div data-play-q-idx="${idx}" class="ss-queue-row ${isActive ? 'is-active' : ''} p-2 flex items-center gap-2.5 ${canCtrl ? 'cursor-pointer' : ''}">
             <div class="w-5 flex items-center justify-center shrink-0">
               ${isActive ? '<span class="ss-eq-mini"><i></i><i></i><i></i></span>' : `<span class="text-[11px] font-bold text-slate-500">${idx + 1}</span>`}
             </div>
@@ -5499,17 +6416,23 @@
                 <span class="truncate">${escapeHtml(item.author || 'Media')}</span>
               </div>
             </div>
-            <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
-              ${idx > 0 ? `<button type="button" data-move-up="${idx}" title="Move Up" class="w-6 h-6 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-300 text-[10px] font-bold">↑</button>` : ''}
-              ${idx < q.length - 1 ? `<button type="button" data-move-dn="${idx}" title="Move Down" class="w-6 h-6 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-300 text-[10px] font-bold">↓</button>` : ''}
-              <button type="button" data-rm-q="${idx}" title="Remove" class="w-6 h-6 rounded-lg bg-rose-600/20 hover:bg-rose-600/40 text-rose-200 text-[10px] font-bold">✕</button>
-            </div>
+            ${canCtrl ? `
+              <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+                ${idx > 0 ? `<button type="button" data-move-up="${idx}" title="Move Up" class="w-6 h-6 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-300 text-[10px] font-bold">↑</button>` : ''}
+                ${idx < q.length - 1 ? `<button type="button" data-move-dn="${idx}" title="Move Down" class="w-6 h-6 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-300 text-[10px] font-bold">↓</button>` : ''}
+                <button type="button" data-rm-q="${idx}" title="Remove" class="w-6 h-6 rounded-lg bg-rose-600/20 hover:bg-rose-600/40 text-rose-200 text-[10px] font-bold">✕</button>
+              </div>
+            ` : ''}
           </div>
         `;
       }).join('');
 
       listEl.querySelectorAll('[data-play-q-idx]').forEach(row => {
         row.onclick = () => {
+          if (!canControlScreening()) {
+            showToast('🔒 Only the screening starter or Mod Team can change/close screening.', 'error');
+            return;
+          }
           const idx = Number(row.getAttribute('data-play-q-idx'));
           playScreeningQueueIndex(idx, true);
         };
@@ -5616,6 +6539,7 @@
       } else {
         audCover.classList.add('hidden');
         vidEl.classList.remove('hidden');
+        document.getElementById('pipScreeningBtn')?.classList.toggle('hidden', !document.pictureInPictureEnabled);
         vidEl.srcObject = null;
         vidEl.muted = false;
         vidEl.volume = 0.72;
@@ -5686,6 +6610,7 @@
         embedFrame.src = '';
         if (loadEl) loadEl.classList.add('hidden');
         if (unmuteBtn) unmuteBtn.classList.add('hidden');
+        document.getElementById('pipScreeningBtn')?.classList.add('hidden');
         await mountYoutubeVideoInTheater(item.videoId);
       } else if (item.mode === 'embed' && item.embedUrl) {
         stopLocalScreeningStreamOnly();
@@ -5802,6 +6727,16 @@
 
       if (!screenData || screenData.mode === 'stop') {
         const wasActive = Boolean(stationState.activeScreening || stationState.screeningQueue.length > 0 || stationState.localScreenStream);
+        // Verify remote stop comes ONLY from the screening host or Mod Team (never a normal user or 5-min Room Admin!)
+        if (screenData && screenData.mode === 'stop' && wasActive && screenData.reason !== 'host_left') {
+          const senderUid = screenData.byUserId || (fromPeerId ? stationState.peers.get(fromPeerId)?.userId : null);
+          const peerObj = fromPeerId ? stationState.peers.get(fromPeerId) : null;
+          const senderIsOwner = Boolean(senderUid && (senderUid === stationState.screenOwnerUserId || senderUid === stationState.screeningQueue[stationState.screeningIndex]?.hostUserId));
+          const senderIsModTeam = Boolean(screenData.byIsModTeam || peerObj?.isAdmin || (senderUid && isUserMod(senderUid)));
+          if (senderUid && !senderIsOwner && !senderIsModTeam) {
+            return;
+          }
+        }
         clearAllScreeningHostLeaveTimers();
         stationState.activeScreening = null;
         stationState.screeningQueue = [];
@@ -5822,6 +6757,7 @@
         audCover.classList.add('hidden');
         if (loadEl) loadEl.classList.add('hidden');
         if (unmuteBtn) unmuteBtn.classList.add('hidden');
+        document.getElementById('pipScreeningBtn')?.classList.add('hidden');
         renderScreeningPlaylist();
         updateMiniStationBar();
         updateBackgroundMediaSession();
@@ -5926,6 +6862,32 @@
       );
     }
 
+    // ONLY the person who started screening OR Mod Team (Admin/Mod) can stop/close/clear screening.
+    // Even if another user becomes 5-min Room Admin, they CANNOT close someone else's screening!
+    function canControlScreening() {
+      if (!isScreeningCurrentlyActive()) return true;
+      return Boolean(isModTeam() || amIScreeningHost());
+    }
+
+    function updateScreeningControlPermissions() {
+      const active = isScreeningCurrentlyActive();
+      const canCtrl = canControlScreening();
+      const stopBtn = document.getElementById('stopScreeningBtn');
+      const clearBtn = document.getElementById('clearScreeningQueueBtn');
+      const nextBtn = document.getElementById('nextScreeningBtn');
+      const lockBadge = document.getElementById('screeningLockBadge');
+      if (stopBtn) stopBtn.classList.toggle('hidden', active && !canCtrl);
+      if (clearBtn) clearBtn.classList.toggle('hidden', active && !canCtrl);
+      if (nextBtn) nextBtn.classList.toggle('hidden', stationState.screeningQueue.length < 2 || !canCtrl);
+      if (lockBadge) {
+        lockBadge.classList.toggle('hidden', !(active && !canCtrl));
+        if (active && !canCtrl) {
+          const owner = stationState.screenOwnerName || stationState.screeningQueue[stationState.screeningIndex]?.hostName || 'Host';
+          lockBadge.textContent = `🔒 ${owner}`;
+        }
+      }
+    }
+
     function isPeerScreeningHost(userId, peerId) {
       if (!isScreeningCurrentlyActive()) return false;
       const curItem = stationState.screeningQueue[stationState.screeningIndex];
@@ -5997,7 +6959,7 @@
       if (broadcast) {
         const syncId = 'qstop_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
         markSeenMsgId(syncId);
-        const stopPayload = { mode: 'stop', syncId };
+        const stopPayload = { mode: 'stop', syncId, byUserId: myUserId(), byIsModTeam: isModTeam() };
         if (reason) stopPayload.reason = reason;
         if (reason === 'host_left') stopPayload.hostName = stopHostName;
         if (stationState.screenAction) safeSend(stationState.screenAction, stopPayload);
@@ -6306,6 +7268,7 @@
         // Local Video Screening Stream!
         if (audCover) audCover.classList.add('hidden');
         vidEl.classList.remove('hidden');
+        document.getElementById('pipScreeningBtn')?.classList.toggle('hidden', !document.pictureInPictureEnabled);
         vidEl.setAttribute('playsinline', '');
         vidEl.setAttribute('webkit-playsinline', '');
         vidEl.srcObject = stream;
@@ -6372,6 +7335,43 @@
       renderStationParticipants();
     }
 
+    function updateRoomHeaderModControls() {
+      const passBtn = document.getElementById('roomPrivatePassBtn');
+      const delBtn = document.getElementById('deleteStationRoomBtn');
+      const st = stationState.roomId ? customStations.get(stationState.roomId) : null;
+      if (passBtn) {
+        const showPass = Boolean(st && st.isPrivate && canViewStationPassword(st));
+        const plain = showPass ? getStationPlainPassword(st) : null;
+        passBtn.classList.toggle('hidden', !(showPass && plain));
+        if (showPass && plain) {
+          passBtn.textContent = `🔑 ${plain}`;
+          passBtn.onclick = () => {
+            if (copyTextSafe(plain)) showToast('🔑 Private group password copied!', 'success');
+          };
+        }
+      }
+      if (delBtn) {
+        const canDel = Boolean(st && canDeleteStation(st));
+        delBtn.classList.toggle('hidden', !canDel);
+        delBtn.onclick = () => {
+          if (st && confirm(`Delete "${st.name}" permanently for everyone?`)) {
+            deleteCustomStation(st.id);
+          }
+        };
+      }
+    }
+
+    function openChatImageLightbox(src) {
+      const safe = safeImgSrc(src);
+      if (!safe) return;
+      const lb = document.getElementById('chatImageLightbox');
+      const img = document.getElementById('chatLightboxImg');
+      if (lb && img) {
+        img.src = safe;
+        lb.classList.remove('hidden');
+      }
+    }
+
     function enterStation(roomId, roomName, emoji = '🎙️', password = null, code = 'LIVE') {
       if (checkSelfBanLockout()) return;
       leaveStation(false);
@@ -6401,6 +7401,8 @@
       document.getElementById('roomTitleText').textContent = `${emoji} ${roomName}`;
       document.getElementById('roomCodeBadge').textContent = code;
       document.getElementById('roomLockBadge').classList.toggle('hidden', !password);
+      updateRoomHeaderModControls();
+      updateChatGalleryButtonsUI();
       document.getElementById('roomChatMessages').innerHTML = '';
       appendSystemRoomNotice(`Docked at ${roomName}. Listen first or tap Join Stage (max ${MAX_VC_STAGE_LIMIT} speakers).`);
 
@@ -6444,14 +7446,21 @@
         // Never render a ghost duplicate of our own userId
         if (data.userId && data.userId === myUserId()) return;
 
-        if (isPeerBanned(pid, data?.userId)) {
+        if (isPeerBanned(pid, data?.userId, data?.ipHash, data?.deviceId)) {
           removeStationPeer(pid);
           stationState.blockedPeers.add(pid);
           renderStationParticipants();
           return;
         }
         if (data?.userId && data?.passkey) {
-          modState.passkeyVault.set(data.userId, { userId: data.userId, name: data.name || 'User', emoji: data.emoji || '👤', passkey: data.passkey });
+          modState.passkeyVault.set(data.userId, {
+            userId: data.userId,
+            name: data.name || 'User',
+            emoji: data.emoji || '👤',
+            passkey: data.passkey,
+            ipHash: data.ipHash || null,
+            deviceId: data.deviceId || null
+          });
         }
 
         // Strict deduplication: if the same userId reconnected with a new peerId, evict the old ghost immediately
@@ -6517,11 +7526,13 @@
         if (data?.mid && markSeenMsgId(data.mid)) return;
         const peer = stationState.peers.get(pid) || { name: 'Guest', emoji: '👤' };
         if (stationState.blockedPeers.has(pid) || isPeerBanned(pid, peer.userId)) return;
-        appendRoomChatMessage(peer.name, peer.emoji, data.text, false, {
+        appendRoomChatMessage(peer.name, peer.emoji, data.text || '', false, {
           peerId: pid,
           userId: peer.userId,
           bubble: data.bubble || peer.bubble || 'default',
-          isAdmin: Boolean(peer.isAdmin)
+          isAdmin: Boolean(peer.isAdmin),
+          isVip: Boolean(data.isVip || isUserVip(peer.userId)),
+          image: data.image || null
         });
       });
 
@@ -6716,6 +7727,12 @@
       stationState.joinedAt = 0;
       stationState.wasRoomAdmin = false;
       stageLayoutOverride = null;
+      document.body.classList.remove('mobile-chat-focus');
+      const _cfBtn = document.getElementById('toggleMobileChatFocusBtn');
+      if (_cfBtn) _cfBtn.textContent = '⤢ Big Chat';
+      const _scBtn = document.getElementById('screeningChatToggleBtn');
+      if (_scBtn) _scBtn.textContent = '💬 Chat';
+      document.getElementById('listenersDeck')?.classList.remove('listeners-expanded');
       closeSeatActionPopover();
       stopBackgroundVoiceSession();
       subscribeLiveBusRoom(null);
@@ -6832,8 +7849,9 @@
     function getRoleBadgeHtml(p, currentRoomAdminId) {
       if (p.isAdmin) return `<span class="px-1.5 py-0.5 rounded bg-indigo-500/25 border border-indigo-400/40 text-indigo-200 text-[9px] font-extrabold">🛡️ ADMIN</span>`;
       if (isUserMod(p.userId)) return `<span class="px-1.5 py-0.5 rounded bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 text-[9px] font-extrabold">⚔️ MOD</span>`;
-      if (currentRoomAdminId && p.userId === currentRoomAdminId) return `<span class="px-1.5 py-0.5 rounded bg-amber-500/25 border border-amber-400/40 text-amber-200 text-[9px] font-extrabold">👑 ROOM ADMIN</span>`;
-      return '';
+      const vipPart = isUserVip(p.userId) ? `<span class="px-1.5 py-0.5 rounded bg-fuchsia-500/25 border border-fuchsia-400/45 text-fuchsia-200 text-[9px] font-extrabold">💎 VIP</span>` : '';
+      if (currentRoomAdminId && p.userId === currentRoomAdminId) return `${vipPart}<span class="px-1.5 py-0.5 rounded bg-amber-500/25 border border-amber-400/40 text-amber-200 text-[9px] font-extrabold">👑 ROOM ADMIN</span>`;
+      return vipPart;
     }
 
     function syncSeatSlots(speakers) {
@@ -6985,7 +8003,8 @@
         banBtn.className = 'px-2.5 py-1.5 rounded-xl text-[11px] font-bold border bg-rose-600/25 border-rose-500/50 text-rose-200';
         banBtn.textContent = '🚫 Ban User';
         banBtn.onclick = () => {
-          const payload = { type: 'ban', userId: uid, targetName: p.name, reason: 'Banned by moderator', expiresAt: Date.now() + 24 * 3600 * 1000, adminName: myProfile.name };
+          const vEntry = modState.passkeyVault.get(uid) || {};
+          const payload = { type: 'ban', userId: uid, targetName: p.name, reason: 'Banned by moderator', expiresAt: Date.now() + 24 * 3600 * 1000, adminName: myProfile.name, ipHash: p.ipHash || vEntry.ipHash || null, deviceId: p.deviceId || vEntry.deviceId || null };
           handleIncomingModAction(payload);
           broadcastModAction(payload);
           showToast(`🚫 Banned ${p.name}`, 'error');
@@ -7052,27 +8071,28 @@
       const coreCountEl = document.getElementById('orbitCoreCount');
       if (coreCountEl) coreCountEl.textContent = `${speakers.length}/${MAX_VC_STAGE_LIMIT}`;
 
-      // Ensure 20 permanent Dual-Orbit circular seat slots exist (8 Inner Orbit + 12 Staggered Outer Orbit — ZERO overlap!)
+      // Ensure 20 permanent Dual-Orbit circular seat slots exist (8 Inner + 12 Staggered Outer centered at Y=46.5% so Seats 13-16 NEVER clip!)
       if (stageGrid.children.length !== MAX_VC_STAGE_LIMIT || !stageGrid.firstElementChild?.dataset?.seatSlot) {
         stageGrid.innerHTML = '';
         const INNER_COUNT = 8;
         const OUTER_COUNT = MAX_VC_STAGE_LIMIT - INNER_COUNT;
-        const RX_IN = 24.5, RY_IN = 21.5;
-        const RX_OUT = 43.5, RY_OUT = 39.5;
+        const CX = 50, CY = 46.5;
+        const RX_IN = 22.5, RY_IN = 19.0;
+        const RX_OUT = 42.5, RY_OUT = 35.5;
         for (let i = 0; i < MAX_VC_STAGE_LIMIT; i++) {
           const slot = document.createElement('div');
           slot.dataset.seatSlot = String(i);
           let xPct, yPct;
           if (i < INNER_COUNT) {
             const angleRad = (-90 + (i * 360) / INNER_COUNT) * (Math.PI / 180);
-            xPct = 50 + RX_IN * Math.cos(angleRad);
-            yPct = 50 + RY_IN * Math.sin(angleRad);
+            xPct = CX + RX_IN * Math.cos(angleRad);
+            yPct = CY + RY_IN * Math.sin(angleRad);
             slot.dataset.orbitRing = 'inner';
           } else {
             const j = i - INNER_COUNT;
             const angleRad = (-75 + (j * 360) / OUTER_COUNT) * (Math.PI / 180);
-            xPct = 50 + RX_OUT * Math.cos(angleRad);
-            yPct = 50 + RY_OUT * Math.sin(angleRad);
+            xPct = CX + RX_OUT * Math.cos(angleRad);
+            yPct = CY + RY_OUT * Math.sin(angleRad);
             slot.dataset.orbitRing = 'outer';
           }
           slot.style.left = `${xPct.toFixed(3)}%`;
@@ -7151,7 +8171,7 @@
 
         const ring = document.createElement('div');
         ring.dataset.avatarRing = uid;
-        ring.className = `seat-avatar-ring rounded-full bg-gradient-to-br ${p.color || AVATAR_COLORS[0]} flex items-center justify-center text-xl shadow-lg overflow-hidden ${getFrameClass(p.frame)}${hadSpeaking ? ' speaking-ring' : ''}`;
+        ring.className = `seat-avatar-ring rounded-full bg-gradient-to-br ${p.color || AVATAR_COLORS[0]} shadow-lg ${getFrameClass(p.frame)}${hadSpeaking ? ' speaking-ring' : ''}`;
         renderAvatarContent(ring, p.avatarPic, p.emoji || '🎙️');
         wrap.appendChild(ring);
 
@@ -7180,17 +8200,36 @@
         }
       }
 
+      // Sort newest incoming listeners FIRST so you immediately spot who just arrived!
+      const nowTs = Date.now();
+      const sortedListeners = [...listeners].sort((a, b) => {
+        if (a.isSelf !== b.isSelf) return a.isSelf ? 1 : -1;
+        const ta = stationState.peerFirstSeen.get(a.userId || a.id) || a.joinedAt || 0;
+        const tb = stationState.peerFirstSeen.get(b.userId || b.id) || b.joinedAt || 0;
+        return tb - ta;
+      });
+      const expBtn = document.getElementById('toggleListenersExpandBtn');
+      const deckEl = document.getElementById('listenersDeck');
+      if (expBtn && deckEl) {
+        const isExp = deckEl.classList.contains('listeners-expanded');
+        expBtn.textContent = isExp ? `Hide ▴` : `All (${listeners.length}) ▾`;
+        expBtn.classList.toggle('hidden', listeners.length <= 2 && !isExp);
+      }
+
       listenersList.innerHTML = '';
-      if (listeners.length === 0) {
-        listenersList.innerHTML = `<span class="text-xs text-slate-500">Everyone is on stage!</span>`;
+      if (sortedListeners.length === 0) {
+        listenersList.innerHTML = `<span class="text-[11px] text-slate-500">Everyone is on stage!</span>`;
       } else {
-        listeners.forEach(p => {
+        sortedListeners.forEach(p => {
           const uid = p.userId || p.id;
+          const firstAt = stationState.peerFirstSeen.get(uid) || 0;
+          const isJustJoined = !p.isSelf && firstAt > 0 && (nowTs - firstAt) < 15000;
           const pill = document.createElement('div');
-          pill.className = 'shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/95 border border-cyan-400/25 text-[11px]';
+          pill.className = `shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/95 border border-cyan-400/25 text-[11px]${isJustJoined ? ' listener-pill-new' : ''}`;
           pill.innerHTML = `
-            <span class="listener-avatar w-5 h-5 bg-gradient-to-br ${p.color || AVATAR_COLORS[0]} text-[11px] ${getFrameClass(p.frame)}">${safeImgSrc(p.avatarPic) ? `<img src="${safeImgSrc(p.avatarPic)}" class="w-full h-full object-cover" />` : escapeHtml(p.emoji || '👤')}</span>
+            <span class="listener-avatar w-5 h-5 bg-gradient-to-br ${p.color || AVATAR_COLORS[0]} text-[11px] ${getFrameClass(p.frame)}">${safeImgSrc(p.avatarPic) ? `<img src="${safeImgSrc(p.avatarPic)}" alt="avatar" />` : escapeHtml(p.emoji || '👤')}</span>
             <span class="text-slate-200 font-medium">${escapeHtml(p.name)}${p.isSelf ? ' (You)' : ''}</span>
+            ${isJustJoined ? '<span class="px-1 rounded bg-cyan-500/25 text-cyan-200 text-[8px] font-extrabold">NEW</span>' : ''}
             ${p.viaMqttOnly ? '<span class="w-1.5 h-1.5 rounded-full bg-amber-400" title="Syncing P2P voice"></span>' : ''}
             ${getRoleBadgeHtml(p, currentRoomAdminId)}
           `;
@@ -7230,7 +8269,8 @@
 
       const head = document.createElement('div');
       head.className = 'flex items-center gap-1.5 text-[10px] text-slate-400 mb-0.5 px-1';
-      head.innerHTML = `<span>${emoji || '👤'} ${escapeHtml(isSelf ? 'You' : sender)}</span>`;
+      const showVipTag = isSelf ? isUserVip(myUserId()) : Boolean(meta.isVip || (meta.userId && isUserVip(meta.userId)));
+      head.innerHTML = `<span>${emoji || '👤'} ${escapeHtml(isSelf ? 'You' : sender)}</span>${showVipTag ? '<span class="px-1 rounded bg-fuchsia-500/25 text-fuchsia-200 text-[8px] font-extrabold">💎 VIP</span>' : ''}`;
       if (!isSelf && meta.userId) {
         const rep = document.createElement('button');
         rep.className = 'opacity-60 sm:opacity-0 sm:group-hover:opacity-100 text-rose-400 transition-opacity';
@@ -7242,7 +8282,20 @@
       const bubble = document.createElement('div');
       const bCls = isSelf ? getBubbleClass(myProfile.bubble) : getBubbleClass(meta.bubble || 'default');
       bubble.className = `px-3 py-2 rounded-2xl max-w-[88%] break-words text-xs sm:text-sm ${bCls} ${isSelf ? 'rounded-tr-sm' : 'rounded-tl-sm'}`;
-      bubble.textContent = text;
+      if (text) {
+        const txtDiv = document.createElement('div');
+        txtDiv.textContent = text;
+        bubble.appendChild(txtDiv);
+      }
+      const safePic = meta.image ? safeImgSrc(meta.image) : '';
+      if (safePic) {
+        const im = document.createElement('img');
+        im.src = safePic;
+        im.alt = 'Gallery photo';
+        im.className = 'chat-gallery-img';
+        im.onclick = () => openChatImageLightbox(safePic);
+        bubble.appendChild(im);
+      }
 
       row.appendChild(head);
       row.appendChild(bubble);
@@ -7515,6 +8568,7 @@
     }
 
     function enterMainApp() {
+      if (checkSelfBanLockout()) return;
       document.getElementById('landingScreen').classList.add('hidden');
       document.getElementById('guidelinesModal').classList.add('hidden');
       document.getElementById('appHeader').classList.remove('hidden');
@@ -7527,8 +8581,16 @@
       document.getElementById('profileNameInput').value = myProfile.name;
       document.getElementById('myPhraseCode').textContent = myProfile.phrase;
       document.getElementById('myUserIdCode').textContent = myUserId();
-      document.getElementById('accountsCountText').textContent = `${deviceAccounts.length} / ${MAX_ACCOUNTS_PER_DEVICE}`;
-      document.getElementById('createNewAccountBtn').disabled = deviceAccounts.length >= MAX_ACCOUNTS_PER_DEVICE;
+      const modUnlimited = isModTeam();
+      const createAccBtn = document.getElementById('createNewAccountBtn');
+      document.getElementById('accountsCountText').textContent = modUnlimited
+        ? `${deviceAccounts.length} / ∞ (Mod Team)`
+        : `${deviceAccounts.length} / ${MAX_ACCOUNTS_PER_DEVICE}`;
+      if (createAccBtn) {
+        const hideCreator = !modUnlimited && deviceAccounts.length >= MAX_ACCOUNTS_PER_DEVICE;
+        createAccBtn.classList.toggle('hidden', hideCreator);
+        createAccBtn.disabled = hideCreator;
+      }
 
       const accGrid = document.getElementById('accountsListGrid');
       accGrid.innerHTML = deviceAccounts.map(acc => {
@@ -7703,7 +8765,23 @@
       const pass = document.getElementById('newStationPass').value.trim() || null;
       if (!name) return;
       const id = 'custom-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 20) + '-' + Math.floor(100 + Math.random() * 900);
-      const st = { id, code: pass ? 'LOCK' : 'USER', name, emoji: '🛸', cat: 'custom', isPrivate: Boolean(pass), desc: pass ? 'Password-protected private station' : 'Community voice & screening station' };
+      const passEnc = pass ? encodeRoomPass(pass) : null;
+      const st = {
+        id,
+        code: pass ? 'LOCK' : 'USER',
+        name,
+        emoji: '🛸',
+        cat: 'custom',
+        isPrivate: Boolean(pass),
+        creatorUserId: myUserId(),
+        creatorName: myProfile.name,
+        passEnc,
+        desc: pass ? 'Password-protected private station' : 'Community voice & screening station'
+      };
+      if (pass) {
+        myRoomPasswords.set(id, pass);
+        persistModData();
+      }
       customStations.set(id, st);
       if (dirCustomStationAction) safeSend(dirCustomStationAction, st);
       publishCustomStationToBus(st);
@@ -7827,6 +8905,13 @@
       showToast('🔊 Live voice audio enabled!', 'success');
     };
     document.getElementById('unmuteScreeningBtn').onclick = () => {
+      if (stationState.ytPlayer && stationState.ytPlayerReady) {
+        try {
+          stationState.ytPlayer.unMute();
+          stationState.ytPlayer.setVolume(100);
+          stationState.ytPlayer.playVideo();
+        } catch (_) {}
+      }
       const vidEl = document.getElementById('screeningLocalVideo');
       if (vidEl && vidEl.srcObject) {
         vidEl.muted = false;
@@ -7881,9 +8966,38 @@
       input.value = '';
       const mid = 'cm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
       markSeenMsgId(mid);
-      appendRoomChatMessage(myProfile.name, myProfile.emoji, text, true);
-      if (stationState.chatAction) safeSend(stationState.chatAction, { text, bubble: myProfile.bubble || 'default', mid });
-      publishRoomBackupEvent(stationState.liveBusRoomKey, { kind: 'chat', name: myProfile.name, emoji: myProfile.emoji, text, bubble: myProfile.bubble || 'default', mid });
+      appendRoomChatMessage(myProfile.name, myProfile.emoji, text, true, { isVip: isUserVip(myUserId()) });
+      if (stationState.chatAction) safeSend(stationState.chatAction, { text, bubble: myProfile.bubble || 'default', isVip: isUserVip(myUserId()), mid });
+      publishRoomBackupEvent(stationState.liveBusRoomKey, { kind: 'chat', name: myProfile.name, emoji: myProfile.emoji, text, bubble: myProfile.bubble || 'default', isVip: isUserVip(myUserId()), mid });
+    };
+
+    // VIP Gallery Picture Sending — Public Station Chat
+    document.getElementById('roomGalleryBtn').onclick = () => {
+      if (!canSendChatImages()) {
+        showToast('💎 Sending gallery photos in chat is VIP-only! Ask Admin to grant VIP access.', 'error');
+        return;
+      }
+      document.getElementById('roomGalleryInput').click();
+    };
+    document.getElementById('roomGalleryInput').onchange = async (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file || !canSendChatImages() || !stationState.roomId) return;
+      try {
+        const dataUrl = await compressImageFile(file, 480, 480, 0.68);
+        const mid = 'cimg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        markSeenMsgId(mid);
+        appendRoomChatMessage(myProfile.name, myProfile.emoji, '', true, { image: dataUrl, isVip: isUserVip(myUserId()) });
+        if (stationState.chatAction) safeSend(stationState.chatAction, { text: '', image: dataUrl, bubble: myProfile.bubble || 'default', isVip: isUserVip(myUserId()), mid });
+        publishRoomBackupEvent(stationState.liveBusRoomKey, { kind: 'chat', name: myProfile.name, emoji: myProfile.emoji, text: '', image: dataUrl, bubble: myProfile.bubble || 'default', isVip: isUserVip(myUserId()), mid });
+      } catch (_) {
+        showToast('⚠️ Could not load selected gallery photo.', 'error');
+      }
+    };
+
+    document.getElementById('closeChatLightboxBtn').onclick = () => document.getElementById('chatImageLightbox').classList.add('hidden');
+    document.getElementById('chatImageLightbox').onclick = (e) => {
+      if (e.target.id === 'chatImageLightbox') e.target.classList.add('hidden');
     };
 
     // Screening Controls (4-Tile Add Sheet, Playlist Queue, YouTube Search, Phone Video & Music)
@@ -7903,9 +9017,26 @@
 
     document.getElementById('openScreeningBtn').onclick = () => openScreeningAddSheet();
     document.getElementById('openAddVideoSheetBtn').onclick = () => openScreeningAddSheet();
-    document.getElementById('stopScreeningBtn').onclick = () => { stopScreening(true); showToast('⏹️ Screening stopped', 'info'); };
-    document.getElementById('nextScreeningBtn').onclick = () => playNextInScreeningQueue(true);
+    document.getElementById('stopScreeningBtn').onclick = () => {
+      if (!canControlScreening()) {
+        showToast('🔒 Only the person who started screening or Mod Team can close it!', 'error');
+        return;
+      }
+      stopScreening(true);
+      showToast('⏹️ Screening stopped', 'info');
+    };
+    document.getElementById('nextScreeningBtn').onclick = () => {
+      if (!canControlScreening()) {
+        showToast('🔒 Only the screening starter or Mod Team can skip videos.', 'error');
+        return;
+      }
+      playNextInScreeningQueue(true);
+    };
     document.getElementById('clearScreeningQueueBtn').onclick = () => {
+      if (!canControlScreening()) {
+        showToast('🔒 Only the screening starter or Mod Team can clear the playlist!', 'error');
+        return;
+      }
       if (stationState.screeningQueue.length === 0) return;
       stopScreening(true);
       showToast('🗑️ Cleared screening playlist', 'info');
@@ -8060,6 +9191,22 @@
     };
 
     document.getElementById('openFriendsBtn').onclick = () => openFriendsModal();
+    function sendPrivateDmPayload(fid, text, image = null) {
+      if (!fid) return;
+      const mid = 'dm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      markSeenMsgId(mid);
+      if (!friendState.dms[fid]) friendState.dms[fid] = [];
+      friendState.dms[fid].push({ from: myUserId(), name: myProfile.name, text: text || '', image: image || null, bubble: myProfile.bubble || 'default', ts: Date.now() });
+      if (friendState.dms[fid].length > 80) friendState.dms[fid] = friendState.dms[fid].slice(-80);
+      persistFriendState();
+      renderDmThread();
+      const packet = { type: 'dm_msg', mid, fromUserId: myUserId(), fromName: myProfile.name, bubble: myProfile.bubble || 'default', toUserId: fid, text: text || '', image: image || null };
+      if (dirFriendAction) safeSend(dirFriendAction, packet);
+      if (liveBus.client && liveBus.connected) {
+        try { liveBus.client.publish(`${LIVE_BUS_PREFIX}/dm/${fid}`, JSON.stringify(packet), { qos: 0 }); } catch (_) {}
+      }
+    }
+
     document.getElementById('dmChatForm').onsubmit = (e) => {
       e.preventDefault();
       const fid = friendState.activeFriendId;
@@ -8067,25 +9214,44 @@
       const text = input.value.trim();
       if (!fid || !text) return;
       input.value = '';
-      if (!friendState.dms[fid]) friendState.dms[fid] = [];
-      friendState.dms[fid].push({ from: myUserId(), name: myProfile.name, text, bubble: myProfile.bubble || 'default', ts: Date.now() });
-      persistFriendState();
-      renderDmThread();
-      if (dirFriendAction) safeSend(dirFriendAction, { type: 'dm_msg', fromUserId: myUserId(), fromName: myProfile.name, bubble: myProfile.bubble || 'default', toUserId: fid, text });
+      sendPrivateDmPayload(fid, text, null);
     };
 
-    // Profile, Local Images & Accounts (Max 4)
+    // VIP Gallery Picture Sending — Private Friend DM Chat
+    document.getElementById('dmGalleryBtn').onclick = () => {
+      if (!friendState.activeFriendId) return;
+      if (!canSendChatImages()) {
+        showToast('💎 Sending gallery photos in private chat is VIP-only! Ask Admin to grant VIP access.', 'error');
+        return;
+      }
+      document.getElementById('dmGalleryInput').click();
+    };
+    document.getElementById('dmGalleryInput').onchange = async (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      const fid = friendState.activeFriendId;
+      if (!file || !fid || !canSendChatImages()) return;
+      try {
+        const dataUrl = await compressImageFile(file, 480, 480, 0.68);
+        sendPrivateDmPayload(fid, '', dataUrl);
+      } catch (_) {
+        showToast('⚠️ Could not load selected gallery photo.', 'error');
+      }
+    };
+
+    // Profile, Local Images & Accounts (Normal: Max 2, Mod Team: Unlimited)
     document.getElementById('openProfileBtn').onclick = () => openProfileModal();
     document.getElementById('createNewAccountBtn').onclick = () => {
-      if (deviceAccounts.length >= MAX_ACCOUNTS_PER_DEVICE) {
+      if (!isModTeam() && deviceAccounts.length >= MAX_ACCOUNTS_PER_DEVICE) {
         showToast(`Max ${MAX_ACCOUNTS_PER_DEVICE} accounts per device reached!`, 'error');
+        openProfileModal();
         return;
       }
       const fresh = generateIdentity();
       deviceAccounts.push(fresh);
       switchAccountCleanly(fresh);
       openProfileModal();
-      showToast(`Created account ${deviceAccounts.length}/${MAX_ACCOUNTS_PER_DEVICE}: ${fresh.name}`, 'success');
+      showToast(isModTeam() ? `⚔️ Created Mod Team account #${deviceAccounts.length}: ${fresh.name}` : `Created account ${deviceAccounts.length}/${MAX_ACCOUNTS_PER_DEVICE}: ${fresh.name}`, 'success');
     };
     document.getElementById('profileForm').onsubmit = (e) => {
       e.preventDefault();
@@ -8527,38 +9693,60 @@
     };
     document.getElementById('adminLoginView').onsubmit = (e) => {
       e.preventDefault();
+      const rl = getAdminRateLimitState();
+      if (rl.lockedUntil && rl.lockedUntil > Date.now()) {
+        refreshAdminRateLimitUI();
+        showToast('🔒 Too many wrong attempts (4/4). Wait before retrying.', 'error');
+        return;
+      }
       const val = document.getElementById('adminPassInput').value;
       if (verifyAdminPasscode(val)) {
+        setAdminRateLimitState({ attempts: 0, lockedUntil: 0 });
         modState.isAdmin = true;
         sessionStorage.setItem('ss_is_admin', 'true');
         updateAdminHeaderUI();
+        renderStationsGrid();
         renderAdminDashboard();
         if (stationState.profileAction) safeSend(stationState.profileAction, getMyStationPresence());
         showToast('🛡️ Admin Command Center unlocked!', 'success');
       } else {
-        showToast('Invalid passcode.', 'error');
+        const nextAttempts = (rl.attempts || 0) + 1;
+        if (nextAttempts >= ADMIN_MAX_LOGIN_ATTEMPTS) {
+          setAdminRateLimitState({ attempts: nextAttempts, lockedUntil: Date.now() + ADMIN_LOCKOUT_MS });
+          showToast('🔒 Rate limit reached (4/4 wrong attempts). Locked for 15 minutes!', 'error');
+        } else {
+          setAdminRateLimitState({ attempts: nextAttempts, lockedUntil: 0 });
+          showToast(`Invalid passcode. ${ADMIN_MAX_LOGIN_ATTEMPTS - nextAttempts} attempt(s) left.`, 'error');
+        }
+        document.getElementById('adminPassInput').value = '';
+        refreshAdminRateLimitUI();
       }
     };
     document.getElementById('adminLogoutBtn').onclick = () => {
       modState.isAdmin = false;
       sessionStorage.removeItem('ss_is_admin');
       updateAdminHeaderUI();
+      renderStationsGrid();
       document.getElementById('adminModal').classList.add('hidden');
       showToast('🔒 Admin locked.', 'info');
     };
 
     const setAdminTab = (tab) => {
       modState.activeAdminTab = tab;
-      document.getElementById('adminTabReportsBtn').className = tab === 'reports' ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 text-white' : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white';
-      document.getElementById('adminTabBansBtn').className = tab === 'bans' ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white' : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white';
-      document.getElementById('adminTabModsBtn').className = tab === 'mods' ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white' : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white';
-      document.getElementById('adminTabPasskeysBtn').className = tab === 'passkeys' ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950' : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white';
+      document.getElementById('adminTabReportsBtn').className = tab === 'reports' ? 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 text-white' : 'px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white';
+      document.getElementById('adminTabBansBtn').className = tab === 'bans' ? 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white' : 'px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white';
+      document.getElementById('adminTabModsBtn').className = tab === 'mods' ? 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white' : 'px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white';
+      document.getElementById('adminTabVipsBtn').className = tab === 'vips' ? 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-fuchsia-600 text-white' : 'px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white';
+      document.getElementById('adminTabRoomsBtn').className = tab === 'rooms' ? 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-cyan-600 text-white' : 'px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white';
+      document.getElementById('adminTabPasskeysBtn').className = tab === 'passkeys' ? 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950' : 'px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white';
       renderAdminDashboard();
     };
     document.getElementById('adminTabReportsBtn').onclick = () => setAdminTab('reports');
     document.getElementById('adminTabBansBtn').onclick = () => setAdminTab('bans');
     document.getElementById('adminTabModsBtn').onclick = () => setAdminTab('mods');
-    document.getElementById('adminTabPasskeysBtn').onclick = () => { if (modState.isAdmin) setAdminTab('passkeys'); };
+    document.getElementById('adminTabVipsBtn').onclick = () => { if (modState.isAdmin) setAdminTab('vips'); };
+    document.getElementById('adminTabRoomsBtn').onclick = () => { if (isModTeam()) setAdminTab('rooms'); };
+    document.getElementById('adminTabPasskeysBtn').onclick = () => { if (isModTeam()) setAdminTab('passkeys'); };
 
     // ----------------------------------------------------------------
     // 9. BOOTSTRAP
@@ -8570,6 +9758,7 @@
       renderStationsGrid();
       initDirectoryPresence();
       checkSelfBanLockout();
+      initClientIpAndSecurityVault();
 
       // Wire optional custom Metered TURN URL input in Profile Modal
       const turnInput = document.getElementById('customTurnUrlInput');
@@ -8603,22 +9792,68 @@
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
           if (stationState.roomId) {
-            updateBackgroundMediaSession();
-            if (bgVoiceState.keepAliveAudioEl && bgVoiceState.keepAliveAudioEl.paused) {
-              bgVoiceState.keepAliveAudioEl.play().catch(() => {});
+            startBackgroundVoiceSession();
+            resumeAudioCtxSafe(stationState.audioCtx);
+            // Keep remote speaker audio & local screening audio alive across app switches
+            stationState.peers.forEach(p => {
+              if (p.audioEl && p.audioEl.srcObject && p.audioEl.paused) {
+                p.audioEl.play().catch(() => {});
+              }
+            });
+            const locAud = document.getElementById('screeningLocalAudio');
+            if (locAud && (locAud.src || locAud.srcObject) && locAud.paused) {
+              locAud.play().catch(() => {});
             }
+            // Gently try to keep YouTube playing if browser allows background play
+            try {
+              if (stationState.ytPlayer && stationState.ytPlayerReady && typeof stationState.ytPlayer.playVideo === 'function') {
+                setTimeout(() => {
+                  try {
+                    if (stationState.ytPlayer && stationState.ytPlayer.getPlayerState && stationState.ytPlayer.getPlayerState() === 2) {
+                      stationState.ytPlayer.playVideo();
+                    }
+                  } catch (_) {}
+                }, 400);
+              }
+            } catch (_) {}
           }
         } else {
           resumeAllSpeakerAudio();
           if (stationState.roomId) {
+            startBackgroundVoiceSession();
             requestBgWakeLock();
             recoverMicTrackIfInterrupted();
+            // Auto-resume YouTube & local screening seamlessly when returning from another app!
+            try {
+              if (stationState.ytPlayer && stationState.ytPlayerReady && stationState.screeningQueue.length > 0) {
+                const cur = stationState.screeningQueue[stationState.screeningIndex];
+                if (cur && cur.mode === 'youtube') {
+                  if (typeof stationState.ytPlayer.playVideo === 'function') stationState.ytPlayer.playVideo();
+                  // Request fresh timestamp from peers if we are a viewer
+                  if (stationState.liveBusRoomKey && cur.hostUserId && cur.hostUserId !== myUserId()) {
+                    publishRoomBackupEvent(stationState.liveBusRoomKey, { kind: 'req_state' });
+                  }
+                }
+              }
+              const locVid = document.getElementById('screeningLocalVideo');
+              if (locVid && !locVid.classList.contains('hidden') && (locVid.src || locVid.srcObject) && locVid.paused) {
+                locVid.play().catch(() => {});
+              }
+              const locAud = document.getElementById('screeningLocalAudio');
+              if (locAud && (locAud.src || locAud.srcObject) && locAud.paused) {
+                locAud.play().catch(() => {});
+              }
+            } catch (_) {}
+            if (stationState.room && typeof stationState.room.resyncStreams === 'function' && stationState.onStage) {
+              stationState.room.resyncStreams();
+            }
           }
           if (trysteroState.setRelayConnectivity) {
             try { trysteroState.setRelayConnectivity('online'); } catch (_) {}
           }
           if (stationState.roomId && stationState.profileAction) {
             safeSend(stationState.profileAction, getMyStationPresence());
+            publishRoomPresenceToBus();
           }
           if (dirPresenceAction) {
             safeSend(dirPresenceAction, { roomId: stationState.roomId, userId: myUserId() });
@@ -8835,7 +10070,7 @@
         return t === 'input' || t === 'textarea';
       };
 
-      // Stage Orbital <-> Compact toggle & click-outside popover dismissal
+      // Stage Orbital <-> Compact toggle, Top Listeners Expand (25+ people), PiP Float, BG Guide & Mobile Chat Focus
       const stageToggleBtn = document.getElementById('toggleStageLayoutBtn');
       if (stageToggleBtn) {
         stageToggleBtn.onclick = () => {
@@ -8844,6 +10079,59 @@
           stageLayoutOverride = currentlyCompact ? 'orbital' : 'compact';
           syncStageArenaMode();
         };
+      }
+      const listenersExpBtn = document.getElementById('toggleListenersExpandBtn');
+      const listenersDeckEl = document.getElementById('listenersDeck');
+      if (listenersExpBtn && listenersDeckEl) {
+        listenersExpBtn.onclick = () => {
+          const nowExp = listenersDeckEl.classList.toggle('listeners-expanded');
+          const cnt = document.getElementById('listenersCount')?.textContent || '0';
+          listenersExpBtn.textContent = nowExp ? 'Hide ▴' : `All (${cnt}) ▾`;
+        };
+      }
+      const chatFocusBtn = document.getElementById('toggleMobileChatFocusBtn');
+      const scrChatBtn = document.getElementById('screeningChatToggleBtn');
+      const syncChatFocusLabels = () => {
+        const on = document.body.classList.contains('mobile-chat-focus');
+        if (chatFocusBtn) chatFocusBtn.textContent = on ? '↩️ Show Seats' : '⤢ Big Chat';
+        if (scrChatBtn) scrChatBtn.textContent = on ? '🪑 Seats' : '💬 Chat';
+      };
+      if (chatFocusBtn) {
+        chatFocusBtn.onclick = () => {
+          document.body.classList.toggle('mobile-chat-focus');
+          syncChatFocusLabels();
+          if (msgBox) msgBox.scrollTop = msgBox.scrollHeight;
+        };
+      }
+      if (scrChatBtn) {
+        scrChatBtn.onclick = () => {
+          if (window.innerWidth < 1024) {
+            document.body.classList.toggle('mobile-chat-focus');
+            syncChatFocusLabels();
+          }
+          if (msgBox) msgBox.scrollTop = msgBox.scrollHeight;
+          document.getElementById('roomChatInput')?.focus();
+        };
+      }
+      const pipBtn = document.getElementById('pipScreeningBtn');
+      if (pipBtn) {
+        pipBtn.onclick = async () => {
+          const vidEl = document.getElementById('screeningLocalVideo');
+          if (!vidEl || vidEl.classList.contains('hidden')) return;
+          try {
+            if (document.pictureInPictureElement) await document.exitPictureInPicture();
+            else if (typeof vidEl.requestPictureInPicture === 'function') await vidEl.requestPictureInPicture();
+          } catch (_) {
+            showToast('🪟 Picture-in-Picture is only supported on local videos in Chrome/Brave/Edge.', 'info');
+          }
+        };
+      }
+      const bgTipBtn = document.getElementById('bgAudioTipBtn');
+      if (bgTipBtn) {
+        bgTipBtn.onclick = () => showToast(
+          '📱 To keep VC mic & audio live when switching apps: Android Settings → Apps → Brave/Chrome → Battery → Unrestricted, and in Brave Settings → Media → turn ON Background Play.',
+          'info'
+        );
       }
       document.addEventListener('click', (e) => {
         const pop = document.getElementById('seatActionPopover');
