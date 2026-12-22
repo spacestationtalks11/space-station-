@@ -1339,8 +1339,6 @@
           });
           call.on('close', () => peerJsState.incomingAudioCalls.delete(call.peer));
         });
-          call.on('close', () => peerJsState.stationAudioCalls.delete(call.peer));
-        });
 
         peer.on('disconnected', () => {
           peerJsState.ready = false;
