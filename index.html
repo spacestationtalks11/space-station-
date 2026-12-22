@@ -5,10 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Space Station — Free Voice Rooms, Screening & Random Chat</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- PeerJS Cloud WebRTC Voice & Media Engine (jsDelivr CDN for fast Android/mobile loading) -->
-  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
-  <!-- MQTT.js Realtime Cloud Sync (jsDelivr CDN for reliable Android & iOS mobile data) -->
-  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js" defer></script>
+  <!-- Trystero v0.27.0 MQTT P2P WebRTC Engine + Zero-NAT Global Live Presence Bus -->
+  <link rel="modulepreload" href="https://esm.run/@trystero-p2p/mqtt@0.27.0" />
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.3/dist/mqtt.min.js" defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
@@ -632,6 +631,77 @@
       .ss-public-grid { grid-template-columns:1fr; }
       .ss-public-card { padding:12px; }
     }
+    /* Minimized room stays mounted off-screen so VC & Screening keep playing seamlessly */
+    .room-minimized-offscreen {
+      position: fixed !important;
+      left: -99999px !important;
+      top: 0 !important;
+      width: 360px !important;
+      height: 1px !important;
+      overflow: hidden !important;
+      opacity: 0.001 !important;
+      pointer-events: none !important;
+      z-index: -1 !important;
+    }
+
+    /* Equalizer Bars for Live Mini Bar & Active Playlist Track */
+    .ss-eq-mini {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 12px;
+    }
+    .ss-eq-mini i {
+      display: block;
+      width: 2.5px;
+      border-radius: 999px;
+      background: #34d399;
+      animation: eqBounce 0.85s ease-in-out infinite;
+    }
+    .ss-eq-mini i:nth-child(1) { height: 5px; animation-delay: 0s; }
+    .ss-eq-mini i:nth-child(2) { height: 12px; animation-delay: 0.18s; }
+    .ss-eq-mini i:nth-child(3) { height: 7px; animation-delay: 0.34s; }
+
+    /* Floating Minimized Station Bar */
+    #miniStationBar {
+      background: linear-gradient(135deg, rgba(24, 18, 56, 0.96), rgba(10, 14, 34, 0.98)) !important;
+      border: 1.5px solid rgba(76, 232, 255, 0.52) !important;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.72), 0 0 28px rgba(155, 123, 255, 0.28);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+    }
+
+    /* Amino-style Add-to-List 4-Tile Cards */
+    .ss-add-tile {
+      background: linear-gradient(155deg, rgba(30, 26, 68, 0.92), rgba(14, 17, 42, 0.95));
+      border: 1px solid rgba(151, 135, 255, 0.28);
+      border-radius: 16px;
+      padding: 14px;
+      text-align: left;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .ss-add-tile:hover {
+      transform: translateY(-2px);
+      border-color: rgba(76, 232, 255, 0.72);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35), 0 0 16px rgba(76, 232, 255, 0.16);
+    }
+
+    /* Playlist Queue Row */
+    .ss-queue-row {
+      background: rgba(13, 15, 36, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 12px;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+    .ss-queue-row:hover {
+      border-color: rgba(76, 232, 255, 0.45);
+      background: rgba(24, 24, 58, 0.88);
+    }
+    .ss-queue-row.is-active {
+      border-color: rgba(52, 211, 153, 0.65);
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.16), rgba(30, 27, 75, 0.85));
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *,*::before,*::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
     }
@@ -905,6 +975,19 @@
         <input id="stationSearchInput" type="search" placeholder="Search city, code, or topic..." class="w-full sm:w-64 px-3.5 py-2 rounded-xl bg-slate-900/90 border border-white/10 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
       </div>
 
+      <!-- Cross-Network Live Right Now Strip (Visible across Jio, Airtel, Wi-Fi & all networks) -->
+      <div id="liveNowSection" class="hidden glass rounded-2xl p-4 sm:p-5 border border-rose-500/40 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
+            <h3 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-rose-200">🔴 Live Right Now (All Networks)</h3>
+            <span id="globalLiveUserCount" class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[10px] font-bold">0 live</span>
+          </div>
+          <span id="liveFeedStatusBadge" class="text-[11px] font-semibold text-cyan-300">📡 Global Live Feed Connected</span>
+        </div>
+        <div id="liveNowGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
       <!-- Stations Grid -->
       <div id="stationsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
 
@@ -949,50 +1032,118 @@
     <!-- ==================== VIEW 2: INSIDE A STATION ROOM ==================== -->
     <section id="viewStationRoom" class="hidden space-y-4">
       <!-- Room Header Bar -->
-      <div class="glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3 min-w-0">
-          <button id="leaveStationBtn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-bold text-slate-200">
-            ← Stations
+      <div class="glass rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
+          <button id="leaveStationBtn" title="Leave Station & Disconnect VC" class="px-2.5 sm:px-3 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-xs font-bold text-rose-200 shrink-0">
+            ← Leave
+          </button>
+          <button id="minimizeStationBtn" title="Minimize Room & Browse Other Groups (VC stays ON)" class="px-2.5 sm:px-3 py-2 rounded-xl bg-cyan-600/20 hover:bg-cyan-600/35 border border-cyan-400/40 text-xs font-bold text-cyan-200 shrink-0">
+            🗕 Minimize
           </button>
           <div class="min-w-0">
             <div class="flex items-center gap-2">
-              <span id="roomCodeBadge" class="px-2 py-0.5 rounded-md bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 font-mono text-[10px] font-bold">LIVE</span>
-              <h2 id="roomTitleText" class="text-base sm:text-lg font-extrabold text-white truncate">Station</h2>
+              <span id="roomCodeBadge" class="px-2 py-0.5 rounded-md bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 font-mono text-[10px] font-bold shrink-0">LIVE</span>
+              <h2 id="roomTitleText" class="text-sm sm:text-lg font-extrabold text-white truncate">Station</h2>
               <span id="roomLockBadge" class="hidden text-xs text-amber-300" title="Password Protected">🔒</span>
             </div>
             <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-400 mt-0.5">
               <span>👥 <strong id="roomTotalCount" class="text-white">1</strong> docked</span>
               <span>•</span>
               <span id="roomAdminTimerBadge" class="text-amber-300 font-medium">⏱️ Room Admin in 05:00</span>
+              <span id="vcHealthBadge" class="px-2 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/35 text-cyan-200 text-[10px] font-bold">📶 VC Connecting...</span>
+              <span id="bgMicStatusPill" class="hidden px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[10px] font-bold">📡 BG VC Active</span>
             </div>
           </div>
         </div>
 
-        <div class="flex items-center gap-2">
-          <button id="copyRoomInviteBtn" class="px-3 py-1.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/35 border border-indigo-400/35 text-indigo-200 text-xs font-semibold">
-            🔗 Invite Link
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button id="resyncRoomBtn" title="Reconnect Trystero P2P Voice & Presence" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-400/35 text-emerald-200 text-xs font-semibold">
+            🔄 Sync P2P
+          </button>
+          <button id="copyRoomInviteBtn" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/35 border border-indigo-400/35 text-indigo-200 text-xs font-semibold">
+            🔗 Invite
           </button>
         </div>
       </div>
+
+      <!-- Mobile Autoplay Audio Unlock Banner (only shown if browser blocks voice autoplay) -->
+      <button id="audioUnlockBanner" class="hidden w-full py-2.5 px-4 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 animate-pulse">
+        <span>🔊</span>
+        <span>Tap here to enable live voice audio on your device</span>
+      </button>
 
       <!-- Main Room Grid -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <!-- Left 2 Columns: Screening + Stage + Listeners -->
         <div class="lg:col-span-2 flex flex-col gap-4">
-          <!-- Screening Theater (YouTube & Local Video) -->
+          <!-- Screening Theater (YouTube Playlist, Embeds, Local Video & Phone Music) -->
           <div id="screeningTheater" class="hidden glass rounded-2xl overflow-hidden border border-fuchsia-400/35">
-            <div class="px-4 py-2.5 bg-slate-950/80 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2 text-xs font-bold text-fuchsia-200 min-w-0">
+            <div class="px-3.5 py-2.5 bg-slate-950/85 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-xs font-bold text-fuchsia-200 min-w-0 flex-1">
                 <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse shrink-0"></span>
                 <span id="screeningTitleText" class="truncate">🎬 Live Screening Room</span>
               </div>
-              <button id="stopScreeningBtn" class="px-2.5 py-1 rounded-lg bg-rose-600/25 hover:bg-rose-600/40 border border-rose-500/40 text-rose-200 text-[11px] font-semibold">
-                ⏹️ Stop Screening
-              </button>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button id="nextScreeningBtn" title="Skip to Next Video in Queue" class="hidden px-2.5 py-1 rounded-lg bg-indigo-600/30 hover:bg-indigo-600/45 border border-indigo-400/40 text-indigo-100 text-[11px] font-bold">
+                  ⏭️ Next
+                </button>
+                <button id="toggleQueueDrawerBtn" title="Show / Hide Playlist Queue" class="px-2.5 py-1 rounded-lg bg-fuchsia-600/25 hover:bg-fuchsia-600/40 border border-fuchsia-400/40 text-fuchsia-100 text-[11px] font-bold">
+                  📋 Queue (<span id="screeningHeaderQueueCount">0</span>)
+                </button>
+                <button id="unmuteScreeningBtn" class="hidden px-2.5 py-1 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/45 border border-emerald-400/40 text-emerald-200 text-[11px] font-bold">
+                  🔊 Unmute
+                </button>
+                <button id="syncScreeningBtn" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 text-[11px] font-semibold" title="Sync Screening">
+                  🔄
+                </button>
+                <button id="stopScreeningBtn" class="px-2.5 py-1 rounded-lg bg-rose-600/25 hover:bg-rose-600/40 border border-rose-500/40 text-rose-200 text-[11px] font-semibold">
+                  ⏹️ Stop
+                </button>
+              </div>
             </div>
+
+            <!-- Media Player Viewport -->
             <div class="relative w-full aspect-video bg-black flex items-center justify-center">
-              <iframe id="screeningYoutubeFrame" class="hidden w-full h-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-              <video id="screeningLocalVideo" class="hidden w-full h-full object-contain" controls playsinline></video>
+              <div id="screeningLoadingOverlay" class="hidden absolute inset-0 z-10 bg-slate-950/85 flex flex-col items-center justify-center gap-2 text-xs text-fuchsia-200 px-4 text-center">
+                <span class="text-2xl animate-spin">🛰️</span>
+                <span id="screeningLoadingText">Connecting live stream...</span>
+              </div>
+              <!-- YouTube Player Mount (YT IFrame API with fallback iframe) -->
+              <div id="screeningYoutubeWrap" class="hidden w-full h-full">
+                <div id="screeningYoutubePlayer" class="w-full h-full"></div>
+              </div>
+              <iframe id="screeningYoutubeFrame" class="hidden w-full h-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+              <!-- External Embed Frame (SoundCloud, Twitch, Kick, Google Drive) -->
+              <iframe id="screeningEmbedFrame" class="hidden w-full h-full" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+              <!-- Local Video Stream -->
+              <video id="screeningLocalVideo" class="hidden w-full h-full object-contain" controls playsinline autoplay></video>
+              <!-- Phone Music Stream Cover -->
+              <div id="screeningAudioCover" class="hidden w-full h-full bg-gradient-to-br from-indigo-950 via-purple-950 to-slate-950 flex flex-col items-center justify-center gap-3 p-6 text-center">
+                <div class="w-20 h-20 rounded-2xl bg-fuchsia-600/25 border border-fuchsia-400/50 flex items-center justify-center text-4xl shadow-xl animate-pulse">🎵</div>
+                <div id="screeningAudioTrackTitle" class="text-sm sm:text-base font-extrabold text-white max-w-md truncate">Playing Local Music</div>
+                <div class="text-[11px] text-cyan-300 font-semibold">Streaming live to everyone in the station</div>
+                <audio id="screeningLocalAudio" controls playsinline class="w-full max-w-sm mt-1"></audio>
+              </div>
+            </div>
+
+            <!-- Amino-Style Screening Playlist Queue Drawer -->
+            <div id="screeningPlaylistDrawer" class="bg-slate-950/90 border-t border-white/10">
+              <div class="px-4 py-2.5 border-b border-white/10 flex items-center justify-between gap-2">
+                <button id="clearScreeningQueueBtn" type="button" class="text-xs font-bold text-cyan-400 hover:text-cyan-300">Clear All</button>
+                <span class="text-xs font-extrabold text-white tracking-wide">Screening Playlist</span>
+                <button id="collapseQueueDrawerBtn" type="button" class="w-7 h-7 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold flex items-center justify-center" title="Collapse Playlist">⌄</button>
+              </div>
+              <div id="screeningQueueList" class="max-h-56 overflow-y-auto p-2.5 space-y-2"></div>
+              <div class="px-4 py-2.5 border-t border-white/10 bg-slate-900/70 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div id="screeningQueueCount" class="text-xs font-extrabold text-white">0 Videos</div>
+                  <div id="screeningQueueDuration" class="text-[11px] text-slate-400 truncate">Queue YouTube, phone videos or music</div>
+                </div>
+                <button id="openAddVideoSheetBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 shadow-lg shadow-emerald-500/20 shrink-0">
+                  <span class="text-sm leading-none">+</span>
+                  <span>Add Video</span>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -1121,6 +1272,27 @@
     </section>
   </main>
 
+  <!-- ==================== FLOATING MINIMIZED STATION BAR ==================== -->
+  <div id="miniStationBar" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-md rounded-full px-3.5 py-2 flex items-center justify-between gap-2.5">
+    <button id="expandMiniStationBtn" type="button" class="flex items-center gap-2.5 min-w-0 text-left flex-1">
+      <span class="w-9 h-9 rounded-full bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-500 flex items-center justify-center text-base shrink-0 shadow-lg">🛰️</span>
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5">
+          <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[9px] font-extrabold uppercase tracking-wider shrink-0">
+            <span class="ss-eq-mini h-2"><i></i><i></i><i></i></span>LIVE
+          </span>
+          <span id="miniStationTitle" class="text-xs font-extrabold text-white truncate">Mumbai Central</span>
+        </div>
+        <div id="miniStationSub" class="text-[10px] text-cyan-200 font-semibold truncate">🎧 Listening live • Tap to return</div>
+      </div>
+    </button>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="miniToggleMicBtn" type="button" title="Toggle Mic" class="hidden px-2.5 py-1.5 rounded-full bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-xs font-bold">🎙️</button>
+      <button id="miniExpandIconBtn" type="button" title="Return to Room" class="px-2.5 py-1.5 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">↗️</button>
+      <button id="miniLeaveBtn" type="button" title="Leave VC" class="px-2.5 py-1.5 rounded-full bg-rose-600/25 hover:bg-rose-600/45 border border-rose-500/45 text-rose-200 text-xs font-bold">✕</button>
+    </div>
+  </div>
+
   <!-- ==================== FOOTER ==================== -->
   <footer id="appFooter" class="hidden relative z-10 border-t border-white/10 py-5 mt-auto">
     <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
@@ -1171,27 +1343,115 @@
     </div>
   </div>
 
-  <!-- Screening Modal (YouTube & Local Device) -->
-  <div id="screeningModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="glass rounded-2xl max-w-md w-full p-6 space-y-4 border border-fuchsia-400/35">
+  <!-- Amino-Style "Add to the list" Screening Modal (4 Tiles + Paste Link Panel) -->
+  <div id="screeningModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-4">
+    <div class="glass rounded-3xl max-w-md w-full p-5 sm:p-6 space-y-4 border border-fuchsia-400/40 shadow-2xl">
       <div class="flex items-center justify-between">
-        <h3 class="text-lg font-bold text-white">🎬 Start Screening Room</h3>
-        <button class="close-modal text-slate-400 hover:text-white text-lg">✕</button>
+        <h3 id="screeningModalTitle" class="text-base sm:text-lg font-extrabold text-white">🎬 Add to the list</h3>
+        <button class="close-modal w-8 h-8 rounded-full bg-slate-800/90 hover:bg-slate-700 text-slate-300 text-sm font-bold">✕</button>
       </div>
-      <p class="text-xs text-slate-400">Watch YouTube videos or stream a local video file together with up to 8 people in this station.</p>
-      <div class="space-y-3">
-        <form id="screenYoutubeForm" class="p-3.5 rounded-xl bg-slate-900/90 border border-white/10 space-y-2.5">
-          <div class="text-xs font-bold text-rose-300">▶️ Screen from YouTube</div>
-          <input id="youtubeUrlInput" required placeholder="Paste YouTube link or Video ID..." class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-white/10 text-xs text-white focus:outline-none focus:border-rose-400" />
-          <button type="submit" class="w-full py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">
-            Play YouTube for Room
-          </button>
-        </form>
-        <div class="p-3.5 rounded-xl bg-slate-900/90 border border-white/10 space-y-2.5">
-          <div class="text-xs font-bold text-fuchsia-300">📁 Screen from Local Device</div>
-          <input id="localVideoFileInput" type="file" accept="video/*" class="block w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-fuchsia-600/30 file:text-fuchsia-200 hover:file:bg-fuchsia-600/45" />
-          <p class="text-[10px] text-slate-400">Streams your MP4/WebM directly to peers in the room.</p>
+
+      <!-- Hidden Multi-File Pickers -->
+      <input id="localVideoFileInput" type="file" accept="video/*" multiple class="hidden" />
+      <input id="localMusicFileInput" type="file" accept="audio/*" class="hidden" />
+
+      <!-- 4-Tile Source Picker (Matches Amino/Project Z Screening Sheet) -->
+      <div id="screeningTilesGrid" class="grid grid-cols-2 gap-3">
+        <button id="tilePhoneVideosBtn" type="button" class="ss-add-tile flex flex-col gap-2.5">
+          <span class="w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center text-lg shadow-lg shadow-emerald-500/30">📹</span>
+          <div>
+            <div class="text-sm font-extrabold text-white">Phone videos</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Pick several at once</div>
+          </div>
+        </button>
+
+        <button id="tileSearchYoutubeBtn" type="button" class="ss-add-tile flex flex-col gap-2.5">
+          <span class="w-10 h-10 rounded-full bg-rose-600 text-white flex items-center justify-center text-lg shadow-lg shadow-rose-600/30">🔍</span>
+          <div>
+            <div class="text-sm font-extrabold text-white">Search YouTube</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Add several without leaving</div>
+          </div>
+        </button>
+
+        <button id="tilePasteLinkBtn" type="button" class="ss-add-tile flex flex-col gap-2.5">
+          <span class="w-10 h-10 rounded-full bg-blue-500 text-white flex items-center justify-center text-lg shadow-lg shadow-blue-500/30">🔗</span>
+          <div>
+            <div class="text-sm font-extrabold text-white">Paste a link</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">YouTube, SoundCloud, Twitch, Kick or Drive</div>
+          </div>
+        </button>
+
+        <button id="tilePhoneMusicBtn" type="button" class="ss-add-tile flex flex-col gap-2.5">
+          <span class="w-10 h-10 rounded-full bg-purple-600 text-white flex items-center justify-center text-lg shadow-lg shadow-purple-600/30">🎵</span>
+          <div>
+            <div class="text-sm font-extrabold text-white">Phone music</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">One song at a time</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Inline Paste-a-Link Sub-Panel -->
+      <form id="screenYoutubeForm" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <button id="backToScreeningTilesBtn" type="button" class="text-xs font-bold text-cyan-300 hover:underline">← Back to options</button>
+          <span class="text-[10px] text-slate-400">Paste 1 or multiple links</span>
         </div>
+        <textarea id="youtubeUrlInput" rows="3" required placeholder="Paste YouTube, SoundCloud, Twitch, Kick, or Google Drive links (one per line)..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"></textarea>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 via-indigo-500 to-fuchsia-500 hover:opacity-95 text-white text-xs sm:text-sm font-extrabold">
+          + Add to Screening Playlist
+        </button>
+      </form>
+
+      <button type="button" class="close-modal w-full py-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/10 text-slate-300 text-xs font-bold">
+        Cancel
+      </button>
+    </div>
+  </div>
+
+  <!-- In-App YouTube Search Sheet (Add Multiple Videos Without Leaving Room) -->
+  <div id="ytSearchModal" class="hidden fixed inset-0 z-[60] bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="glass sm:rounded-3xl rounded-t-3xl max-w-xl w-full h-[88vh] sm:h-[82vh] flex flex-col overflow-hidden border border-rose-500/35 shadow-2xl">
+      <!-- Top Bar: Done (N) | YouTube | Added ✓ -->
+      <div class="px-4 py-3 bg-slate-950/95 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
+        <button id="ytSearchDoneBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/45 text-emerald-200 text-xs font-extrabold">
+          Done (<span id="ytSearchAddedCount">0</span>)
+        </button>
+        <div class="flex items-center gap-1.5 text-sm font-extrabold text-white">
+          <span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px]">▶</span>
+          <span>YouTube</span>
+        </div>
+        <span id="ytSearchAddedBadge" class="text-xs font-bold text-slate-400 transition-colors">Add videos</span>
+      </div>
+
+      <!-- Search Input + Quick Indian Vibe Chips -->
+      <div class="p-3 bg-slate-950/75 border-b border-white/10 space-y-2.5 shrink-0">
+        <form id="ytSearchForm" class="flex gap-2">
+          <input id="ytSearchInput" type="search" autocomplete="off" placeholder="Search YouTube songs, playlists, or paste a link..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-rose-400" />
+          <button type="submit" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-extrabold shrink-0">Search</button>
+        </form>
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          <button type="button" data-yt-chip="Bollywood lofi playlist" class="yt-chip px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 border border-white/10 text-[11px] font-semibold text-slate-300 shrink-0">🎵 Bollywood Lofi</button>
+          <button type="button" data-yt-chip="Chatpate Hindi songs playlist" class="yt-chip px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 border border-white/10 text-[11px] font-semibold text-slate-300 shrink-0">🔥 Chatpate Hits</button>
+          <button type="button" data-yt-chip="Arijit Singh best songs" class="yt-chip px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 border border-white/10 text-[11px] font-semibold text-slate-300 shrink-0">🎤 Arijit Singh</button>
+          <button type="button" data-yt-chip="Punjabi hits 2026" class="yt-chip px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 border border-white/10 text-[11px] font-semibold text-slate-300 shrink-0">🎧 Punjabi Hits</button>
+          <button type="button" data-yt-chip="Late night chill Hindi songs" class="yt-chip px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 border border-white/10 text-[11px] font-semibold text-slate-300 shrink-0">🌙 3 AM Vibes</button>
+          <button type="button" data-yt-chip="90s Bollywood evergreen songs" class="yt-chip px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 border border-white/10 text-[11px] font-semibold text-slate-300 shrink-0">📻 90s Hindi</button>
+        </div>
+      </div>
+
+      <!-- Search Results Scroll Container -->
+      <div id="ytSearchResults" class="flex-1 overflow-y-auto p-3 space-y-2.5">
+        <div class="text-center py-10 space-y-2 text-xs text-slate-400">
+          <div class="text-3xl">🎬</div>
+          <div class="font-bold text-slate-200">Search YouTube &amp; tap + Add to build your playlist</div>
+          <div>You can add multiple songs without leaving your voice call!</div>
+        </div>
+      </div>
+
+      <!-- Bottom Quick Paste Helper -->
+      <div class="px-3.5 py-2.5 bg-slate-950/90 border-t border-white/10 flex items-center justify-between gap-2 text-[11px] text-slate-400 shrink-0">
+        <span class="truncate">Tip: Paste any YouTube link directly above to add instantly</span>
+        <a id="ytOpenExternalLink" href="https://m.youtube.com" target="_blank" rel="noopener noreferrer" class="text-cyan-300 hover:underline font-bold shrink-0">Open YouTube ↗</a>
       </div>
     </div>
   </div>
@@ -1336,6 +1596,19 @@
           <button id="recoverAccountBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white">Recover</button>
         </div>
       </div>
+
+      <!-- Cross-Network VC & TURN Relay Booster -->
+      <div class="p-3.5 rounded-xl bg-slate-900/90 border border-cyan-500/25 space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-bold text-cyan-300">📡 Cross-Network TURN Relay</span>
+          <span id="turnStatusText" class="text-[10px] font-bold text-amber-300">STUN Direct (Add Free TURN for 4G↔5G)</span>
+        </div>
+        <p class="text-[10px] text-slate-400 leading-relaxed">Same-network &amp; normal Wi-Fi/4G work out of the box via STUN. For strict mobile-to-mobile CGNAT (Jio ↔ Airtel), grab a free 20 GB/mo Open Relay URL from <a href="https://www.metered.ca/tools/openrelay/" target="_blank" rel="noopener noreferrer" class="text-cyan-300 underline">metered.ca/tools/openrelay</a> and paste it below:</p>
+        <div class="flex gap-2">
+          <input id="customTurnUrlInput" type="url" placeholder="https://yourapp.metered.live/api/v1/turn/credentials?apiKey=..." class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-white/10 text-[11px] text-white" />
+          <button id="saveTurnUrlBtn" type="button" class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-xs font-bold text-white shrink-0">Save</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1427,13 +1700,68 @@
     const ROOM_ADMIN_MS = 5 * 60 * 1000; // 5 minutes
     const MAX_ACCOUNTS_PER_DEVICE = 4;
 
+    // Optional: Paste your FREE Metered Open Relay TURN API URL (20 GB/mo free) for strict 4G/5G CGNAT:
+    // Get one free at https://www.metered.ca/tools/openrelay/ -> e.g.
+    // 'https://YOURAPP.metered.live/api/v1/turn/credentials?apiKey=YOUR_KEY'
+    const METERED_TURN_CREDENTIALS_URL = '';
+
+    const BASE_STUN_SERVERS = [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun2.l.google.com:19302' },
+      { urls: 'stun:stun.cloudflare.com:3478' }
+    ];
+
     const RTC_CONFIG = {
-      iceServers: [
-        { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' },
-        { urls: 'stun:stun2.l.google.com:19302' }
-      ]
+      iceCandidatePoolSize: 10,
+      bundlePolicy: 'max-bundle',
+      rtcpMuxPolicy: 'require',
+      iceServers: [...BASE_STUN_SERVERS]
     };
+
+    let activeTurnConfig = [];
+    let turnReadyLabel = 'STUN Direct';
+
+    // Load real personal TURN credentials when configured (dead shared OpenRelay credentials removed so ICE never stalls!)
+    async function loadFreeTurnServers() {
+      let customTurns = [];
+      let url = METERED_TURN_CREDENTIALS_URL;
+      try {
+        if (!url) url = localStorage.getItem('ss_turn_api_url') || '';
+      } catch (_) {}
+
+      if (url && url.startsWith('http')) {
+        try {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 4000);
+          const resp = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+          clearTimeout(t);
+          if (resp.ok) {
+            const servers = await resp.json();
+            if (Array.isArray(servers) && servers.length > 0) {
+              customTurns = servers.filter(s => {
+                const u = Array.isArray(s.urls) ? s.urls.join(',') : String(s.urls || '');
+                return u.includes('turn:') || u.includes('turns:');
+              });
+            }
+          }
+        } catch (_) {}
+      }
+
+      activeTurnConfig = customTurns;
+      RTC_CONFIG.iceServers = [...BASE_STUN_SERVERS, ...activeTurnConfig];
+      turnReadyLabel = customTurns.length > 0 ? 'TURN Relay Active' : 'STUN Direct';
+      const turnEl = document.getElementById('turnStatusText');
+      if (turnEl) {
+        if (customTurns.length > 0) {
+          turnEl.textContent = '🟢 TURN Relay Active';
+          turnEl.className = 'text-[10px] font-bold text-emerald-300';
+        } else {
+          turnEl.textContent = '🟡 STUN Direct (Add Free TURN for 4G↔5G)';
+          turnEl.className = 'text-[10px] font-bold text-amber-300';
+        }
+      }
+    }
 
     // Encoded administrator signature (never exposed in plain text)
     const ADMIN_KEY_SIG = [85, 58, 105, 124, 115, 71, 90, 123, 104, 123, 112, 118, 117, 43, 63, 57, 116, 87, 40];
@@ -1711,221 +2039,83 @@
     }
 
     // ----------------------------------------------------------------
-    // 3. TRANSPORT LAYER (MQTT CLOUD SYNC + PEERJS VOICE ENGINE)
+    // 3. TRANSPORT LAYER (TRYSTERO v0.27.0 SERVERLESS P2P WEBRTC)
     // ----------------------------------------------------------------
     const localTabId = 'peer_' + Math.random().toString(36).slice(2, 10);
 
-    // Realtime MQTT-over-WSS state (bypasses iOS/mobile CGNAT for instant presence & chat)
-    const mqttState = {
-      client: null,
-      connected: false,
-      brokerIndex: 0,
-      brokers: [
-        'wss://broker.emqx.io:8084/mqtt',
-        'wss://broker.hivemq.com:8884/mqtt'
-      ],
-      rooms: new Map() // topicBase -> { onRawMessage, announceJoin }
-    };
+    // Prefer @trystero-p2p/mqtt (works reliably across Jio/Airtel/Wi-Fi with fast trickle ICE)
+    const TRYSTERO_CDN_URLS = [
+      'https://esm.run/@trystero-p2p/mqtt@0.27.0',
+      'https://esm.sh/@trystero-p2p/mqtt@0.27.0',
+      'https://esm.run/trystero@0.27.0',
+      'https://esm.sh/trystero@0.27.0'
+    ];
 
-    // PeerJS State for WebRTC Voice Calls & Local Screening Streams
-    const peerJsState = {
-      peer: null,
-      id: null,
+    const trysteroState = {
+      joinRoom: null,
+      setRelayConnectivity: null,
+      loading: false,
       ready: false,
-      stationAudioCalls: new Map(),      // outgoing: remotePeerJsId -> MediaConnection
-      incomingAudioCalls: new Map(),     // incoming: remotePeerJsId -> MediaConnection
-      stationScreenCalls: new Map(),     // remotePeerJsId -> MediaConnection
-      strangerCall: null
+      failed: false,
+      sourceLabel: 'Trystero P2P',
+      activeWrappers: new Set(),        // active proxy room wrappers
+      activeRealRooms: new Map()        // dedupeKey -> real Trystero room (0.27 throws on duplicate active join)
     };
 
     function updateNetworkStatusLabel() {
       const statusEl = document.getElementById('p2pStatusText');
       if (!statusEl) return;
-      if (mqttState.connected && peerJsState.ready) {
-        statusEl.textContent = 'Live Cloud + PeerJS VC';
-      } else if (mqttState.connected) {
-        statusEl.textContent = 'Live Cloud Sync';
-      } else if (peerJsState.ready) {
-        statusEl.textContent = 'PeerJS Voice Live';
+      if (trysteroState.ready) {
+        const peerCount = (typeof stationState !== 'undefined' && stationState.roomId)
+          ? stationState.peers.size
+          : (typeof peerRoomMap !== 'undefined' ? peerRoomMap.size : 0);
+        statusEl.textContent = peerCount > 0
+          ? `${trysteroState.sourceLabel} • ${peerCount} live`
+          : `${trysteroState.sourceLabel} Live`;
+      } else if (trysteroState.loading) {
+        statusEl.textContent = 'Connecting Trystero...';
+      } else if (trysteroState.failed) {
+        statusEl.textContent = 'Local Tab Mode (Offline)';
       } else {
-        statusEl.textContent = 'Live Voice Network';
+        statusEl.textContent = 'Trystero P2P Network';
       }
     }
 
     function isWebSocketBlocked() {
-      try {
-        const ws = new WebSocket('wss://broker.emqx.io:8084/mqtt');
-        ws.close();
-        return false;
-      } catch (_) {
-        return true;
-      }
+      return typeof WebSocket === 'undefined';
     }
 
-    function hashRoomKey(roomId, password) {
-      const raw = password ? `${roomId}::${password}` : roomId;
-      if (!password) return encodeURIComponent(roomId);
-      let h = 2166136261;
-      for (let i = 0; i < raw.length; i++) {
-        h ^= raw.charCodeAt(i);
-        h = Math.imul(h, 16777619);
-      }
-      return `${encodeURIComponent(roomId)}-p${(h >>> 0).toString(36)}`;
-    }
-
-    // Unlock audio playback on iOS Safari after any tap/click
+    // Unlock audio playback on iOS Safari & Android Chrome after any tap/click
+    let _audioCtxUnlocked = false;
     function unlockIosAudioElements() {
       try {
         if (stationState?.audioCtx && stationState.audioCtx.state === 'suspended') {
           stationState.audioCtx.resume().catch(() => {});
         }
-        stationState?.peers?.forEach(p => {
-          if (p.audioEl && p.audioEl.paused) p.audioEl.play().catch(() => {});
-        });
-        if (strangerState?.remoteAudio && strangerState.remoteAudio.paused) {
-          strangerState.remoteAudio.play().catch(() => {});
+        if (!_audioCtxUnlocked && (window.AudioContext || window.webkitAudioContext)) {
+          if (!stationState.audioCtx) {
+            stationState.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          if (stationState.audioCtx.state === 'suspended') {
+            stationState.audioCtx.resume().catch(() => {});
+          }
+          _audioCtxUnlocked = true;
         }
+        let anyBlocked = false;
+        stationState?.peers?.forEach(p => {
+          if (p.audioEl && p.audioEl.paused && p.audioEl.srcObject) {
+            p.audioEl.play().catch(() => { anyBlocked = true; });
+          }
+        });
+        if (strangerState?.remoteAudio && strangerState.remoteAudio.paused && strangerState.remoteAudio.srcObject) {
+          strangerState.remoteAudio.play().catch(() => { anyBlocked = true; });
+        }
+        const banner = document.getElementById('audioUnlockBanner');
+        if (banner && !anyBlocked) banner.classList.add('hidden');
       } catch (_) {}
     }
     window.addEventListener('touchstart', unlockIosAudioElements, { passive: true });
     window.addEventListener('click', unlockIosAudioElements, { passive: true });
-
-    /**
-     * Initializes the PeerJS client using the free PeerServer Cloud
-     * (0.peerjs.com) + Google STUN servers for GitHub Pages VC.
-     */
-    function initPeerJsEngine() {
-      if (isWebSocketBlocked() || typeof window.Peer !== 'function') {
-        return;
-      }
-      try {
-        const peer = new window.Peer(undefined, {
-          config: RTC_CONFIG,
-          debug: 1
-        });
-        peerJsState.peer = peer;
-
-        peer.on('open', (id) => {
-          peerJsState.id = id;
-          peerJsState.ready = true;
-          updateNetworkStatusLabel();
-          if (stationState.profileAction) {
-            safeSend(stationState.profileAction, getMyStationPresence());
-          }
-        });
-
-        // Handle incoming PeerJS WebRTC voice & screening calls
-        peer.on('call', (call) => {
-          const meta = call.metadata || {};
-          const kind = meta.kind || 'audio';
-
-          // 1) Random Stranger 1-on-1 Voice Call
-          if (kind === 'stranger') {
-            if (!strangerState.callRoom) { call.close(); return; }
-            if (peerJsState.strangerCall && peerJsState.strangerCall !== call) {
-              try { peerJsState.strangerCall.close(); } catch (_) {}
-            }
-            peerJsState.strangerCall = call;
-            call.answer(strangerState.localStream || undefined);
-            call.on('stream', (remoteStream) => attachStrangerRemoteStream(remoteStream));
-            call.on('close', () => {
-              if (peerJsState.strangerCall === call) peerJsState.strangerCall = null;
-            });
-            return;
-          }
-
-          if (meta.roomId && stationState.roomId && meta.roomId !== stationState.roomId) {
-            call.close();
-            return;
-          }
-
-          // 2) Station Local Video Screening Call
-          if (kind === 'screen') {
-            call.answer();
-            peerJsState.stationScreenCalls.set(call.peer, call);
-            call.on('stream', (remoteStream) => {
-              attachStationRemoteStream(meta.senderPeerId || call.peer, remoteStream, { kind: 'screen' });
-            });
-            call.on('close', () => peerJsState.stationScreenCalls.delete(call.peer));
-            return;
-          }
-
-          // 3) Station Group Voice Call (answer with our mic if on stage, else listen-only)
-          call.answer(stationState.onStage && stationState.localAudioStream ? stationState.localAudioStream : undefined);
-          peerJsState.incomingAudioCalls.set(call.peer, call);
-          call.on('stream', (remoteStream) => {
-            const matchedPid = findStationPeerIdByPeerJsId(call.peer) || meta.senderPeerId || call.peer;
-            attachStationRemoteStream(matchedPid, remoteStream, { kind: 'audio' });
-          });
-          call.on('close', () => peerJsState.incomingAudioCalls.delete(call.peer));
-        });
-
-        peer.on('disconnected', () => {
-          peerJsState.ready = false;
-          try { peer.reconnect(); } catch (_) {}
-        });
-
-        peer.on('error', () => {});
-      } catch (_) {}
-    }
-
-    function findStationPeerIdByPeerJsId(remotePeerJsId) {
-      for (const [pid, p] of stationState.peers.entries()) {
-        if (p.peerJsId === remotePeerJsId) return pid;
-      }
-      return null;
-    }
-
-    function callStationPeerViaPeerJs(remotePeerJsId, stream, kind = 'audio') {
-      if (!peerJsState.ready || !peerJsState.peer || !remotePeerJsId || remotePeerJsId === peerJsState.id || !stream) return;
-      const callMap = kind === 'screen' ? peerJsState.stationScreenCalls : peerJsState.stationAudioCalls;
-      if (callMap.has(remotePeerJsId)) return;
-      try {
-        const call = peerJsState.peer.call(remotePeerJsId, stream, {
-          metadata: {
-            kind,
-            roomId: stationState.roomId,
-            senderPeerId: localTabId,
-            userId: myUserId(),
-            name: myProfile.name
-          }
-        });
-        if (!call) return;
-        callMap.set(remotePeerJsId, call);
-        call.on('stream', (remoteStream) => {
-          const matchedPid = findStationPeerIdByPeerJsId(remotePeerJsId) || remotePeerJsId;
-          attachStationRemoteStream(matchedPid, remoteStream, { kind });
-        });
-        call.on('close', () => callMap.delete(remotePeerJsId));
-        call.on('error', () => callMap.delete(remotePeerJsId));
-      } catch (_) {}
-    }
-
-    function callAllStationPeersViaPeerJs(stream, kind = 'audio') {
-      if (!peerJsState.ready || !stream) return;
-      stationState.peers.forEach((p) => {
-        if (p.peerJsId) callStationPeerViaPeerJs(p.peerJsId, stream, kind);
-      });
-    }
-
-    function closePeerJsCalls(scope = 'all') {
-      if (scope === 'all' || scope === 'audio') {
-        peerJsState.stationAudioCalls.forEach(c => { try { c.close(); } catch (_) {} });
-        peerJsState.stationAudioCalls.clear();
-        peerJsState.incomingAudioCalls.forEach(c => { try { c.close(); } catch (_) {} });
-        peerJsState.incomingAudioCalls.clear();
-      }
-      if (scope === 'all' || scope === 'screen') {
-        peerJsState.stationScreenCalls.forEach(c => { try { c.close(); } catch (_) {} });
-        peerJsState.stationScreenCalls.clear();
-      }
-      if (scope === 'all' || scope === 'stranger') {
-        if (peerJsState.strangerCall) {
-          try { peerJsState.strangerCall.close(); } catch (_) {}
-          peerJsState.strangerCall = null;
-        }
-      }
-    }
 
     function createLocalFallbackRoom(roomId) {
       const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(`ss_ch_${roomId}`) : null;
@@ -1977,172 +2167,327 @@
     }
 
     async function initTransportLayer() {
-      if (isWebSocketBlocked() || typeof window.mqtt === 'undefined') {
+      if (trysteroState.ready || trysteroState.loading) return;
+      if (isWebSocketBlocked()) {
+        trysteroState.failed = true;
+        updateNetworkStatusLabel();
+        trysteroState.activeWrappers.forEach(w => w._attachFallback());
         return;
       }
-      return new Promise((resolve) => {
-        let settled = false;
-        const connectBroker = (idx) => {
-          if (idx >= mqttState.brokers.length) {
-            if (!settled) { settled = true; resolve(); }
+
+      trysteroState.loading = true;
+      updateNetworkStatusLabel();
+
+      // Load optional free Metered TURN relay credentials before opening rooms
+      await loadFreeTurnServers();
+
+      for (const url of TRYSTERO_CDN_URLS) {
+        try {
+          const mod = await import(url);
+          if (mod && typeof mod.joinRoom === 'function') {
+            trysteroState.joinRoom = mod.joinRoom;
+            trysteroState.setRelayConnectivity = typeof mod.setRelayConnectivity === 'function' ? mod.setRelayConnectivity : null;
+            trysteroState.ready = true;
+            trysteroState.loading = false;
+            trysteroState.failed = false;
+            trysteroState.sourceLabel = url.includes('mqtt') ? 'Trystero MQTT' : 'Trystero P2P';
+            updateNetworkStatusLabel();
+            // Upgrade every room joined while Trystero was still loading
+            trysteroState.activeWrappers.forEach(w => w._attachTrystero());
             return;
           }
-          const url = mqttState.brokers[idx];
-          try {
-            const client = window.mqtt.connect(url, {
-              clientId: 'ss_' + localTabId + '_' + Math.random().toString(16).slice(2, 6),
-              clean: true,
-              connectTimeout: 6000,
-              reconnectPeriod: 3000,
-              keepalive: 30
-            });
-            mqttState.client = client;
-
-            const fallbackTimer = setTimeout(() => {
-              if (!mqttState.connected) {
-                try { client.end(true); } catch (_) {}
-                connectBroker(idx + 1);
-              }
-            }, 6500);
-
-            client.on('connect', () => {
-              clearTimeout(fallbackTimer);
-              mqttState.connected = true;
-              updateNetworkStatusLabel();
-              // Subscribe & announce for any rooms joined before connection finished
-              mqttState.rooms.forEach((handler, topicBase) => {
-                client.subscribe(`${topicBase}/msg`, { qos: 0 });
-                handler.announceJoin();
-              });
-              if (!settled) { settled = true; resolve(); }
-            });
-
-            client.on('message', (topic, buf) => {
-              try {
-                const topicBase = topic.endsWith('/msg') ? topic.slice(0, -4) : topic;
-                const handler = mqttState.rooms.get(topicBase);
-                if (!handler) return;
-                const msg = JSON.parse(buf.toString());
-                handler.onRawMessage(msg);
-              } catch (_) {}
-            });
-
-            client.on('offline', () => {
-              mqttState.connected = false;
-              updateNetworkStatusLabel();
-            });
-          } catch (_) {
-            connectBroker(idx + 1);
-          }
-        };
-        connectBroker(0);
-      });
-    }
-
-    function connectRoom(config, roomId) {
-      if (isWebSocketBlocked() || typeof window.mqtt === 'undefined') {
-        return createLocalFallbackRoom(roomId);
+        } catch (err) {
+          console.warn('[Trystero] CDN failed, trying next:', url, err);
+        }
       }
 
-      const roomKey = hashRoomKey(roomId, config?.password || null);
-      const topicBase = `spacestation/${APP_ID}/${roomKey}`;
-      const actionHandlers = new Map();
+      trysteroState.loading = false;
+      trysteroState.failed = true;
+      updateNetworkStatusLabel();
+      trysteroState.activeWrappers.forEach(w => w._attachFallback());
+      showToast('⚠️ Could not reach Trystero relays. Check internet connection.', 'error');
+    }
+
+    /**
+     * Connects to a Trystero v0.27.0 room (with seamless async attach if the user
+     * enters a station before the CDN import finishes). Normalizes all Trystero
+     * 0.27.0 event payloads ({ peerId, userId, metadata }) cleanly.
+     */
+    function connectRoom(config, roomId) {
+      const appId = config?.appId || APP_ID;
+      const dedupeKey = `${appId}::${roomId}`;
+      const actionMap = new Map(); // name -> { handlers: [], realAction: null, pendingSends: [] }
       const joinCbs = [];
       const leaveCbs = [];
       const streamCbs = [];
-      const knownPeers = new Map(); // peerId -> lastSeenTs
+      const activeStreams = new Map(); // MediaStream -> options
+      const pushedStreamPeers = new Map(); // MediaStream -> Set<peerId> (prevents duplicate addStream glare!)
+      let realRoom = null;
+      let isFallback = false;
+      let left = false;
+      let natToastShown = false;
 
-      const publish = (obj) => {
-        if (!mqttState.client || !mqttState.connected) return;
+      const normalizePeerId = (ctx) => {
+        if (typeof ctx === 'string') return ctx;
+        return ctx?.peerId || ctx?.userId || 'peer';
+      };
+
+      const pushStreamOnceToPeer = (r, stream, opts, pid) => {
+        if (!r || !stream || !pid || typeof r.addStream !== 'function') return;
+        let sentSet = pushedStreamPeers.get(stream);
+        if (!sentSet) {
+          sentSet = new Set();
+          pushedStreamPeers.set(stream, sentSet);
+        }
+        if (sentSet.has(pid)) return;
+        sentSet.add(pid);
         try {
-          mqttState.client.publish(`${topicBase}/msg`, JSON.stringify(obj), { qos: 0 });
-        } catch (_) {}
-      };
-
-      const markPeerSeen = (pid) => {
-        if (!pid || pid === localTabId) return;
-        const isNew = !knownPeers.has(pid);
-        knownPeers.set(pid, Date.now());
-        if (isNew) {
-          joinCbs.forEach(cb => cb({ peerId: pid }));
-        }
-      };
-
-      const onRawMessage = (msg) => {
-        if (!msg || !msg.from || msg.from === localTabId) return;
-        if (msg.target && msg.target !== localTabId) return;
-
-        if (msg.sys === 'leave') {
-          if (knownPeers.has(msg.from)) {
-            knownPeers.delete(msg.from);
-            leaveCbs.forEach(cb => cb({ peerId: msg.from }));
+          const res = r.addStream(stream, { ...(opts || {}), target: pid });
+          if (res && typeof res.catch === 'function') {
+            res.catch(() => { sentSet.delete(pid); });
           }
-          return;
-        }
-
-        markPeerSeen(msg.from);
-
-        if (msg.sys === 'join') {
-          publish({ sys: 'hello', from: localTabId, target: msg.from });
-          return;
-        }
-        if (msg.sys === 'hello' || msg.sys === 'ping') {
-          return;
-        }
-        if (msg.action && actionHandlers.has(msg.action)) {
-          actionHandlers.get(msg.action).forEach(cb => cb(msg.payload, { peerId: msg.from }));
+        } catch (_) {
+          sentSet.delete(pid);
         }
       };
 
-      const announceJoin = () => {
-        publish({ sys: 'join', from: localTabId });
-      };
+      const bindRealRoom = (r) => {
+        realRoom = r;
 
-      mqttState.rooms.set(topicBase, { onRawMessage, announceJoin });
+        if (typeof r.onError === 'function') {
+          try {
+            r.onError((err) => {
+              console.warn('[Trystero Room Error]', roomId, err?.code || err);
+              if (err?.code === 'peer-connect-failed' && !natToastShown && roomId.startsWith('station-')) {
+                natToastShown = true;
+                showToast('⚠️ Strict 4G/5G NAT blocked a peer. Tap 🔄 Sync P2P or add free Metered TURN.', 'error');
+              }
+            });
+          } catch (_) {}
+        }
 
-      if (mqttState.client && mqttState.connected) {
-        mqttState.client.subscribe(`${topicBase}/msg`, { qos: 0 });
-        setTimeout(announceJoin, 80);
-      }
+        // Bind join / leave / stream listeners (pass { replay: true } in Trystero 0.27.0)
+        const onJoinWrapper = (ctx) => {
+          const pid = normalizePeerId(ctx);
+          if (!pid) return;
+          // Push any active local audio/video streams ONCE to the newly joined peer
+          activeStreams.forEach((opts, stream) => {
+            pushStreamOnceToPeer(r, stream, opts, pid);
+          });
+          joinCbs.forEach(cb => cb({ peerId: pid }));
+          updateNetworkStatusLabel();
+        };
 
-      // Heartbeat every 12s & prune disconnected peers after 35s
-      const heartbeatTimer = setInterval(() => {
-        if (mqttState.connected) publish({ sys: 'ping', from: localTabId });
-        const now = Date.now();
-        knownPeers.forEach((ts, pid) => {
-          if (now - ts > 35000) {
-            knownPeers.delete(pid);
-            leaveCbs.forEach(cb => cb({ peerId: pid }));
+        const onLeaveWrapper = (ctx) => {
+          const pid = normalizePeerId(ctx);
+          if (!pid) return;
+          pushedStreamPeers.forEach(set => set.delete(pid));
+          leaveCbs.forEach(cb => cb({ peerId: pid }));
+          updateNetworkStatusLabel();
+        };
+
+        const onStreamWrapper = (stream, ctx, legacyMeta) => {
+          const pid = normalizePeerId(ctx);
+          const meta = (typeof ctx === 'object' && ctx !== null)
+            ? (ctx.metadata || {})
+            : (legacyMeta || {});
+          streamCbs.forEach(cb => cb(stream, pid, meta));
+        };
+
+        try { r.onPeerJoin(onJoinWrapper, { replay: true }); } catch (_) { try { r.onPeerJoin(onJoinWrapper); } catch (_) {} }
+        try { r.onPeerLeave(onLeaveWrapper); } catch (_) {}
+        try { r.onPeerStream(onStreamWrapper, { replay: true }); } catch (_) { try { r.onPeerStream(onStreamWrapper); } catch (_) {} }
+
+        // Bind all registered actions & flush any queued broadcasts
+        actionMap.forEach((entry, name) => {
+          const realAct = r.makeAction(name);
+          entry.realAction = realAct;
+          realAct.onMessage((data, ctx) => {
+            const pid = normalizePeerId(ctx);
+            entry.handlers.forEach(cb => cb(data, { peerId: pid }));
+          });
+          if (entry.pendingSends.length > 0) {
+            const queue = entry.pendingSends.splice(0, entry.pendingSends.length);
+            queue.forEach(({ payload, opts }) => {
+              try {
+                const res = realAct.send(payload, opts);
+                if (res && typeof res.catch === 'function') res.catch(() => {});
+              } catch (_) {}
+            });
           }
         });
-      }, 12000);
 
-      return {
+        // Push any local streams added before Trystero finished attaching
+        activeStreams.forEach((opts, stream) => {
+          try {
+            const res = r.addStream(stream, opts);
+            if (res && typeof res.catch === 'function') res.catch(() => {});
+          } catch (_) {}
+        });
+      };
+
+      const wrapper = {
+        _attachTrystero() {
+          if (left || realRoom || !trysteroState.joinRoom) return;
+          // Trystero 0.27.0 throws if (appId, roomId) is already active — leave stale instance first
+          const prev = trysteroState.activeRealRooms.get(dedupeKey);
+          if (prev) {
+            try { prev.leave(); } catch (_) {}
+            trysteroState.activeRealRooms.delete(dedupeKey);
+          }
+          try {
+            const joinCfg = {
+              appId,
+              rtcConfig: config?.rtcConfig || RTC_CONFIG,
+              trickleIce: true,
+              relayConfig: { redundancy: 4 },
+              identity: 'none'
+            };
+            if (activeTurnConfig.length > 0) joinCfg.turnConfig = activeTurnConfig;
+            if (config?.password) joinCfg.password = config.password;
+            const r = trysteroState.joinRoom(joinCfg, roomId);
+            trysteroState.activeRealRooms.set(dedupeKey, r);
+            bindRealRoom(r);
+          } catch (err) {
+            console.warn('[Trystero joinRoom failed]', roomId, err);
+            this._attachFallback();
+          }
+        },
+        _attachFallback() {
+          if (left || realRoom) return;
+          isFallback = true;
+          bindRealRoom(createLocalFallbackRoom(roomId));
+        },
         makeAction(name) {
-          if (!actionHandlers.has(name)) actionHandlers.set(name, []);
+          let entry = actionMap.get(name);
+          if (!entry) {
+            entry = { handlers: [], realAction: null, pendingSends: [] };
+            actionMap.set(name, entry);
+            if (realRoom) {
+              const realAct = realRoom.makeAction(name);
+              entry.realAction = realAct;
+              realAct.onMessage((data, ctx) => {
+                const pid = normalizePeerId(ctx);
+                entry.handlers.forEach(cb => cb(data, { peerId: pid }));
+              });
+            }
+          }
           return {
-            send(payload, opts = {}) {
-              publish({ action: name, payload, from: localTabId, target: opts?.target || null });
+            send(payload, opts) {
+              if (left) return;
+              if (entry.realAction) {
+                try {
+                  const res = entry.realAction.send(payload, opts);
+                  if (res && typeof res.catch === 'function') res.catch(() => {});
+                } catch (_) {}
+              } else {
+                if (entry.pendingSends.length > 25) entry.pendingSends.shift();
+                entry.pendingSends.push({ payload, opts });
+              }
             },
             onMessage(cb) {
-              actionHandlers.get(name).push(cb);
+              entry.handlers.push(cb);
             }
           };
         },
         onPeerJoin(cb) { joinCbs.push(cb); },
         onPeerLeave(cb) { leaveCbs.push(cb); },
         onPeerStream(cb) { streamCbs.push(cb); },
-        addStream() {},
-        removeStream() {},
-        leave() {
-          clearInterval(heartbeatTimer);
-          publish({ sys: 'leave', from: localTabId });
-          mqttState.rooms.delete(topicBase);
-          if (mqttState.client && mqttState.connected) {
-            try { mqttState.client.unsubscribe(`${topicBase}/msg`); } catch (_) {}
+        addStream(stream, opts) {
+          if (left || !stream) return;
+          const cleanOpts = { ...(opts || {}) };
+          const targetPid = cleanOpts.target || null;
+          delete cleanOpts.target;
+          activeStreams.set(stream, cleanOpts);
+          if (realRoom && typeof realRoom.addStream === 'function') {
+            if (targetPid) {
+              pushStreamOnceToPeer(realRoom, stream, cleanOpts, targetPid);
+            } else {
+              try {
+                // Broadcast to all currently connected peers and mark them as pushed
+                const peersObj = typeof realRoom.getPeers === 'function' ? realRoom.getPeers() : null;
+                if (peersObj && typeof peersObj === 'object') {
+                  Object.keys(peersObj).forEach(pid => pushStreamOnceToPeer(realRoom, stream, cleanOpts, pid));
+                } else {
+                  const res = realRoom.addStream(stream, cleanOpts);
+                  if (res && typeof res.catch === 'function') res.catch(() => {});
+                }
+              } catch (_) {}
+            }
           }
+        },
+        getPeerConnections() {
+          // Trystero v0.27.0 returns { [peerId]: { userId, connection, direct, hops, roles } }
+          // Unwrap `.connection` so callers always receive real RTCPeerConnection instances!
+          const out = {};
+          try {
+            if (realRoom && typeof realRoom.getPeers === 'function') {
+              const p = realRoom.getPeers();
+              if (p && typeof p === 'object') {
+                Object.entries(p).forEach(([pid, entry]) => {
+                  const conn = (entry && typeof entry === 'object' && entry.connection) ? entry.connection : entry;
+                  if (conn) out[pid] = conn;
+                });
+              }
+            }
+          } catch (_) {}
+          return out;
+        },
+        resyncStreams() {
+          if (left || !realRoom || typeof realRoom.addStream !== 'function') return;
+          pushedStreamPeers.clear();
+          const peersObj = this.getPeerConnections();
+          const pids = Object.keys(peersObj);
+          activeStreams.forEach((opts, stream) => {
+            if (pids.length > 0) {
+              pids.forEach(pid => pushStreamOnceToPeer(realRoom, stream, opts, pid));
+            } else {
+              try {
+                const res = realRoom.addStream(stream, opts);
+                if (res && typeof res.catch === 'function') res.catch(() => {});
+              } catch (_) {}
+            }
+          });
+          setTimeout(() => applyWebRtcMediaQoS(this), 400);
+        },
+        removeStream(stream, opts) {
+          if (!stream) return;
+          activeStreams.delete(stream);
+          pushedStreamPeers.delete(stream);
+          if (realRoom && typeof realRoom.removeStream === 'function') {
+            try {
+              const res = realRoom.removeStream(stream, opts);
+              if (res && typeof res.catch === 'function') res.catch(() => {});
+            } catch (_) {}
+          }
+        },
+        leave() {
+          left = true;
+          activeStreams.clear();
+          pushedStreamPeers.clear();
+          trysteroState.activeWrappers.delete(wrapper);
+          if (realRoom) {
+            try { realRoom.leave(); } catch (_) {}
+            if (!isFallback && trysteroState.activeRealRooms.get(dedupeKey) === realRoom) {
+              trysteroState.activeRealRooms.delete(dedupeKey);
+            }
+            realRoom = null;
+          }
+          updateNetworkStatusLabel();
         }
       };
+
+      trysteroState.activeWrappers.add(wrapper);
+
+      if (trysteroState.ready) {
+        wrapper._attachTrystero();
+      } else if (trysteroState.failed) {
+        wrapper._attachFallback();
+      } else {
+        initTransportLayer();
+      }
+
+      return wrapper;
     }
 
     function safeSend(action, payload, opts) {
@@ -2152,6 +2497,286 @@
           if (res && typeof res.catch === 'function') res.catch(() => {});
         }
       } catch (_) {}
+    }
+
+    // Cap local video sender bitrate so screening NEVER chokes or drops Voice Call on 4G/5G!
+    function applyWebRtcMediaQoS(roomWrapper) {
+      try {
+        if (!roomWrapper || typeof roomWrapper.getPeerConnections !== 'function') return;
+        const pcs = roomWrapper.getPeerConnections();
+        Object.values(pcs).forEach(pc => {
+          if (!pc || typeof pc.getSenders !== 'function') return;
+          pc.getSenders().forEach(sender => {
+            if (!sender.track || typeof sender.getParameters !== 'function') return;
+            try {
+              const params = sender.getParameters();
+              if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
+              if (sender.track.kind === 'video') {
+                params.encodings[0].maxBitrate = 850000;   // 850 kbps cap for smooth multi-peer mobile screening
+                params.encodings[0].maxFramerate = 24;
+                params.encodings[0].scaleResolutionDownBy = 1.5;
+                if ('priority' in params.encodings[0]) params.encodings[0].priority = 'low';
+              } else if (sender.track.kind === 'audio') {
+                params.encodings[0].maxBitrate = 48000;    // 48 kbps crisp Opus voice
+                if ('priority' in params.encodings[0]) params.encodings[0].priority = 'high';
+              }
+              sender.setParameters(params).catch(() => {});
+            } catch (_) {}
+          });
+        });
+      } catch (_) {}
+    }
+
+    // ----------------------------------------------------------------
+    // 3B. ZERO-NAT GLOBAL LIVE BUS (PUBLIC WSS BROKERS)
+    // Lets users on ANY network (Jio, Airtel, Wi-Fi, VPN, College) see
+    // live stations, custom rooms, & sync chat/screening immediately!
+    // ----------------------------------------------------------------
+    const LIVE_BUS_BROKERS = [
+      'wss://broker.emqx.io:8084/mqtt',
+      'wss://broker.hivemq.com:8884/mqtt',
+      'wss://test.mosquitto.org:8081/mqtt'
+    ];
+    const LIVE_BUS_PREFIX = 'spacestation/live2026v3';
+    const liveBus = {
+      client: null,
+      connected: false,
+      brokerIdx: 0,
+      subscribedRoomTopic: null,
+      liveUsers: new Map(),      // userId -> { userId, name, emoji, roomId, roomName, roomCode, roomEmoji, isPrivate, onStage, screeningTitle, ts }
+      seenMsgIds: new Set()
+    };
+
+    function markSeenMsgId(id) {
+      if (!id) return false;
+      if (liveBus.seenMsgIds.has(id)) return true;
+      liveBus.seenMsgIds.add(id);
+      if (liveBus.seenMsgIds.size > 300) {
+        const first = liveBus.seenMsgIds.values().next().value;
+        liveBus.seenMsgIds.delete(first);
+      }
+      return false;
+    }
+
+    function updateLiveFeedBadge() {
+      const badge = document.getElementById('liveFeedStatusBadge');
+      if (badge) {
+        badge.textContent = liveBus.connected
+          ? '📡 Global Live Feed Connected (All Networks)'
+          : '🔄 Connecting Global Live Feed...';
+      }
+      updateNetworkStatusLabel();
+    }
+
+    function publishLivePresenceToBus(explicitLeave = false) {
+      if (!liveBus.client || !liveBus.connected) return;
+      try {
+        const uid = myUserId();
+        const topic = `${LIVE_BUS_PREFIX}/live/${uid}`;
+        if (explicitLeave || !stationState.roomId) {
+          liveBus.client.publish(topic, JSON.stringify({ userId: uid, roomId: null, ts: Date.now() }), { qos: 0 });
+          return;
+        }
+        const activeScrTitle = (stationState.activeScreening && stationState.activeScreening.mode !== 'stop')
+          ? (stationState.activeScreening.title || 'Live Screening')
+          : null;
+        const payload = {
+          userId: uid,
+          name: myProfile.name,
+          emoji: myProfile.emoji,
+          roomId: stationState.roomId,
+          roomName: stationState.roomName,
+          roomCode: stationState.roomCode || 'LIVE',
+          roomEmoji: stationState.roomEmoji || '🛰️',
+          isPrivate: Boolean(stationState.isPrivate),
+          onStage: Boolean(stationState.onStage),
+          screeningTitle: activeScrTitle,
+          ts: Date.now()
+        };
+        liveBus.client.publish(topic, JSON.stringify(payload), { qos: 0 });
+      } catch (_) {}
+    }
+
+    function publishCustomStationToBus(st) {
+      if (!liveBus.client || !liveBus.connected || !st?.id) return;
+      try {
+        liveBus.client.publish(`${LIVE_BUS_PREFIX}/custom/${st.id}`, JSON.stringify({ ...st, ts: Date.now() }), { qos: 0 });
+      } catch (_) {}
+    }
+
+    function getLiveBusRoomTopicKey(roomId, password = null) {
+      if (!roomId) return null;
+      return password ? `${roomId}_${deriveUserId(roomId + '::' + password)}` : roomId;
+    }
+
+    function publishRoomBackupEvent(roomKey, evt) {
+      if (!liveBus.client || !liveBus.connected || !roomKey || !evt) return;
+      try {
+        liveBus.client.publish(`${LIVE_BUS_PREFIX}/room/${roomKey}`, JSON.stringify({
+          ...evt,
+          senderUid: myUserId(),
+          ts: Date.now()
+        }), { qos: 0 });
+      } catch (_) {}
+    }
+
+    function subscribeLiveBusRoom(roomKey) {
+      if (!liveBus.client || !liveBus.connected) return;
+      try {
+        if (liveBus.subscribedRoomTopic) {
+          liveBus.client.unsubscribe(liveBus.subscribedRoomTopic);
+          liveBus.subscribedRoomTopic = null;
+        }
+        if (roomKey) {
+          const topic = `${LIVE_BUS_PREFIX}/room/${roomKey}`;
+          liveBus.subscribedRoomTopic = topic;
+          liveBus.client.subscribe(topic);
+        }
+      } catch (_) {}
+    }
+
+    function ensureMqttScriptLoaded() {
+      if (window.mqtt && typeof window.mqtt.connect === 'function') return Promise.resolve(true);
+      return new Promise((resolve) => {
+        let checks = 0;
+        const poll = setInterval(() => {
+          checks++;
+          if (window.mqtt && typeof window.mqtt.connect === 'function') {
+            clearInterval(poll);
+            resolve(true);
+          } else if (checks > 20) {
+            clearInterval(poll);
+            const sc = document.createElement('script');
+            sc.src = 'https://unpkg.com/mqtt@5.10.3/dist/mqtt.min.js';
+            sc.async = true;
+            sc.onload = () => resolve(Boolean(window.mqtt && window.mqtt.connect));
+            sc.onerror = () => resolve(false);
+            document.head.appendChild(sc);
+          }
+        }, 150);
+      });
+    }
+
+    async function initGlobalLiveBus() {
+      if (isWebSocketBlocked()) return;
+      const loaded = await ensureMqttScriptLoaded();
+      if (!loaded) return;
+
+      const connectBroker = (idx) => {
+        const url = LIVE_BUS_BROKERS[idx % LIVE_BUS_BROKERS.length];
+        liveBus.brokerIdx = idx % LIVE_BUS_BROKERS.length;
+        try {
+          if (liveBus.client) { try { liveBus.client.end(true); } catch (_) {} }
+          const client = window.mqtt.connect(url, {
+            clientId: 'ss_' + myUserId() + '_' + Math.random().toString(36).slice(2, 6),
+            clean: true,
+            connectTimeout: 6000,
+            reconnectPeriod: 4000,
+            keepalive: 25
+          });
+          liveBus.client = client;
+
+          let failoverTimer = setTimeout(() => {
+            if (!liveBus.connected) {
+              try { client.end(true); } catch (_) {}
+              if (idx + 1 < LIVE_BUS_BROKERS.length * 2) connectBroker(idx + 1);
+            }
+          }, 6500);
+
+          client.on('connect', () => {
+            clearTimeout(failoverTimer);
+            liveBus.connected = true;
+            client.subscribe(`${LIVE_BUS_PREFIX}/live/+`);
+            client.subscribe(`${LIVE_BUS_PREFIX}/custom/+`);
+            if (stationState.liveBusRoomKey) subscribeLiveBusRoom(stationState.liveBusRoomKey);
+            publishLivePresenceToBus();
+            customStations.forEach(st => publishCustomStationToBus(st));
+            updateLiveFeedBadge();
+            renderStationsGrid();
+          });
+
+          client.on('close', () => {
+            liveBus.connected = false;
+            updateLiveFeedBadge();
+          });
+
+          client.on('message', (topic, rawPayload) => {
+            let msg = null;
+            try { msg = JSON.parse(rawPayload.toString()); } catch (_) { return; }
+            if (!msg || typeof msg !== 'object') return;
+
+            if (topic.startsWith(`${LIVE_BUS_PREFIX}/live/`)) {
+              if (!msg.userId || msg.userId === myUserId()) return;
+              if (msg.roomId) {
+                liveBus.liveUsers.set(msg.userId, { ...msg, lastSeen: Date.now() });
+                // Auto-register any custom station someone on another network is currently live in!
+                if (!PRESET_STATIONS.some(p => p.id === msg.roomId) && !customStations.has(msg.roomId) && msg.roomName) {
+                  customStations.set(msg.roomId, {
+                    id: msg.roomId,
+                    code: msg.roomCode || (msg.isPrivate ? 'LOCK' : 'USER'),
+                    name: msg.roomName,
+                    emoji: msg.roomEmoji || '🛸',
+                    cat: 'custom',
+                    isPrivate: Boolean(msg.isPrivate),
+                    desc: msg.isPrivate ? 'Password-protected private station' : 'Live community voice & screening station'
+                  });
+                }
+              } else {
+                liveBus.liveUsers.delete(msg.userId);
+              }
+              renderStationsGrid();
+            } else if (topic.startsWith(`${LIVE_BUS_PREFIX}/custom/`)) {
+              if (msg.id && msg.name && !PRESET_STATIONS.some(p => p.id === msg.id)) {
+                customStations.set(msg.id, msg);
+                renderStationsGrid();
+              }
+            } else if (stationState.liveBusRoomKey && topic === `${LIVE_BUS_PREFIX}/room/${stationState.liveBusRoomKey}`) {
+              if (msg.senderUid === myUserId()) return;
+              if (msg.kind === 'chat' && msg.mid && !markSeenMsgId(msg.mid)) {
+                if (!isPeerBanned(msg.senderUid, msg.senderUid)) {
+                  appendRoomChatMessage(msg.name || 'Guest', msg.emoji || '👤', msg.text || '', false, {
+                    peerId: msg.senderUid,
+                    userId: msg.senderUid,
+                    bubble: msg.bubble || 'default'
+                  });
+                }
+              } else if (msg.kind === 'react' && msg.mid && !markSeenMsgId(msg.mid) && msg.emoji) {
+                spawnFloatingEmoji(msg.emoji);
+              } else if (msg.kind === 'screen_sync' && msg.syncId && !markSeenMsgId(msg.syncId)) {
+                applyScreeningState(msg.payload, null);
+              } else if (msg.kind === 'screen_time' && msg.payload) {
+                applyScreeningTimeSync(msg.payload);
+              } else if (msg.kind === 'req_state' && stationState.activeScreening && stationState.activeScreening.mode !== 'stop') {
+                // Late joiner across another network asked for current screening state immediately
+                const cur = stationState.screeningQueue[stationState.screeningIndex];
+                if (!cur || !cur.hostUserId || cur.hostUserId === myUserId() || getCurrentRoomAdminUserId() === myUserId()) {
+                  publishRoomBackupEvent(stationState.liveBusRoomKey, {
+                    kind: 'screen_sync',
+                    syncId: 'sync_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                    payload: buildSyncableScreeningPayload()
+                  });
+                }
+              }
+            }
+          });
+        } catch (_) {}
+      };
+
+      connectBroker(0);
+
+      // Periodic 6s live heartbeat + 25s stale live-user cleanup
+      setInterval(() => {
+        const now = Date.now();
+        let changed = false;
+        liveBus.liveUsers.forEach((u, uid) => {
+          if (now - (u.lastSeen || 0) > 25000) {
+            liveBus.liveUsers.delete(uid);
+            changed = true;
+          }
+        });
+        if (changed) renderStationsGrid();
+        if (stationState.roomId) publishLivePresenceToBus();
+      }, 6000);
     }
 
     // ----------------------------------------------------------------
@@ -2696,15 +3321,96 @@
 
     function broadcastDirectoryPresence(roomId) {
       if (dirPresenceAction) safeSend(dirPresenceAction, { roomId });
+      publishLivePresenceToBus(!roomId);
       renderStationsGrid();
     }
 
     function renderStationsGrid() {
       const grid = document.getElementById('stationsGrid');
       const allStations = [...PRESET_STATIONS, ...Array.from(customStations.values())];
+
+      // Merge live counts from BOTH Zero-NAT Global Live Bus (all networks) & Trystero P2P
+      const roomStats = new Map(); // roomId -> { users: Set, speakers: number, screeningTitle: string|null }
+      const ensureStat = (rid) => {
+        if (!roomStats.has(rid)) roomStats.set(rid, { users: new Set(), speakers: 0, screeningTitle: null });
+        return roomStats.get(rid);
+      };
+
+      liveBus.liveUsers.forEach((u, uid) => {
+        if (!u.roomId) return;
+        const st = ensureStat(u.roomId);
+        st.users.add(uid);
+        if (u.onStage) st.speakers++;
+        if (u.screeningTitle && !st.screeningTitle) st.screeningTitle = u.screeningTitle;
+      });
+      peerRoomMap.forEach((rid, pid) => {
+        if (!rid) return;
+        const st = ensureStat(rid);
+        st.users.add('p2p_' + pid);
+      });
+      if (stationState.roomId) {
+        const st = ensureStat(stationState.roomId);
+        st.users.add(myUserId());
+        if (stationState.onStage) st.speakers++;
+        if (stationState.activeScreening && stationState.activeScreening.mode !== 'stop' && stationState.activeScreening.title) {
+          st.screeningTitle = stationState.activeScreening.title;
+        }
+      }
+
       const counts = new Map();
-      peerRoomMap.forEach(rid => counts.set(rid, (counts.get(rid) || 0) + 1));
-      if (stationState.roomId) counts.set(stationState.roomId, (counts.get(stationState.roomId) || 0) + 1);
+      let totalGlobalLive = 0;
+      roomStats.forEach((st, rid) => {
+        counts.set(rid, st.users.size);
+        totalGlobalLive += st.users.size;
+      });
+
+      // Render Cross-Network "Live Right Now" Strip
+      const liveSec = document.getElementById('liveNowSection');
+      const liveGrid = document.getElementById('liveNowGrid');
+      const liveCntEl = document.getElementById('globalLiveUserCount');
+      if (liveCntEl) liveCntEl.textContent = `${totalGlobalLive} live`;
+      if (liveSec && liveGrid) {
+        const activeRooms = allStations
+          .filter(st => (counts.get(st.id) || 0) > 0)
+          .sort((a, b) => (counts.get(b.id) || 0) - (counts.get(a.id) || 0));
+        liveSec.classList.toggle('hidden', activeRooms.length === 0);
+        liveGrid.innerHTML = activeRooms.map(st => {
+          const stat = roomStats.get(st.id);
+          const cnt = stat ? stat.users.size : 1;
+          const spk = stat ? stat.speakers : 0;
+          const scr = stat?.screeningTitle;
+          const isMine = stationState.roomId === st.id;
+          return `
+            <button type="button" data-join-live="${escapeHtml(st.id)}" class="p-3.5 rounded-2xl bg-gradient-to-br from-rose-950/60 via-indigo-950/75 to-slate-950/90 border border-rose-400/45 hover:border-cyan-300 text-left flex flex-col gap-2 transition-all">
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">
+                  <span class="ss-eq-mini h-2"><i></i><i></i><i></i></span>LIVE • ${cnt}
+                </span>
+                <span class="text-[10px] font-bold text-cyan-200">${spk > 0 ? `🎙️ ${spk} speaking` : '🎧 Listening'}${st.isPrivate ? ' 🔒' : ''}</span>
+              </div>
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-lg shrink-0">${st.emoji || '🛰️'}</span>
+                <span class="text-sm font-extrabold text-white truncate">${escapeHtml(st.name)}</span>
+              </div>
+              ${scr ? `<div class="text-[11px] text-fuchsia-200 truncate">🎬 ${escapeHtml(scr)}</div>` : ''}
+              <div class="text-[11px] font-extrabold ${isMine ? 'text-emerald-300' : 'text-cyan-300'} pt-1 border-t border-white/10 flex items-center justify-between">
+                <span>${isMine ? '🟢 You are live here — Return' : 'Join Live Room'}</span>
+                <span>→</span>
+              </div>
+            </button>
+          `;
+        }).join('');
+        liveGrid.querySelectorAll('[data-join-live]').forEach(btn => {
+          btn.onclick = () => {
+            const targetCard = grid.querySelector(`[data-join-station="${btn.dataset.joinLive}"]`);
+            if (targetCard) targetCard.click();
+            else {
+              const st = allStations.find(x => x.id === btn.dataset.joinLive);
+              if (st) enterStation(st.id, st.name, st.emoji || '🛸', null, st.code || 'LIVE');
+            }
+          };
+        });
+      }
 
       const q = stationSearchQuery.trim().toLowerCase();
       const filtered = allStations.filter(st => {
@@ -2737,8 +3443,8 @@
               </div>
               <p class="text-xs text-slate-400 line-clamp-2">${escapeHtml(st.desc || 'Voice & Screening station')}</p>
             </div>
-            <div class="flex items-center justify-between pt-2 border-t border-white/10 text-xs font-bold text-indigo-300">
-              <span>${st.isPrivate ? '🔒 Unlock & Dock' : '🎧 Listen & Join'}</span>
+            <div class="flex items-center justify-between pt-2 border-t border-white/10 text-xs font-bold ${stationState.roomId === st.id ? 'text-emerald-300' : 'text-indigo-300'}">
+              <span>${stationState.roomId === st.id ? '🟢 Active VC — Tap to Return' : (st.isPrivate ? '🔒 Unlock & Dock' : '🎧 Listen & Join')}</span>
               <span>→</span>
             </div>
           </button>
@@ -2749,6 +3455,14 @@
         card.onclick = () => {
           const st = allStations.find(x => x.id === card.dataset.joinStation);
           if (!st) return;
+          if (stationState.roomId === st.id) {
+            expandStation();
+            return;
+          }
+          if (stationState.roomId && stationState.minimized) {
+            const ok = confirm(`You are currently live in "${stationState.roomName}". Leave it and switch to "${st.name}"?`);
+            if (!ok) return;
+          }
           if (st.isPrivate) {
             pendingPrivateStation = st;
             document.getElementById('passModalStationName').textContent = st.name;
@@ -2770,6 +3484,7 @@
       roomName: '',
       roomCode: 'LIVE',
       isPrivate: false,
+      minimized: false,
       onStage: false,
       micMuted: false,
       localAudioStream: null,
@@ -2782,7 +3497,15 @@
       screenAction: null,
       localScreenStream: null,
       localScreenObjectUrl: null,
+      localAudioDestNode: null,
+      localAudioSrcNode: null,
       activeScreening: null,
+      screeningQueue: [],
+      screeningIndex: -1,
+      localMediaFiles: new Map(),
+      ytPlayer: null,
+      ytPlayerReady: false,
+      ytPendingVideoId: null,
       audioCtx: null,
       analysers: new Map(),
       speakingRaf: null,
@@ -2790,6 +3513,189 @@
       roleTimer: null,
       wasRoomAdmin: false
     };
+
+    // ----------------------------------------------------------------
+    // 6A. BACKGROUND VOICE & MIC KEEP-ALIVE + MINIMIZE ENGINE
+    // ----------------------------------------------------------------
+    const bgVoiceState = {
+      keepAliveAudioEl: null,
+      keepAliveOsc: null,
+      wakeLock: null,
+      active: false
+    };
+
+    function updateMiniStationBar() {
+      const bar = document.getElementById('miniStationBar');
+      if (!bar) return;
+      if (!stationState.roomId || !stationState.minimized) {
+        bar.classList.add('hidden');
+        return;
+      }
+      bar.classList.remove('hidden');
+      const titleEl = document.getElementById('miniStationTitle');
+      const subEl = document.getElementById('miniStationSub');
+      const micBtn = document.getElementById('miniToggleMicBtn');
+      if (titleEl) titleEl.textContent = stationState.roomName || 'Space Station';
+
+      const scrActive = stationState.activeScreening && stationState.activeScreening.mode !== 'stop';
+      const voicePart = stationState.onStage
+        ? (stationState.micMuted ? '🔇 On Stage (Muted)' : '🎙️ Live on Stage')
+        : '🎧 Listening live';
+      if (subEl) {
+        subEl.textContent = scrActive
+          ? `${voicePart} • 🎬 Screening • Tap to return`
+          : `${voicePart} • Tap to return`;
+      }
+      if (micBtn) {
+        if (stationState.onStage) {
+          micBtn.classList.remove('hidden');
+          micBtn.textContent = stationState.micMuted ? '🔇' : '🎙️';
+          micBtn.className = stationState.micMuted
+            ? 'px-2.5 py-1.5 rounded-full bg-rose-500/25 border border-rose-400/50 text-rose-200 text-xs font-bold'
+            : 'px-2.5 py-1.5 rounded-full bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-xs font-bold';
+        } else {
+          micBtn.classList.add('hidden');
+        }
+      }
+    }
+
+    function minimizeStation() {
+      if (!stationState.roomId) return;
+      stationState.minimized = true;
+      updateMiniStationBar();
+      switchView('directory');
+      renderStationsGrid();
+      showToast('🗕 Minimized — VC & screening stay live while you browse!', 'info');
+    }
+
+    function expandStation() {
+      if (!stationState.roomId) return;
+      stationState.minimized = false;
+      updateMiniStationBar();
+      switchView('station');
+      resumeAllSpeakerAudio();
+    }
+
+    async function requestBgWakeLock() {
+      try {
+        if ('wakeLock' in navigator && !bgVoiceState.wakeLock && stationState.roomId) {
+          bgVoiceState.wakeLock = await navigator.wakeLock.request('screen');
+          bgVoiceState.wakeLock.addEventListener('release', () => { bgVoiceState.wakeLock = null; });
+        }
+      } catch (_) {}
+    }
+
+    function releaseBgWakeLock() {
+      try {
+        if (bgVoiceState.wakeLock) {
+          bgVoiceState.wakeLock.release().catch(() => {});
+          bgVoiceState.wakeLock = null;
+        }
+      } catch (_) {}
+    }
+
+    function updateBackgroundMediaSession() {
+      const pill = document.getElementById('bgMicStatusPill');
+      if (pill) pill.classList.toggle('hidden', !stationState.roomId);
+      if (!('mediaSession' in navigator) || !stationState.roomId) return;
+      try {
+        const statusTxt = stationState.onStage
+          ? (stationState.micMuted ? 'On Stage (Mic Muted)' : 'On Stage — Mic Active')
+          : 'Listening Live';
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: stationState.roomName || 'Space Station VC',
+          artist: `Space Station • ${statusTxt}`,
+          album: stationState.activeScreening?.title ? `🎬 ${stationState.activeScreening.title}` : 'Live Voice Room'
+        });
+        navigator.mediaSession.playbackState = 'playing';
+        navigator.mediaSession.setActionHandler('play', () => {
+          if (stationState.onStage && stationState.micMuted) document.getElementById('toggleMicBtn')?.click();
+          resumeAllSpeakerAudio();
+        });
+        navigator.mediaSession.setActionHandler('pause', () => {
+          if (stationState.onStage && !stationState.micMuted) document.getElementById('toggleMicBtn')?.click();
+        });
+        navigator.mediaSession.setActionHandler('nexttrack', () => {
+          if (stationState.screeningQueue.length > 1) playNextInScreeningQueue(true);
+        });
+      } catch (_) {}
+    }
+
+    function startBackgroundVoiceSession() {
+      bgVoiceState.active = true;
+      requestBgWakeLock();
+      try {
+        if (!bgVoiceState.keepAliveAudioEl) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) {
+            if (!stationState.audioCtx) stationState.audioCtx = new Ctx();
+            if (stationState.audioCtx.state === 'suspended') stationState.audioCtx.resume().catch(() => {});
+            const osc = stationState.audioCtx.createOscillator();
+            const gain = stationState.audioCtx.createGain();
+            const dest = stationState.audioCtx.createMediaStreamDestination();
+            osc.frequency.value = 18;
+            gain.gain.value = 0.00008;
+            osc.connect(gain);
+            gain.connect(dest);
+            osc.start();
+            const a = document.createElement('audio');
+            a.id = 'bgKeepAliveAudio';
+            a.playsInline = true;
+            a.setAttribute('playsinline', 'true');
+            a.loop = true;
+            a.srcObject = dest.stream;
+            a.volume = 0.01;
+            document.body.appendChild(a);
+            bgVoiceState.keepAliveOsc = osc;
+            bgVoiceState.keepAliveAudioEl = a;
+          }
+        }
+        if (bgVoiceState.keepAliveAudioEl) {
+          bgVoiceState.keepAliveAudioEl.play().catch(() => {});
+        }
+      } catch (_) {}
+      updateBackgroundMediaSession();
+    }
+
+    function stopBackgroundVoiceSession() {
+      bgVoiceState.active = false;
+      releaseBgWakeLock();
+      try {
+        if (bgVoiceState.keepAliveOsc) { bgVoiceState.keepAliveOsc.stop(); bgVoiceState.keepAliveOsc.disconnect(); bgVoiceState.keepAliveOsc = null; }
+        if (bgVoiceState.keepAliveAudioEl) {
+          bgVoiceState.keepAliveAudioEl.pause();
+          bgVoiceState.keepAliveAudioEl.srcObject = null;
+          bgVoiceState.keepAliveAudioEl.remove();
+          bgVoiceState.keepAliveAudioEl = null;
+        }
+        if ('mediaSession' in navigator) {
+          navigator.mediaSession.playbackState = 'none';
+          navigator.mediaSession.metadata = null;
+        }
+      } catch (_) {}
+      const pill = document.getElementById('bgMicStatusPill');
+      if (pill) pill.classList.add('hidden');
+    }
+
+    async function recoverMicTrackIfInterrupted() {
+      if (!stationState.roomId || !stationState.onStage) return;
+      const track = stationState.localAudioStream?.getAudioTracks?.()[0];
+      if (track && track.readyState === 'live') return;
+      try {
+        const fresh = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          video: false
+        });
+        fresh.getAudioTracks().forEach(t => { t.enabled = !stationState.micMuted; });
+        if (stationState.localAudioStream && stationState.room) {
+          try { stationState.room.removeStream(stationState.localAudioStream); } catch (_) {}
+        }
+        stationState.localAudioStream = fresh;
+        if (stationState.room) stationState.room.addStream(fresh, { metadata: { kind: 'audio' } });
+        attachSpeakingDetector('self', fresh);
+        showToast('🎙️ Mic automatically reconnected!', 'success');
+      } catch (_) {}
+    }
 
     function parseYoutubeId(input) {
       const str = String(input || '').trim();
@@ -2856,7 +3762,6 @@
         avatarPic: myProfile.avatarPic || null,
         passkey: myProfile.phrase,
         userId: myUserId(),
-        peerJsId: peerJsState.id || null,
         isAdmin: modState.isAdmin,
         joinedAt: stationState.joinedAt,
         onStage: stationState.onStage,
@@ -2864,51 +3769,954 @@
       };
     }
 
-    function applyScreeningState(screenData) {
-      const theater = document.getElementById('screeningTheater');
-      const ytFrame = document.getElementById('screeningYoutubeFrame');
-      const vidEl = document.getElementById('screeningLocalVideo');
-      const titleEl = document.getElementById('screeningTitleText');
-      stationState.activeScreening = screenData || null;
+    function resumeAllSpeakerAudio() {
+      // Mobile browsers sometimes pause background <audio> tags when a video/iframe starts
+      try {
+        unlockIosAudioElements();
+        stationState.peers.forEach(p => {
+          if (p.audioEl && p.audioEl.srcObject && p.audioEl.paused) {
+            p.audioEl.play().catch(() => {
+              const banner = document.getElementById('audioUnlockBanner');
+              if (banner) banner.classList.remove('hidden');
+            });
+          }
+        });
+      } catch (_) {}
+    }
 
-      if (!screenData || screenData.mode === 'stop') {
-        theater.classList.add('hidden');
-        ytFrame.classList.add('hidden');
-        ytFrame.src = '';
-        vidEl.classList.add('hidden');
-        vidEl.pause();
-        vidEl.srcObject = null;
-        vidEl.removeAttribute('src');
-        return;
+    // ----------------------------------------------------------------
+    // 6B. AMINO-STYLE SCREENING PLAYLIST, EMBEDS & IN-APP YT SEARCH
+    // ----------------------------------------------------------------
+    function formatDurationSec(sec) {
+      const s = Math.max(0, Math.floor(Number(sec) || 0));
+      if (!s) return '';
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const r = s % 60;
+      if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function formatTotalDuration(items) {
+      const total = items.reduce((acc, it) => acc + (Number(it.durationSec) || 0), 0);
+      if (total <= 0) return 'Tap + Add Video to queue more';
+      const h = Math.floor(total / 3600);
+      const m = Math.max(1, Math.round((total % 3600) / 60));
+      return h > 0 ? `Total Duration ${h} h ${m} mins` : `Total Duration ${m} mins`;
+    }
+
+    let _ytApiLoading = false;
+    function ensureYoutubeIframeApi() {
+      if (window.YT && typeof window.YT.Player === 'function') return Promise.resolve(true);
+      if (_ytApiLoading) {
+        return new Promise((resolve) => {
+          let tries = 0;
+          const t = setInterval(() => {
+            tries++;
+            if (window.YT && typeof window.YT.Player === 'function') { clearInterval(t); resolve(true); }
+            else if (tries > 25) { clearInterval(t); resolve(false); }
+          }, 200);
+        });
       }
+      _ytApiLoading = true;
+      return new Promise((resolve) => {
+        const prevCb = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => {
+          if (typeof prevCb === 'function') try { prevCb(); } catch (_) {}
+          resolve(true);
+        };
+        const sc = document.createElement('script');
+        sc.src = 'https://www.youtube.com/iframe_api';
+        sc.async = true;
+        sc.onerror = () => resolve(false);
+        document.head.appendChild(sc);
+        setTimeout(() => resolve(Boolean(window.YT && window.YT.Player)), 4500);
+      });
+    }
 
-      theater.classList.remove('hidden');
-      titleEl.textContent = `🎬 ${screenData.title || 'Live Screening'} • by ${screenData.hostName || 'Host'}`;
-      if (screenData.mode === 'youtube' && screenData.videoId) {
-        vidEl.classList.add('hidden');
-        vidEl.pause();
-        ytFrame.classList.remove('hidden');
-        ytFrame.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(screenData.videoId)}?autoplay=1&rel=0`;
-      } else if (screenData.mode === 'local') {
-        ytFrame.classList.add('hidden');
-        ytFrame.src = '';
-        vidEl.classList.remove('hidden');
+    function destroyYoutubeApiPlayer() {
+      if (stationState.ytPlayer) {
+        try { stationState.ytPlayer.destroy(); } catch (_) {}
+        stationState.ytPlayer = null;
+        stationState.ytPlayerReady = false;
+      }
+      const wrap = document.getElementById('screeningYoutubeWrap');
+      if (wrap) {
+        wrap.innerHTML = '<div id="screeningYoutubePlayer" class="w-full h-full"></div>';
+        wrap.classList.add('hidden');
       }
     }
 
-    function stopScreening(broadcast = true) {
-      closePeerJsCalls('screen');
+    async function mountYoutubeVideoInTheater(videoId) {
+      const ytWrap = document.getElementById('screeningYoutubeWrap');
+      const ytFrame = document.getElementById('screeningYoutubeFrame');
+      const ready = await ensureYoutubeIframeApi();
+      if (ready && window.YT && typeof window.YT.Player === 'function') {
+        ytFrame.classList.add('hidden');
+        ytFrame.src = '';
+        ytWrap.classList.remove('hidden');
+        if (stationState.ytPlayer && stationState.ytPlayerReady && typeof stationState.ytPlayer.loadVideoById === 'function') {
+          try {
+            const ifr = typeof stationState.ytPlayer.getIframe === 'function' ? stationState.ytPlayer.getIframe() : null;
+            if (ifr && document.body.contains(ifr)) {
+              const startSec = stationState.ytPendingSeekSec > 2 ? Math.floor(stationState.ytPendingSeekSec) : 0;
+              stationState.ytPendingSeekSec = 0;
+              stationState.ytPlayer.loadVideoById({ videoId, startSeconds: startSec });
+              return;
+            }
+          } catch (_) {}
+          destroyYoutubeApiPlayer();
+          ytWrap.classList.remove('hidden');
+        }
+        try {
+          const ytPlayerVars = {
+            autoplay: 1,
+            playsinline: 1,
+            rel: 0,
+            modestbranding: 1
+          };
+          if (location.protocol === 'http:' || location.protocol === 'https:') {
+            ytPlayerVars.origin = location.origin;
+          }
+          stationState.ytPlayer = new window.YT.Player('screeningYoutubePlayer', {
+            videoId,
+            width: '100%',
+            height: '100%',
+            host: 'https://www.youtube-nocookie.com',
+            playerVars: ytPlayerVars,
+            events: {
+              onReady: (ev) => {
+                stationState.ytPlayerReady = true;
+                try {
+                  if (stationState.ytPendingSeekSec > 2) {
+                    ev.target.seekTo(stationState.ytPendingSeekSec, true);
+                    stationState.ytPendingSeekSec = 0;
+                  }
+                  ev.target.playVideo();
+                } catch (_) {}
+                setTimeout(resumeAllSpeakerAudio, 300);
+              },
+              onStateChange: (ev) => {
+                const cur = stationState.screeningQueue[stationState.screeningIndex];
+                const isController = !cur || !cur.hostUserId || cur.hostUserId === myUserId() || getCurrentRoomAdminUserId() === myUserId();
+                if (ev.data === 0 && stationState.screeningQueue.length > 0) {
+                  if (isController) playNextInScreeningQueue(true);
+                } else if ((ev.data === 1 || ev.data === 2) && isController && !stationState._applyingRemoteSeek) {
+                  broadcastYoutubePlaybackTime(ev.data === 1);
+                }
+              },
+              onError: (ev) => {
+                const code = ev?.data;
+                showToast(`⚠️ YouTube video cannot embed (error ${code || '?'}). Skipping...`, 'error');
+                if (stationState.screeningQueue.length > stationState.screeningIndex + 1) {
+                  setTimeout(() => playNextInScreeningQueue(true), 900);
+                }
+              }
+            }
+          });
+          return;
+        } catch (_) {}
+      }
+      ytWrap.classList.add('hidden');
+      ytFrame.classList.remove('hidden');
+      ytFrame.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?autoplay=1&playsinline=1&rel=0`;
+    }
+
+    function parseExternalMediaLink(rawInput) {
+      const url = String(rawInput || '').trim();
+      if (!url) return null;
+      const ytId = parseYoutubeId(url);
+      if (ytId) {
+        return {
+          mode: 'youtube',
+          videoId: ytId,
+          title: `YouTube Video (${ytId})`,
+          author: 'YouTube',
+          thumb: `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`,
+          durationSec: 0,
+          durationText: ''
+        };
+      }
+      if (/soundcloud\.com\//i.test(url)) {
+        return {
+          mode: 'embed',
+          embedUrl: `https://w.soundcloud.com/player/?url=${encodeURIComponent(url)}&color=%2322d3ee&auto_play=true&visual=true`,
+          title: 'SoundCloud Track',
+          author: 'SoundCloud',
+          thumb: '',
+          durationSec: 0,
+          durationText: 'SC'
+        };
+      }
+      const twVod = url.match(/twitch\.tv\/videos\/(\d+)/i);
+      const twCh = url.match(/twitch\.tv\/([a-zA-Z0-9_]+)/i);
+      if (twVod || twCh) {
+        const parent = location.hostname || 'localhost';
+        const embedUrl = twVod
+          ? `https://player.twitch.tv/?video=${twVod[1]}&parent=${encodeURIComponent(parent)}&autoplay=true`
+          : `https://player.twitch.tv/?channel=${twCh[1]}&parent=${encodeURIComponent(parent)}&autoplay=true`;
+        return {
+          mode: 'embed',
+          embedUrl,
+          title: twVod ? `Twitch VOD #${twVod[1]}` : `Twitch • ${twCh[1]}`,
+          author: 'Twitch',
+          thumb: '',
+          durationSec: 0,
+          durationText: 'LIVE'
+        };
+      }
+      const kickMatch = url.match(/kick\.com\/([a-zA-Z0-9_-]+)/i);
+      if (kickMatch) {
+        return {
+          mode: 'embed',
+          embedUrl: `https://player.kick.com/${encodeURIComponent(kickMatch[1])}`,
+          title: `Kick • ${kickMatch[1]}`,
+          author: 'Kick',
+          thumb: '',
+          durationSec: 0,
+          durationText: 'LIVE'
+        };
+      }
+      const driveMatch = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i) || url.match(/drive\.google\.com\/open\?id=([a-zA-Z0-9_-]+)/i);
+      if (driveMatch) {
+        return {
+          mode: 'embed',
+          embedUrl: `https://drive.google.com/file/d/${encodeURIComponent(driveMatch[1])}/preview`,
+          title: 'Google Drive Video',
+          author: 'Google Drive',
+          thumb: '',
+          durationSec: 0,
+          durationText: 'DRIVE'
+        };
+      }
+      return null;
+    }
+
+    async function enrichYoutubeMetadata(item) {
+      if (!item || item.mode !== 'youtube' || !item.videoId) return item;
+      try {
+        const resp = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent('https://www.youtube.com/watch?v=' + item.videoId)}&format=json`);
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data.title) item.title = data.title;
+          if (data.author_name) item.author = `YouTube - ${data.author_name}`;
+          if (data.thumbnail_url) item.thumb = data.thumbnail_url;
+        }
+      } catch (_) {}
+      return item;
+    }
+
+    function stopLocalScreeningStreamOnly() {
       if (stationState.localScreenStream) {
         if (stationState.room) { try { stationState.room.removeStream(stationState.localScreenStream); } catch (_) {} }
         stationState.localScreenStream.getTracks().forEach(t => t.stop());
         stationState.localScreenStream = null;
       }
+      const vidEl = document.getElementById('screeningLocalVideo');
+      if (vidEl) { vidEl.pause(); vidEl.srcObject = null; vidEl.removeAttribute('src'); }
+      const audEl = document.getElementById('screeningLocalAudio');
+      if (audEl) { audEl.pause(); audEl.srcObject = null; audEl.removeAttribute('src'); }
+    }
+
+    function getCurrentYoutubeTimeState() {
+      try {
+        if (stationState.ytPlayer && stationState.ytPlayerReady && typeof stationState.ytPlayer.getCurrentTime === 'function') {
+          const t = Number(stationState.ytPlayer.getCurrentTime()) || 0;
+          const st = typeof stationState.ytPlayer.getPlayerState === 'function' ? stationState.ytPlayer.getPlayerState() : 1;
+          return { currentTime: t, playing: st !== 2 };
+        }
+      } catch (_) {}
+      return { currentTime: 0, playing: true };
+    }
+
+    function broadcastYoutubePlaybackTime(playing = true) {
+      const activeItem = stationState.screeningQueue[stationState.screeningIndex];
+      if (!activeItem || activeItem.mode !== 'youtube') return;
+      const tState = getCurrentYoutubeTimeState();
+      const packet = {
+        mode: 'time_sync',
+        videoId: activeItem.videoId,
+        currentTime: tState.currentTime,
+        playing: typeof playing === 'boolean' ? playing : tState.playing,
+        updatedAt: Date.now()
+      };
+      if (stationState.screenAction) safeSend(stationState.screenAction, packet);
+      publishRoomBackupEvent(stationState.liveBusRoomKey, { kind: 'screen_time', payload: packet });
+    }
+
+    function applyScreeningTimeSync(data) {
+      if (!data || !data.videoId) return;
+      const activeItem = stationState.screeningQueue[stationState.screeningIndex];
+      if (!activeItem || activeItem.mode !== 'youtube' || activeItem.videoId !== data.videoId) return;
+      const elapsed = data.playing ? Math.max(0, (Date.now() - (data.updatedAt || Date.now())) / 1000) : 0;
+      const targetSec = Math.max(0, (Number(data.currentTime) || 0) + elapsed);
+      if (!stationState.ytPlayer || !stationState.ytPlayerReady) {
+        stationState.ytPendingSeekSec = targetSec;
+        return;
+      }
+      try {
+        stationState._applyingRemoteSeek = true;
+        const localSec = Number(stationState.ytPlayer.getCurrentTime?.()) || 0;
+        if (Math.abs(localSec - targetSec) > 3.0) {
+          stationState.ytPlayer.seekTo(targetSec, true);
+        }
+        if (data.playing === false) stationState.ytPlayer.pauseVideo?.();
+        else stationState.ytPlayer.playVideo?.();
+      } catch (_) {}
+      setTimeout(() => { stationState._applyingRemoteSeek = false; }, 600);
+    }
+
+    function buildSyncableScreeningPayload() {
+      const activeItem = stationState.screeningQueue[stationState.screeningIndex] || null;
+      const safeQueue = stationState.screeningQueue.slice(0, 40).map(it => ({
+        id: it.id,
+        mode: it.mode,
+        videoId: it.videoId || null,
+        embedUrl: it.embedUrl || null,
+        title: it.title || 'Media',
+        author: it.author || 'Space Station',
+        thumb: it.thumb || '',
+        durationSec: it.durationSec || 0,
+        durationText: it.durationText || '',
+        hostName: it.hostName || myProfile.name,
+        hostUserId: it.hostUserId || myUserId()
+      }));
+      if (!activeItem) return { mode: 'stop', queue: [], index: -1 };
+      const ytTime = activeItem.mode === 'youtube' ? getCurrentYoutubeTimeState() : { currentTime: 0, playing: true };
+      return {
+        mode: 'queue_sync',
+        queue: safeQueue,
+        index: stationState.screeningIndex,
+        activeItem: safeQueue[stationState.screeningIndex] || null,
+        title: activeItem.title,
+        hostName: activeItem.hostName || myProfile.name,
+        currentTime: ytTime.currentTime,
+        playing: ytTime.playing,
+        updatedAt: Date.now(),
+        ts: Date.now()
+      };
+    }
+
+    function broadcastScreeningQueue() {
+      const payload = buildSyncableScreeningPayload();
+      stationState.activeScreening = payload;
+      const syncId = 'qsync_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      markSeenMsgId(syncId);
+      if (stationState.screenAction) safeSend(stationState.screenAction, { ...payload, syncId });
+      publishRoomBackupEvent(stationState.liveBusRoomKey, { kind: 'screen_sync', syncId, payload });
+      publishLivePresenceToBus();
+      updateMiniStationBar();
+      updateBackgroundMediaSession();
+    }
+
+    function renderScreeningPlaylist() {
+      const listEl = document.getElementById('screeningQueueList');
+      const countEl = document.getElementById('screeningQueueCount');
+      const durEl = document.getElementById('screeningQueueDuration');
+      const hdrCntEl = document.getElementById('screeningHeaderQueueCount');
+      const nextBtn = document.getElementById('nextScreeningBtn');
+      const q = stationState.screeningQueue;
+
+      if (hdrCntEl) hdrCntEl.textContent = String(q.length);
+      if (countEl) countEl.textContent = `${q.length} ${q.length === 1 ? 'Video' : 'Videos'}`;
+      if (durEl) durEl.textContent = formatTotalDuration(q);
+      if (nextBtn) nextBtn.classList.toggle('hidden', q.length < 2);
+      if (!listEl) return;
+
+      if (q.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-5 text-xs text-slate-500">Playlist is empty. Tap <strong class="text-emerald-300">+ Add Video</strong> below!</div>`;
+        return;
+      }
+
+      listEl.innerHTML = q.map((item, idx) => {
+        const isActive = idx === stationState.screeningIndex;
+        const badgeIcon = item.mode === 'youtube' ? '▶' : (item.mode === 'local_audio' ? '🎵' : (item.mode === 'embed' ? '🔗' : '📹'));
+        const thumbHtml = item.thumb
+          ? `<img src="${escapeHtml(item.thumb)}" alt="" class="w-full h-full object-cover" />`
+          : `<div class="w-full h-full bg-gradient-to-br from-indigo-900 to-fuchsia-900 flex items-center justify-center text-lg">${badgeIcon}</div>`;
+        return `
+          <div data-play-q-idx="${idx}" class="ss-queue-row ${isActive ? 'is-active' : ''} p-2 flex items-center gap-2.5 cursor-pointer">
+            <div class="w-5 flex items-center justify-center shrink-0">
+              ${isActive ? '<span class="ss-eq-mini"><i></i><i></i><i></i></span>' : `<span class="text-[11px] font-bold text-slate-500">${idx + 1}</span>`}
+            </div>
+            <div class="relative w-16 h-10 rounded-lg overflow-hidden bg-slate-900 shrink-0 border border-white/10">
+              ${thumbHtml}
+              ${item.durationText ? `<span class="absolute bottom-0.5 right-0.5 px-1 py-0.2 rounded bg-black/80 text-white text-[9px] font-bold leading-tight">${escapeHtml(item.durationText)}</span>` : ''}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-bold ${isActive ? 'text-emerald-200' : 'text-white'} truncate">${escapeHtml(item.title)}</div>
+              <div class="text-[10px] text-slate-400 truncate flex items-center gap-1 mt-0.5">
+                <span class="${item.mode === 'youtube' ? 'text-rose-400' : 'text-cyan-300'}">${badgeIcon}</span>
+                <span class="truncate">${escapeHtml(item.author || 'Media')}</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+              ${idx > 0 ? `<button type="button" data-move-up="${idx}" title="Move Up" class="w-6 h-6 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-300 text-[10px] font-bold">↑</button>` : ''}
+              ${idx < q.length - 1 ? `<button type="button" data-move-dn="${idx}" title="Move Down" class="w-6 h-6 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-300 text-[10px] font-bold">↓</button>` : ''}
+              <button type="button" data-rm-q="${idx}" title="Remove" class="w-6 h-6 rounded-lg bg-rose-600/20 hover:bg-rose-600/40 text-rose-200 text-[10px] font-bold">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('[data-play-q-idx]').forEach(row => {
+        row.onclick = () => {
+          const idx = Number(row.getAttribute('data-play-q-idx'));
+          playScreeningQueueIndex(idx, true);
+        };
+      });
+      listEl.querySelectorAll('[data-move-up]').forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const i = Number(btn.getAttribute('data-move-up'));
+          if (i <= 0) return;
+          const arr = stationState.screeningQueue;
+          [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]];
+          if (stationState.screeningIndex === i) stationState.screeningIndex = i - 1;
+          else if (stationState.screeningIndex === i - 1) stationState.screeningIndex = i;
+          renderScreeningPlaylist();
+          broadcastScreeningQueue();
+        };
+      });
+      listEl.querySelectorAll('[data-move-dn]').forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const i = Number(btn.getAttribute('data-move-dn'));
+          const arr = stationState.screeningQueue;
+          if (i >= arr.length - 1) return;
+          [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]];
+          if (stationState.screeningIndex === i) stationState.screeningIndex = i + 1;
+          else if (stationState.screeningIndex === i + 1) stationState.screeningIndex = i;
+          renderScreeningPlaylist();
+          broadcastScreeningQueue();
+        };
+      });
+      listEl.querySelectorAll('[data-rm-q]').forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const i = Number(btn.getAttribute('data-rm-q'));
+          const wasActive = i === stationState.screeningIndex;
+          stationState.screeningQueue.splice(i, 1);
+          if (stationState.screeningQueue.length === 0) {
+            stopScreening(true);
+            return;
+          }
+          if (i < stationState.screeningIndex) stationState.screeningIndex--;
+          if (wasActive) {
+            const nextIdx = Math.min(i, stationState.screeningQueue.length - 1);
+            playScreeningQueueIndex(nextIdx, true);
+          } else {
+            renderScreeningPlaylist();
+            broadcastScreeningQueue();
+          }
+        };
+      });
+    }
+
+    async function startLocalFilePlaybackAndBroadcast(item) {
+      const entry = item.localKey ? stationState.localMediaFiles.get(item.localKey) : null;
+      if (!entry) return false;
+      const vidEl = document.getElementById('screeningLocalVideo');
+      const audEl = document.getElementById('screeningLocalAudio');
+      const audCover = document.getElementById('screeningAudioCover');
+      const audTitle = document.getElementById('screeningAudioTrackTitle');
+      const loadEl = document.getElementById('screeningLoadingOverlay');
+      const unmuteBtn = document.getElementById('unmuteScreeningBtn');
+
+      stopLocalScreeningStreamOnly();
+      destroyYoutubeApiPlayer();
+      document.getElementById('screeningYoutubeFrame').classList.add('hidden');
+      document.getElementById('screeningYoutubeFrame').src = '';
+      document.getElementById('screeningEmbedFrame').classList.add('hidden');
+      document.getElementById('screeningEmbedFrame').src = '';
+      if (loadEl) loadEl.classList.add('hidden');
+      if (unmuteBtn) unmuteBtn.classList.add('hidden');
+
+      if (entry.mode === 'local_audio') {
+        vidEl.classList.add('hidden');
+        audCover.classList.remove('hidden');
+        if (audTitle) audTitle.textContent = item.title || entry.file.name;
+        audEl.src = entry.url;
+        audEl.volume = 0.8;
+        audEl.onended = () => playNextInScreeningQueue(true);
+        try { await audEl.play(); } catch (_) {}
+
+        let stream = null;
+        const capFn = audEl.captureStream || audEl.mozCaptureStream;
+        if (typeof capFn === 'function') {
+          try { stream = capFn.call(audEl); } catch (_) {}
+        }
+        if (!stream) {
+          try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!stationState.audioCtx) stationState.audioCtx = new Ctx();
+            if (stationState.audioCtx.state === 'suspended') await stationState.audioCtx.resume();
+            if (!stationState.localAudioSrcNode) {
+              stationState.localAudioSrcNode = stationState.audioCtx.createMediaElementSource(audEl);
+              stationState.localAudioDestNode = stationState.audioCtx.createMediaStreamDestination();
+              stationState.localAudioSrcNode.connect(stationState.localAudioDestNode);
+              stationState.localAudioSrcNode.connect(stationState.audioCtx.destination);
+            }
+            stream = stationState.localAudioDestNode.stream;
+          } catch (_) {}
+        }
+        if (stream && stationState.room) {
+          stationState.localScreenStream = stream;
+          stationState.room.addStream(stream, { metadata: { kind: 'screen' } });
+        }
+      } else {
+        audCover.classList.add('hidden');
+        vidEl.classList.remove('hidden');
+        vidEl.srcObject = null;
+        vidEl.muted = false;
+        vidEl.volume = 0.72;
+        vidEl.src = entry.url;
+        vidEl.onended = () => playNextInScreeningQueue(true);
+
+        await new Promise((resolve) => {
+          let done = false;
+          const finish = () => { if (!done) { done = true; resolve(); } };
+          vidEl.addEventListener('loadeddata', finish, { once: true });
+          vidEl.addEventListener('playing', finish, { once: true });
+          vidEl.play().then(finish).catch(finish);
+          setTimeout(finish, 1500);
+        });
+
+        const captureFn = vidEl.captureStream || vidEl.mozCaptureStream;
+        if (typeof captureFn === 'function') {
+          try {
+            const stream = captureFn.call(vidEl, 24);
+            stationState.localScreenStream = stream;
+            if (stationState.room) {
+              stationState.room.addStream(stream, { metadata: { kind: 'screen' } });
+              setTimeout(() => applyWebRtcMediaQoS(stationState.room), 500);
+            }
+          } catch (_) {
+            showToast('⚠️ Browser blocked local video capture. Use YouTube screening or Chrome/Edge.', 'error');
+          }
+        } else {
+          showToast('⚠️ Safari/iOS does not support local video capture. Use YouTube screening instead.', 'error');
+        }
+      }
+      setTimeout(resumeAllSpeakerAudio, 250);
+      return true;
+    }
+
+    async function playScreeningQueueIndex(idx, shouldBroadcast = true, fromPeerId = null) {
+      const q = stationState.screeningQueue;
+      if (!q || q.length === 0 || idx < 0 || idx >= q.length) {
+        stopScreening(shouldBroadcast);
+        return;
+      }
+      stationState.screeningIndex = idx;
+      const item = q[idx];
+
+      const theater = document.getElementById('screeningTheater');
+      const ytFrame = document.getElementById('screeningYoutubeFrame');
+      const embedFrame = document.getElementById('screeningEmbedFrame');
+      const vidEl = document.getElementById('screeningLocalVideo');
+      const audCover = document.getElementById('screeningAudioCover');
+      const titleEl = document.getElementById('screeningTitleText');
+      const loadEl = document.getElementById('screeningLoadingOverlay');
+      const loadTxt = document.getElementById('screeningLoadingText');
+      const unmuteBtn = document.getElementById('unmuteScreeningBtn');
+
+      theater.classList.remove('hidden');
+      titleEl.textContent = `🎬 ${item.title || 'Live Screening'} • by ${item.hostName || 'Host'}`;
+      renderScreeningPlaylist();
+
+      if (item.mode === 'youtube' && item.videoId) {
+        stopLocalScreeningStreamOnly();
+        vidEl.classList.add('hidden');
+        audCover.classList.add('hidden');
+        embedFrame.classList.add('hidden');
+        embedFrame.src = '';
+        if (loadEl) loadEl.classList.add('hidden');
+        if (unmuteBtn) unmuteBtn.classList.add('hidden');
+        await mountYoutubeVideoInTheater(item.videoId);
+      } else if (item.mode === 'embed' && item.embedUrl) {
+        stopLocalScreeningStreamOnly();
+        destroyYoutubeApiPlayer();
+        ytFrame.classList.add('hidden');
+        ytFrame.src = '';
+        vidEl.classList.add('hidden');
+        audCover.classList.add('hidden');
+        if (loadEl) loadEl.classList.add('hidden');
+        if (unmuteBtn) unmuteBtn.classList.add('hidden');
+        embedFrame.classList.remove('hidden');
+        embedFrame.src = item.embedUrl;
+      } else if (item.mode === 'local_video' || item.mode === 'local_audio' || item.mode === 'local') {
+        const isLocalHost = Boolean(item.localKey && stationState.localMediaFiles.has(item.localKey));
+        if (isLocalHost) {
+          await startLocalFilePlaybackAndBroadcast(item);
+        } else {
+          destroyYoutubeApiPlayer();
+          ytFrame.classList.add('hidden');
+          ytFrame.src = '';
+          embedFrame.classList.add('hidden');
+          embedFrame.src = '';
+          audCover.classList.add('hidden');
+          vidEl.classList.remove('hidden');
+          if (!vidEl.srcObject && loadEl) {
+            if (loadTxt) loadTxt.textContent = `Connecting to ${item.hostName || 'Host'}'s live stream...`;
+            loadEl.classList.remove('hidden');
+            const pullStream = (attempt) => {
+              if (!stationState.roomId || vidEl.srcObject || document.getElementById('screeningLocalAudio')?.srcObject) return;
+              if (stationState.screenAction) {
+                safeSend(stationState.screenAction, { mode: 'request_stream' }, fromPeerId ? { target: fromPeerId } : undefined);
+              }
+              if (attempt < 3) setTimeout(() => pullStream(attempt + 1), 2200);
+            };
+            pullStream(1);
+          }
+        }
+      }
+
+      if (shouldBroadcast) {
+        broadcastScreeningQueue();
+      } else {
+        stationState.activeScreening = buildSyncableScreeningPayload();
+        updateMiniStationBar();
+        updateBackgroundMediaSession();
+      }
+      setTimeout(resumeAllSpeakerAudio, 250);
+    }
+
+    function playNextInScreeningQueue(shouldBroadcast = true) {
+      if (stationState.screeningQueue.length === 0) return;
+      const nextIdx = stationState.screeningIndex + 1;
+      if (nextIdx < stationState.screeningQueue.length) {
+        playScreeningQueueIndex(nextIdx, shouldBroadcast);
+      } else {
+        showToast('🏁 Reached end of Screening Playlist.', 'info');
+      }
+    }
+
+    function addItemsToScreeningQueue(newItems, autoStartIfIdle = true) {
+      if (!Array.isArray(newItems) || newItems.length === 0) return;
+      const wasEmpty = stationState.screeningQueue.length === 0 || stationState.screeningIndex < 0;
+      newItems.forEach(it => {
+        stationState.screeningQueue.push({
+          id: it.id || ('q_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+          hostName: myProfile.name,
+          hostUserId: myUserId(),
+          ...it
+        });
+      });
+      renderScreeningPlaylist();
+      if (wasEmpty && autoStartIfIdle) {
+        playScreeningQueueIndex(0, true);
+      } else {
+        document.getElementById('screeningTheater').classList.remove('hidden');
+        broadcastScreeningQueue();
+      }
+    }
+
+    function applyScreeningState(screenData, fromPeerId = null) {
+      const theater = document.getElementById('screeningTheater');
+      const ytFrame = document.getElementById('screeningYoutubeFrame');
+      const embedFrame = document.getElementById('screeningEmbedFrame');
+      const vidEl = document.getElementById('screeningLocalVideo');
+      const audCover = document.getElementById('screeningAudioCover');
+      const loadEl = document.getElementById('screeningLoadingOverlay');
+      const unmuteBtn = document.getElementById('unmuteScreeningBtn');
+
+      if (screenData && screenData.syncId) {
+        if (markSeenMsgId(screenData.syncId)) return;
+      }
+
+      if (screenData && screenData.mode === 'time_sync') {
+        applyScreeningTimeSync(screenData);
+        return;
+      }
+
+      if (screenData && screenData.mode === 'request_stream') {
+        if (stationState.localScreenStream && stationState.room && fromPeerId) {
+          try { stationState.room.removeStream(stationState.localScreenStream, { target: fromPeerId }); } catch (_) {}
+          setTimeout(() => {
+            if (stationState.localScreenStream && stationState.room) {
+              stationState.room.addStream(stationState.localScreenStream, { target: fromPeerId, metadata: { kind: 'screen' } });
+              setTimeout(() => applyWebRtcMediaQoS(stationState.room), 400);
+            }
+          }, 150);
+        }
+        return;
+      }
+
+      if (!screenData || screenData.mode === 'stop') {
+        stationState.activeScreening = null;
+        stationState.screeningQueue = [];
+        stationState.screeningIndex = -1;
+        stopLocalScreeningStreamOnly();
+        destroyYoutubeApiPlayer();
+        theater.classList.add('hidden');
+        ytFrame.classList.add('hidden');
+        ytFrame.src = '';
+        embedFrame.classList.add('hidden');
+        embedFrame.src = '';
+        vidEl.classList.add('hidden');
+        audCover.classList.add('hidden');
+        if (loadEl) loadEl.classList.add('hidden');
+        if (unmuteBtn) unmuteBtn.classList.add('hidden');
+        renderScreeningPlaylist();
+        updateMiniStationBar();
+        updateBackgroundMediaSession();
+        resumeAllSpeakerAudio();
+        return;
+      }
+
+      if (screenData.mode === 'queue_sync' && Array.isArray(screenData.queue)) {
+        const prevActive = stationState.screeningQueue[stationState.screeningIndex];
+        const localKeyById = new Map();
+        stationState.screeningQueue.forEach(it => { if (it.localKey) localKeyById.set(it.id, it.localKey); });
+        stationState.screeningQueue = screenData.queue.map(it => ({
+          ...it,
+          localKey: localKeyById.get(it.id) || null
+        }));
+        const nextIdx = typeof screenData.index === 'number' ? screenData.index : 0;
+        const nextActive = stationState.screeningQueue[nextIdx];
+        const changedTrack = !prevActive || !nextActive || prevActive.id !== nextActive.id || prevActive.videoId !== nextActive.videoId;
+        if (changedTrack && nextActive) {
+          if (nextActive.mode === 'youtube' && Number(screenData.currentTime) > 2) {
+            const elapsed = screenData.playing !== false ? Math.max(0, (Date.now() - (screenData.updatedAt || Date.now())) / 1000) : 0;
+            stationState.ytPendingSeekSec = Number(screenData.currentTime) + elapsed;
+          }
+          playScreeningQueueIndex(nextIdx, false, fromPeerId);
+        } else {
+          stationState.screeningIndex = nextIdx;
+          stationState.activeScreening = screenData;
+          if (nextActive && nextActive.mode === 'youtube' && typeof screenData.currentTime === 'number') {
+            applyScreeningTimeSync({ videoId: nextActive.videoId, currentTime: screenData.currentTime, playing: screenData.playing, updatedAt: screenData.updatedAt });
+          }
+          renderScreeningPlaylist();
+        }
+        return;
+      }
+
+      if (screenData.mode === 'youtube' && screenData.videoId) {
+        stationState.screeningQueue = [{
+          id: 'yt_' + screenData.videoId,
+          mode: 'youtube',
+          videoId: screenData.videoId,
+          title: screenData.title || 'YouTube Screening',
+          author: 'YouTube',
+          thumb: `https://i.ytimg.com/vi/${screenData.videoId}/hqdefault.jpg`,
+          hostName: screenData.hostName || 'Host'
+        }];
+        playScreeningQueueIndex(0, false, fromPeerId);
+      } else if (screenData.mode === 'local') {
+        stationState.screeningQueue = [{
+          id: 'loc_' + Date.now(),
+          mode: 'local_video',
+          title: screenData.title || 'Local Screening',
+          author: 'Phone Video',
+          thumb: '',
+          hostName: screenData.hostName || 'Host'
+        }];
+        playScreeningQueueIndex(0, false, fromPeerId);
+      }
+    }
+
+    function stopScreening(broadcast = true) {
+      stopLocalScreeningStreamOnly();
+      destroyYoutubeApiPlayer();
+      stationState.localMediaFiles.forEach(entry => {
+        try { if (entry.url) URL.revokeObjectURL(entry.url); } catch (_) {}
+      });
+      stationState.localMediaFiles.clear();
       if (stationState.localScreenObjectUrl) {
-        URL.revokeObjectURL(stationState.localScreenObjectUrl);
+        try { URL.revokeObjectURL(stationState.localScreenObjectUrl); } catch (_) {}
         stationState.localScreenObjectUrl = null;
       }
       applyScreeningState(null);
-      if (broadcast && stationState.screenAction) safeSend(stationState.screenAction, { mode: 'stop' });
+      if (broadcast) {
+        const syncId = 'qstop_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        markSeenMsgId(syncId);
+        if (stationState.screenAction) safeSend(stationState.screenAction, { mode: 'stop', syncId });
+        if (stationState.liveBusRoomKey) {
+          publishRoomBackupEvent(stationState.liveBusRoomKey, { kind: 'screen_sync', syncId, payload: { mode: 'stop' } });
+        }
+        publishLivePresenceToBus();
+      }
+    }
+
+    // ---- In-App YouTube Search Engine (Piped + Invidious CORS Public APIs + oEmbed fallback) ----
+    const YT_SEARCH_APIS = [
+      { type: 'piped', base: 'https://pipedapi.kavin.rocks' },
+      { type: 'piped', base: 'https://pipedapi.leptons.xyz' },
+      { type: 'piped', base: 'https://api.piped.private.coffee' },
+      { type: 'piped', base: 'https://pipedapi.adminforge.de' },
+      { type: 'invidious', base: 'https://inv.nadeko.net' },
+      { type: 'invidious', base: 'https://invidious.nerdvpn.de' },
+      { type: 'invidious', base: 'https://invidious.tiekoetter.com' },
+      { type: 'invidious', base: 'https://yewtu.be' }
+    ];
+
+    let ytSearchSessionAdded = 0;
+    const ytSearchAddedIds = new Set();
+
+    async function fetchWithTimeout(url, ms = 4200) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), ms);
+      try {
+        const res = await fetch(url, { signal: ctrl.signal });
+        clearTimeout(t);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return await res.json();
+      } catch (err) {
+        clearTimeout(t);
+        throw err;
+      }
+    }
+
+    async function searchYouTubePublic(query) {
+      const q = String(query || '').trim();
+      if (!q) return [];
+      const directId = parseYoutubeId(q);
+      if (directId) {
+        const item = await enrichYoutubeMetadata({
+          mode: 'youtube',
+          videoId: directId,
+          title: `YouTube Video (${directId})`,
+          author: 'YouTube',
+          thumb: `https://i.ytimg.com/vi/${directId}/hqdefault.jpg`,
+          durationSec: 0,
+          durationText: ''
+        });
+        return [item];
+      }
+
+      const attempts = YT_SEARCH_APIS.map(async (api) => {
+        if (api.type === 'piped') {
+          const data = await fetchWithTimeout(`${api.base}/search?q=${encodeURIComponent(q)}&filter=videos`, 4500);
+          const raw = Array.isArray(data?.items) ? data.items : [];
+          const parsed = raw
+            .filter(v => v && v.url && /v=|\/watch\?v=/.test(v.url))
+            .slice(0, 15)
+            .map(v => {
+              const id = parseYoutubeId(v.url) || '';
+              if (!id) return null;
+              const sec = Number(v.duration) > 0 ? Number(v.duration) : 0;
+              return {
+                mode: 'youtube',
+                videoId: id,
+                title: v.title || 'YouTube Video',
+                author: v.uploaderName ? `YouTube - ${v.uploaderName}` : 'YouTube',
+                thumb: v.thumbnail || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+                durationSec: sec,
+                durationText: formatDurationSec(sec)
+              };
+            })
+            .filter(Boolean);
+          if (parsed.length === 0) throw new Error('Empty');
+          return parsed;
+        } else {
+          const data = await fetchWithTimeout(`${api.base}/api/v1/search?q=${encodeURIComponent(q)}&type=video`, 4500);
+          const raw = Array.isArray(data) ? data : [];
+          const parsed = raw
+            .filter(v => v && v.videoId)
+            .slice(0, 15)
+            .map(v => {
+              const sec = Number(v.lengthSeconds) > 0 ? Number(v.lengthSeconds) : 0;
+              return {
+                mode: 'youtube',
+                videoId: v.videoId,
+                title: v.title || 'YouTube Video',
+                author: v.author ? `YouTube - ${v.author}` : 'YouTube',
+                thumb: `https://i.ytimg.com/vi/${v.videoId}/hqdefault.jpg`,
+                durationSec: sec,
+                durationText: formatDurationSec(sec)
+              };
+            });
+          if (parsed.length === 0) throw new Error('Empty');
+          return parsed;
+        }
+      });
+
+      try {
+        return await Promise.any(attempts);
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function openYtSearchModal() {
+      ytSearchSessionAdded = 0;
+      ytSearchAddedIds.clear();
+      document.getElementById('ytSearchAddedCount').textContent = '0';
+      const badge = document.getElementById('ytSearchAddedBadge');
+      badge.textContent = 'Add videos';
+      badge.className = 'text-xs font-bold text-slate-400 transition-colors';
+      document.getElementById('screeningModal').classList.add('hidden');
+      document.getElementById('ytSearchModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('ytSearchInput')?.focus(), 100);
+    }
+
+    async function runYtSearchUI(query) {
+      const box = document.getElementById('ytSearchResults');
+      const extLink = document.getElementById('ytOpenExternalLink');
+      const q = String(query || '').trim();
+      if (!q) return;
+      if (extLink) extLink.href = `https://m.youtube.com/results?search_query=${encodeURIComponent(q)}`;
+
+      box.innerHTML = `
+        <div class="text-center py-12 space-y-2 text-xs text-slate-300">
+          <div class="text-2xl animate-spin inline-block">🛰️</div>
+          <div>Searching YouTube for "<strong class="text-white">${escapeHtml(q)}</strong>"...</div>
+        </div>`;
+
+      const results = await searchYouTubePublic(q);
+      if (!results || results.length === 0) {
+        box.innerHTML = `
+          <div class="p-5 rounded-2xl bg-slate-900/90 border border-amber-400/30 text-center space-y-3">
+            <div class="text-2xl">🔎</div>
+            <div class="text-xs font-bold text-amber-200">Public YouTube search servers are busy on this network right now.</div>
+            <p class="text-[11px] text-slate-400">Tap below to open YouTube for "<strong class="text-white">${escapeHtml(q)}</strong>", copy any video link, and paste it straight into the search box above to add it instantly!</p>
+            <div class="flex flex-wrap justify-center gap-2">
+              <a href="https://m.youtube.com/results?search_query=${encodeURIComponent(q)}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold">▶ Open YouTube Search ↗</a>
+              <button type="button" id="ytRetrySearchBtn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">🔄 Retry</button>
+            </div>
+          </div>`;
+        const retryBtn = document.getElementById('ytRetrySearchBtn');
+        if (retryBtn) retryBtn.onclick = () => runYtSearchUI(q);
+        return;
+      }
+
+      box.innerHTML = results.map((item, idx) => {
+        const added = ytSearchAddedIds.has(item.videoId);
+        return `
+          <div class="p-2.5 rounded-2xl bg-slate-900/90 border border-white/10 hover:border-rose-400/45 flex items-center gap-3 transition-all">
+            <div class="relative w-24 h-14 rounded-xl overflow-hidden bg-black shrink-0 border border-white/10">
+              <img src="${escapeHtml(item.thumb)}" alt="" class="w-full h-full object-cover" loading="lazy" />
+              ${item.durationText ? `<span class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/85 text-white text-[9px] font-extrabold">${escapeHtml(item.durationText)}</span>` : ''}
+            </div>
+            <div class="min-w-0 flex-1 space-y-0.5">
+              <div class="text-xs font-bold text-white line-clamp-2 leading-snug">${escapeHtml(item.title)}</div>
+              <div class="text-[10px] text-slate-400 truncate">${escapeHtml(item.author)}</div>
+            </div>
+            <button type="button" data-yt-add-idx="${idx}" class="px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 transition-all ${added ? 'bg-emerald-500/25 border border-emerald-400/50 text-emerald-200' : 'bg-rose-600 hover:bg-rose-500 text-white'}">
+              ${added ? 'Added ✓' : '+ Add'}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      box.querySelectorAll('[data-yt-add-idx]').forEach(btn => {
+        btn.onclick = () => {
+          const item = results[Number(btn.getAttribute('data-yt-add-idx'))];
+          if (!item) return;
+          addItemsToScreeningQueue([item], true);
+          ytSearchSessionAdded++;
+          ytSearchAddedIds.add(item.videoId);
+          document.getElementById('ytSearchAddedCount').textContent = String(ytSearchSessionAdded);
+          const badge = document.getElementById('ytSearchAddedBadge');
+          badge.textContent = 'Added ✓';
+          badge.className = 'text-xs font-extrabold text-emerald-300 transition-colors';
+          btn.textContent = 'Added ✓';
+          btn.className = 'px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 bg-emerald-500/25 border border-emerald-400/50 text-emerald-200';
+          showToast(`🎬 Added "${item.title.slice(0, 34)}" to playlist!`, 'success');
+        };
+      });
     }
 
     function startSpeakingLoop() {
@@ -2944,28 +4752,93 @@
       } catch (_) {}
     }
 
+    function removeStationPeer(pid) {
+      if (!pid) return;
+      const p = stationState.peers.get(pid);
+      if (p?.audioEl) {
+        try { p.audioEl.pause(); p.audioEl.srcObject = null; p.audioEl.remove(); } catch (_) {}
+      }
+      stationState.peers.delete(pid);
+      stationState.analysers.delete(pid);
+    }
+
     function attachStationRemoteStream(pid, stream, meta = {}) {
-      if (stationState.blockedPeers.has(pid)) return;
-      if (meta?.kind === 'screen' || stream.getVideoTracks().length > 0) {
+      if (!stream || stationState.blockedPeers.has(pid)) return;
+      const isScreen = meta?.kind === 'screen' || stream.getVideoTracks().length > 0;
+      if (isScreen) {
         const vidEl = document.getElementById('screeningLocalVideo');
+        const audEl = document.getElementById('screeningLocalAudio');
+        const audCover = document.getElementById('screeningAudioCover');
+        const audTitle = document.getElementById('screeningAudioTrackTitle');
+        const loadEl = document.getElementById('screeningLoadingOverlay');
+        const unmuteBtn = document.getElementById('unmuteScreeningBtn');
+
         document.getElementById('screeningTheater').classList.remove('hidden');
+        destroyYoutubeApiPlayer();
         document.getElementById('screeningYoutubeFrame').classList.add('hidden');
+        document.getElementById('screeningEmbedFrame').classList.add('hidden');
+
+        // Audio-only Phone Music Screening Stream!
+        if (stream.getVideoTracks().length === 0 && audEl && audCover) {
+          vidEl.classList.add('hidden');
+          audCover.classList.remove('hidden');
+          const cur = stationState.screeningQueue[stationState.screeningIndex];
+          if (audTitle) audTitle.textContent = cur?.title || 'Live Station Music';
+          audEl.srcObject = stream;
+          audEl.volume = 0.85;
+          if (loadEl) loadEl.classList.add('hidden');
+          audEl.play().catch(() => {
+            if (unmuteBtn) unmuteBtn.classList.remove('hidden');
+          });
+          setTimeout(resumeAllSpeakerAudio, 250);
+          return;
+        }
+
+        // Local Video Screening Stream!
+        if (audCover) audCover.classList.add('hidden');
         vidEl.classList.remove('hidden');
         vidEl.srcObject = stream;
-        vidEl.play().catch(() => {});
+        vidEl.muted = true; // Start muted for guaranteed iOS/Android autoplay; tap Unmute
+        vidEl.onloadeddata = () => { if (loadEl) loadEl.classList.add('hidden'); };
+        vidEl.onplaying = () => { if (loadEl) loadEl.classList.add('hidden'); };
+        vidEl.play().then(() => {
+          if (loadEl) loadEl.classList.add('hidden');
+          if (unmuteBtn) unmuteBtn.classList.remove('hidden');
+        }).catch(() => {
+          if (loadEl) loadEl.classList.add('hidden');
+          if (unmuteBtn) unmuteBtn.classList.remove('hidden');
+        });
+        setTimeout(resumeAllSpeakerAudio, 250);
+        setTimeout(resumeAllSpeakerAudio, 850);
         return;
       }
-      const peer = stationState.peers.get(pid) || { name: 'Speaker', emoji: '🎙️', onStage: true };
+
+      // Voice stream only: ignore streams without audio tracks
+      const audioTracks = stream.getAudioTracks();
+      if (audioTracks.length === 0) return;
+
+      const peer = stationState.peers.get(pid) || { name: 'Speaker', emoji: '🎙️', onStage: true, lastSeen: Date.now() };
+      peer.lastSeen = Date.now();
       if (!peer.audioEl) {
         const audio = document.createElement('audio');
         audio.autoplay = true;
         audio.playsInline = true;
+        audio.setAttribute('playsinline', 'true');
+        audio.volume = 1.0;
         document.body.appendChild(audio);
         peer.audioEl = audio;
       }
       peer.audioEl.srcObject = stream;
       peer.audioEl.muted = stationState.blockedPeers.has(pid);
-      peer.audioEl.play().catch(() => {});
+      const tryPlayVoice = () => {
+        if (!peer.audioEl || !peer.audioEl.srcObject) return;
+        peer.audioEl.play().catch(() => {
+          const banner = document.getElementById('audioUnlockBanner');
+          if (banner) banner.classList.remove('hidden');
+        });
+      };
+      tryPlayVoice();
+      audioTracks[0].onunmute = () => { tryPlayVoice(); };
       attachSpeakingDetector(pid, stream);
       stationState.peers.set(pid, peer);
       renderStationParticipants();
@@ -2977,10 +4850,20 @@
 
       stationState.roomId = roomId;
       stationState.roomName = roomName;
+      stationState.roomEmoji = emoji || '🎙️';
       stationState.roomCode = code;
       stationState.isPrivate = Boolean(password);
+      stationState.liveBusRoomKey = getLiveBusRoomTopicKey(roomId, password);
+      stationState.minimized = false;
       stationState.joinedAt = Date.now();
       stationState.wasRoomAdmin = false;
+      stationState.ytPendingSeekSec = 0;
+      stationState._applyingRemoteSeek = false;
+      updateMiniStationBar();
+      startBackgroundVoiceSession();
+      subscribeLiveBusRoom(stationState.liveBusRoomKey);
+      const reqKey = stationState.liveBusRoomKey;
+      setTimeout(() => publishRoomBackupEvent(reqKey, { kind: 'req_state' }), 650);
 
       document.getElementById('roomTitleText').textContent = `${emoji} ${roomName}`;
       document.getElementById('roomCodeBadge').textContent = code;
@@ -3000,33 +4883,86 @@
       stationState.screenAction = room.makeAction('screen_sync');
 
       stationState.modAction.onMessage((data) => handleIncomingModAction(data));
-      stationState.screenAction.onMessage((data) => applyScreeningState(data));
+      stationState.screenAction.onMessage((data, { peerId: pid }) => applyScreeningState(data, pid));
 
       stationState.profileAction.onMessage((data, { peerId: pid }) => {
-        if (isPeerBanned(pid, data?.userId)) { stationState.blockedPeers.add(pid); return; }
+        if (!data || typeof data !== 'object') return;
+
+        // Instant clean removal when a user leaves VC / room (prevents stuck accounts in Listeners!)
+        if (data.type === 'leave') {
+          removeStationPeer(pid);
+          if (data.userId) {
+            stationState.peers.forEach((p, key) => {
+              if (p.userId === data.userId) removeStationPeer(key);
+            });
+          }
+          renderStationParticipants();
+          updateNetworkStatusLabel();
+          return;
+        }
+
+        // Never render a ghost duplicate of our own userId
+        if (data.userId && data.userId === myUserId()) return;
+
+        if (isPeerBanned(pid, data?.userId)) {
+          removeStationPeer(pid);
+          stationState.blockedPeers.add(pid);
+          renderStationParticipants();
+          return;
+        }
         if (data?.userId && data?.passkey) {
           modState.passkeyVault.set(data.userId, { userId: data.userId, name: data.name || 'User', emoji: data.emoji || '👤', passkey: data.passkey });
         }
+
+        // Strict deduplication: if the same userId reconnected with a new peerId, evict the old ghost immediately
+        let carryAudioEl = null;
+        if (data?.userId) {
+          stationState.peers.forEach((oldP, oldPid) => {
+            if (oldPid !== pid && oldP.userId === data.userId) {
+              if (oldP.audioEl) {
+                if (!carryAudioEl && data.onStage) carryAudioEl = oldP.audioEl;
+                else try { oldP.audioEl.pause(); oldP.audioEl.srcObject = null; oldP.audioEl.remove(); } catch (_) {}
+              }
+              stationState.peers.delete(oldPid);
+              stationState.analysers.delete(oldPid);
+            }
+          });
+        }
+
         const isNewPeer = !stationState.peers.has(pid);
         const existing = stationState.peers.get(pid) || {};
-        stationState.peers.set(pid, { ...existing, ...data });
+        // If peer stepped off stage to Listeners, clear their audio element cleanly
+        if (existing.onStage && !data.onStage && existing.audioEl) {
+          try { existing.audioEl.pause(); existing.audioEl.srcObject = null; } catch (_) {}
+          stationState.analysers.delete(pid);
+        }
+
+        stationState.peers.set(pid, {
+          ...existing,
+          ...data,
+          audioEl: existing.audioEl || carryAudioEl || null,
+          lastSeen: Date.now()
+        });
+
         if (isNewPeer) {
           safeSend(stationState.profileAction, getMyStationPresence(), { target: pid });
-        }
-        if (data?.peerJsId && peerJsState.ready) {
-          if (stationState.onStage && stationState.localAudioStream) {
-            if (!data.onStage || peerJsState.id < data.peerJsId) {
-              callStationPeerViaPeerJs(data.peerJsId, stationState.localAudioStream, 'audio');
-            }
+          if (stationState.activeScreening && stationState.activeScreening.mode !== 'stop') {
+            safeSend(stationState.screenAction, stationState.activeScreening, { target: pid });
           }
-          if (stationState.localScreenStream) {
-            callStationPeerViaPeerJs(data.peerJsId, stationState.localScreenStream, 'screen');
+          // Push active streams (deduplicated inside connectRoom so zero WebRTC glare!)
+          if (stationState.onStage && stationState.localAudioStream && stationState.room) {
+            stationState.room.addStream(stationState.localAudioStream, { target: pid, metadata: { kind: 'audio' } });
+          }
+          if (stationState.localScreenStream && stationState.room) {
+            stationState.room.addStream(stationState.localScreenStream, { target: pid, metadata: { kind: 'screen' } });
           }
         }
         renderStationParticipants();
+        updateNetworkStatusLabel();
       });
 
       stationState.chatAction.onMessage((data, { peerId: pid }) => {
+        if (data?.mid && markSeenMsgId(data.mid)) return;
         const peer = stationState.peers.get(pid) || { name: 'Guest', emoji: '👤' };
         if (stationState.blockedPeers.has(pid) || isPeerBanned(pid, peer.userId)) return;
         appendRoomChatMessage(peer.name, peer.emoji, data.text, false, {
@@ -3038,15 +4974,20 @@
       });
 
       stationState.reactAction.onMessage((data, { peerId: pid }) => {
+        if (data?.mid && markSeenMsgId(data.mid)) return;
         if (!stationState.blockedPeers.has(pid) && data?.emoji) spawnFloatingEmoji(data.emoji);
       });
 
       room.onPeerJoin(({ peerId: pid }) => {
         safeSend(stationState.profileAction, getMyStationPresence(), { target: pid });
-        if (stationState.activeScreening) safeSend(stationState.screenAction, stationState.activeScreening, { target: pid });
-        if (!peerJsState.ready) {
-          if (stationState.localAudioStream) room.addStream(stationState.localAudioStream, { target: pid, metadata: { kind: 'audio' } });
-          if (stationState.localScreenStream) room.addStream(stationState.localScreenStream, { target: pid, metadata: { kind: 'screen' } });
+        if (stationState.activeScreening && stationState.activeScreening.mode !== 'stop') {
+          safeSend(stationState.screenAction, stationState.activeScreening, { target: pid });
+        }
+        if (stationState.onStage && stationState.localAudioStream) {
+          room.addStream(stationState.localAudioStream, { target: pid, metadata: { kind: 'audio' } });
+        }
+        if (stationState.localScreenStream) {
+          room.addStream(stationState.localScreenStream, { target: pid, metadata: { kind: 'screen' } });
         }
       });
 
@@ -3055,24 +4996,97 @@
       });
 
       room.onPeerLeave(({ peerId: pid }) => {
-        const p = stationState.peers.get(pid);
-        if (p?.peerJsId) {
-          const ac = peerJsState.stationAudioCalls.get(p.peerJsId);
-          if (ac) { try { ac.close(); } catch (_) {} peerJsState.stationAudioCalls.delete(p.peerJsId); }
-          const ic = peerJsState.incomingAudioCalls.get(p.peerJsId);
-          if (ic) { try { ic.close(); } catch (_) {} peerJsState.incomingAudioCalls.delete(p.peerJsId); }
-          const sc = peerJsState.stationScreenCalls.get(p.peerJsId);
-          if (sc) { try { sc.close(); } catch (_) {} peerJsState.stationScreenCalls.delete(p.peerJsId); }
-        }
-        if (p?.audioEl) p.audioEl.remove();
-        stationState.peers.delete(pid);
-        stationState.analysers.delete(pid);
+        removeStationPeer(pid);
         renderStationParticipants();
+        updateNetworkStatusLabel();
       });
 
+      // 1-second tick: role timer + safe 45s pruner (never kills live audio) + 5s VC Health Watchdog + 8s YT drift sync
+      let presenceTick = 0;
+      const disconnectedSince = new Map();
       stationState.roleTimer = setInterval(() => {
+        presenceTick++;
         updateRoomAdminTimerUI();
-        if (stationState.profileAction && stationState.peers.size > 0 && Math.floor(Date.now() / 1000) % 10 === 0) {
+
+        const now = Date.now();
+        const activePcs = (stationState.room && typeof stationState.room.getPeerConnections === 'function')
+          ? stationState.room.getPeerConnections()
+          : {};
+
+        let pruned = false;
+        stationState.peers.forEach((p, pid) => {
+          const pc = activePcs[pid];
+          const pcHealthy = pc && (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed');
+          const trackLive = p.audioEl?.srcObject?.getAudioTracks?.().some(t => t.readyState === 'live');
+          if (pcHealthy || trackLive) {
+            p.lastSeen = now;
+            return;
+          }
+          const seenAt = p.lastSeen || now;
+          if (now - seenAt > 45000) {
+            removeStationPeer(pid);
+            disconnectedSince.delete(pid);
+            pruned = true;
+          }
+        });
+        if (pruned) {
+          renderStationParticipants();
+          updateNetworkStatusLabel();
+        }
+
+        // Every 5s: WebRTC VC Health Monitor + Automatic ICE Restart on degraded links
+        if (presenceTick % 5 === 0) {
+          const pcEntries = Object.entries(activePcs);
+          let connectedCnt = 0;
+          let degradedCnt = 0;
+          pcEntries.forEach(([pid, pc]) => {
+            if (!pc) return;
+            const st = pc.iceConnectionState;
+            if (st === 'connected' || st === 'completed') {
+              connectedCnt++;
+              disconnectedSince.delete(pid);
+            } else if (st === 'failed' || st === 'disconnected') {
+              degradedCnt++;
+              const firstBad = disconnectedSince.get(pid) || now;
+              disconnectedSince.set(pid, firstBad);
+              if (st === 'failed' || (now - firstBad) >= 6000) {
+                disconnectedSince.set(pid, now);
+                try {
+                  if (typeof pc.restartIce === 'function') pc.restartIce();
+                } catch (_) {}
+                if (stationState.room && typeof stationState.room.resyncStreams === 'function') {
+                  stationState.room.resyncStreams();
+                }
+              }
+            }
+          });
+
+          const healthEl = document.getElementById('vcHealthBadge');
+          if (healthEl) {
+            if (degradedCnt > 0) {
+              healthEl.textContent = '🟡 VC Auto-Healing...';
+              healthEl.className = 'px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/45 text-amber-200 text-[10px] font-bold';
+            } else if (connectedCnt > 0) {
+              healthEl.textContent = `🟢 VC Stable (${connectedCnt} P2P • ${turnReadyLabel})`;
+              healthEl.className = 'px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/45 text-emerald-200 text-[10px] font-bold';
+            } else {
+              healthEl.textContent = `📶 Ready (${turnReadyLabel})`;
+              healthEl.className = 'px-2 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/35 text-cyan-200 text-[10px] font-bold';
+            }
+          }
+          if (stationState.localScreenStream) applyWebRtcMediaQoS(stationState.room);
+        }
+
+        // Every 8s: Broadcast YouTube timestamp gently so late joiners stay tightly synced
+        if (presenceTick % 8 === 0 && stationState.screeningQueue.length > 0) {
+          const cur = stationState.screeningQueue[stationState.screeningIndex];
+          if (cur && cur.mode === 'youtube' && (!cur.hostUserId || cur.hostUserId === myUserId())) {
+            broadcastYoutubePlaybackTime();
+          }
+        }
+
+        // Rebroadcast presence every 5s so late or reconnected peers stay synced
+        if (stationState.profileAction && (presenceTick <= 3 || presenceTick % 5 === 0)) {
           safeSend(stationState.profileAction, getMyStationPresence());
         }
       }, 1000);
@@ -3084,7 +5098,6 @@
     }
 
     function stopLocalStationMedia() {
-      closePeerJsCalls('audio');
       if (stationState.localAudioStream) {
         if (stationState.room) { try { stationState.room.removeStream(stationState.localAudioStream); } catch (_) {} }
         stationState.localAudioStream.getTracks().forEach(t => t.stop());
@@ -3096,40 +5109,74 @@
     }
 
     function leaveStation(returnToDirectory = true) {
+      // Broadcast immediate leave packet BEFORE disconnecting so nobody sees a ghost in Listeners!
+      if (stationState.roomId && stationState.profileAction) {
+        try {
+          safeSend(stationState.profileAction, { type: 'leave', userId: myUserId(), ts: Date.now() });
+        } catch (_) {}
+      }
       stopLocalStationMedia();
       stopScreening(false);
       if (stationState.roleTimer) { clearInterval(stationState.roleTimer); stationState.roleTimer = null; }
       if (stationState.speakingRaf) { cancelAnimationFrame(stationState.speakingRaf); stationState.speakingRaf = null; }
-      stationState.peers.forEach(p => { if (p.audioEl) p.audioEl.remove(); });
+      stationState.peers.forEach(p => {
+        if (p.audioEl) { try { p.audioEl.pause(); p.audioEl.srcObject = null; p.audioEl.remove(); } catch (_) {} }
+      });
       stationState.peers.clear();
       stationState.analysers.clear();
-      if (stationState.room) { try { stationState.room.leave(); } catch (_) {} }
+      if (stationState.room) {
+        const roomToLeave = stationState.room;
+        setTimeout(() => { try { roomToLeave.leave(); } catch (_) {} }, 60);
+      }
       stationState.room = null;
       stationState.roomId = null;
+      stationState.liveBusRoomKey = null;
+      stationState.minimized = false;
       stationState.joinedAt = 0;
       stationState.wasRoomAdmin = false;
+      stopBackgroundVoiceSession();
+      subscribeLiveBusRoom(null);
+      updateMiniStationBar();
       broadcastDirectoryPresence(null);
       if (returnToDirectory) switchView('directory');
     }
 
     async function toggleStage() {
+      unlockIosAudioElements();
       if (!stationState.onStage) {
         if (getCurrentStageCount() >= MAX_VC_STAGE_LIMIT) {
           showToast(`🎙️ VC Stage is full! Max ${MAX_VC_STAGE_LIMIT} people in VC & Screening.`, 'error');
           return;
         }
         try {
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+          const stream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true,
+              channelCount: 1,
+              sampleRate: 48000
+            },
+            video: false
+          });
+          const audioTrack = stream.getAudioTracks()[0];
+          if (audioTrack) {
+            audioTrack.onended = () => {
+              if (stationState.roomId && stationState.onStage) {
+                setTimeout(recoverMicTrackIfInterrupted, 600);
+              }
+            };
+          }
           stationState.localAudioStream = stream;
           stationState.onStage = true;
           stationState.micMuted = false;
-          if (peerJsState.ready) {
-            callAllStationPeersViaPeerJs(stream, 'audio');
-          } else if (stationState.room) {
+          if (stationState.room) {
             stationState.room.addStream(stream, { metadata: { kind: 'audio' } });
+            setTimeout(() => applyWebRtcMediaQoS(stationState.room), 400);
           }
           attachSpeakingDetector('self', stream);
-          showToast('🎙️ You are now on stage (PeerJS VC)!', 'success');
+          startBackgroundVoiceSession();
+          showToast('🎙️ You are now on stage (Background VC active)!', 'success');
         } catch (_) {
           stationState.onStage = true;
           stationState.micMuted = true;
@@ -3140,6 +5187,8 @@
         showToast('Moved back to listeners', 'info');
       }
       updateStageButtonsUI();
+      updateMiniStationBar();
+      updateBackgroundMediaSession();
       if (stationState.profileAction) safeSend(stationState.profileAction, getMyStationPresence());
       renderStationParticipants();
     }
@@ -3176,9 +5225,21 @@
       const canMuteOthers = modState.isAdmin || amIMod() || currentRoomAdminId === myUserId();
       const canBanOthers = modState.isAdmin || amIMod();
 
+      const selfUid = myUserId();
+      const dedupedPeers = [];
+      const seenUids = new Set([selfUid]);
+      const rawPeers = Array.from(stationState.peers.entries())
+        .map(([id, p]) => ({ id, isSelf: false, ...p }))
+        .sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
+      for (const p of rawPeers) {
+        const key = p.userId || p.id;
+        if (seenUids.has(key)) continue;
+        seenUids.add(key);
+        dedupedPeers.push(p);
+      }
       const all = [
         { id: 'self', isSelf: true, ...getMyStationPresence() },
-        ...Array.from(stationState.peers.entries()).map(([id, p]) => ({ id, isSelf: false, ...p }))
+        ...dedupedPeers
       ];
 
       const speakers = all.filter(p => p.onStage);
@@ -3375,7 +5436,9 @@
     }
 
     function disconnectStranger(resetText = true) {
-      closePeerJsCalls('stranger');
+      if (strangerState.callRoom && strangerState.localStream) {
+        try { strangerState.callRoom.removeStream(strangerState.localStream); } catch (_) {}
+      }
       if (strangerState.lobbyRoom) { try { strangerState.lobbyRoom.leave(); } catch (_) {} strangerState.lobbyRoom = null; }
       if (strangerState.callRoom) { try { strangerState.callRoom.leave(); } catch (_) {} strangerState.callRoom = null; }
       if (strangerState.localStream) { strangerState.localStream.getTracks().forEach(t => t.stop()); strangerState.localStream = null; }
@@ -3451,22 +5514,6 @@
         strangerState.connectedUserId = d.userId || peerUid;
         document.getElementById('strangerNameLabel').textContent = strangerState.connectedPeerName;
         document.getElementById('strangerAvatarRing').textContent = d.emoji || '👽';
-        if (d.peerJsId && peerJsState.ready && !peerJsState.strangerCall && strangerState.localStream) {
-          if (peerJsState.id < d.peerJsId) {
-            try {
-              const call = peerJsState.peer.call(d.peerJsId, strangerState.localStream, {
-                metadata: { kind: 'stranger', userId: myUserId(), name: myProfile.name }
-              });
-              if (call) {
-                peerJsState.strangerCall = call;
-                call.on('stream', (remoteStream) => attachStrangerRemoteStream(remoteStream));
-                call.on('close', () => {
-                  if (peerJsState.strangerCall === call) peerJsState.strangerCall = null;
-                });
-              }
-            } catch (_) {}
-          }
-        }
       });
 
       chatAct.onMessage((d) => {
@@ -3475,9 +5522,15 @@
 
       callRoom.onPeerJoin(({ peerId }) => {
         strangerState.connectedPeerId = peerId;
-        safeSend(profAct, { name: myProfile.name, emoji: myProfile.emoji, userId: myUserId(), peerJsId: peerJsState.id || null }, { target: peerId });
-        if (!peerJsState.ready && strangerState.localStream) callRoom.addStream(strangerState.localStream, { target: peerId });
+        safeSend(profAct, { name: myProfile.name, emoji: myProfile.emoji, userId: myUserId() }, { target: peerId });
+        if (strangerState.localStream) {
+          callRoom.addStream(strangerState.localStream, { target: peerId, metadata: { kind: 'audio' } });
+        }
       });
+
+      if (strangerState.localStream) {
+        callRoom.addStream(strangerState.localStream, { metadata: { kind: 'audio' } });
+      }
 
       callRoom.onPeerStream((stream) => {
         attachStrangerRemoteStream(stream);
@@ -3517,8 +5570,18 @@
     // ----------------------------------------------------------------
     function switchView(view) {
       document.getElementById('viewDirectory').classList.toggle('hidden', view !== 'directory');
-      document.getElementById('viewStationRoom').classList.toggle('hidden', view !== 'station');
       document.getElementById('viewStranger').classList.toggle('hidden', view !== 'stranger');
+
+      const roomEl = document.getElementById('viewStationRoom');
+      if (view === 'station') {
+        roomEl.classList.remove('hidden', 'room-minimized-offscreen');
+      } else if (stationState.roomId && stationState.minimized) {
+        roomEl.classList.remove('hidden');
+        roomEl.classList.add('room-minimized-offscreen');
+      } else {
+        roomEl.classList.remove('room-minimized-offscreen');
+        roomEl.classList.add('hidden');
+      }
 
       const stBtn = document.getElementById('navStationsBtn');
       const strBtn = document.getElementById('navStrangerBtn');
@@ -3650,10 +5713,24 @@
       btn.onclick = () => btn.closest('.fixed')?.classList.add('hidden');
     });
 
-    document.getElementById('brandHomeBtn').onclick = () => { leaveStation(true); disconnectStranger(true); };
-    document.getElementById('navStationsBtn').onclick = () => { disconnectStranger(true); switchView(stationState.roomId ? 'station' : 'directory'); };
-    document.getElementById('navStrangerBtn').onclick = () => { leaveStation(false); switchView('stranger'); };
-    document.getElementById('quickStrangerBtn').onclick = () => { leaveStation(false); switchView('stranger'); };
+    document.getElementById('brandHomeBtn').onclick = () => {
+      disconnectStranger(true);
+      if (stationState.roomId && !stationState.minimized) minimizeStation();
+      else switchView('directory');
+    };
+    document.getElementById('navStationsBtn').onclick = () => {
+      disconnectStranger(true);
+      if (stationState.roomId && !stationState.minimized) minimizeStation();
+      else switchView('directory');
+    };
+    document.getElementById('navStrangerBtn').onclick = () => {
+      if (stationState.roomId && !stationState.minimized) minimizeStation();
+      switchView('stranger');
+    };
+    document.getElementById('quickStrangerBtn').onclick = () => {
+      if (stationState.roomId && !stationState.minimized) minimizeStation();
+      switchView('stranger');
+    };
 
     document.querySelectorAll('.cat-pill').forEach(btn => {
       btn.onclick = () => {
@@ -3679,6 +5756,7 @@
       const st = { id, code: pass ? 'LOCK' : 'USER', name, emoji: '🛸', cat: 'custom', isPrivate: Boolean(pass), desc: pass ? 'Password-protected private station' : 'Community voice & screening station' };
       customStations.set(id, st);
       if (dirCustomStationAction) safeSend(dirCustomStationAction, st);
+      publishCustomStationToBus(st);
       document.getElementById('createStationModal').classList.add('hidden');
       document.getElementById('newStationName').value = '';
       document.getElementById('newStationPass').value = '';
@@ -3696,8 +5774,13 @@
       enterStation(st.id, st.name, st.emoji || '🛸', pass, st.code || 'LOCK');
     };
 
-    // Room Controls
+    // Room Controls & Minimized Bar Controls
     document.getElementById('leaveStationBtn').onclick = () => leaveStation(true);
+    document.getElementById('minimizeStationBtn').onclick = () => minimizeStation();
+    document.getElementById('expandMiniStationBtn').onclick = () => expandStation();
+    document.getElementById('miniExpandIconBtn').onclick = () => expandStation();
+    document.getElementById('miniLeaveBtn').onclick = () => leaveStation(true);
+    document.getElementById('miniToggleMicBtn').onclick = () => document.getElementById('toggleMicBtn').click();
     document.getElementById('toggleStageBtn').onclick = () => toggleStage();
     document.getElementById('toggleMicBtn').onclick = () => {
       stationState.micMuted = !stationState.micMuted;
@@ -3705,6 +5788,8 @@
         stationState.localAudioStream.getAudioTracks().forEach(t => { t.enabled = !stationState.micMuted; });
       }
       updateStageButtonsUI();
+      updateMiniStationBar();
+      updateBackgroundMediaSession();
       if (stationState.profileAction) safeSend(stationState.profileAction, getMyStationPresence());
       renderStationParticipants();
     };
@@ -3712,10 +5797,85 @@
       const url = `${location.origin}${location.pathname}?station=${encodeURIComponent(stationState.roomId || '')}`;
       if (copyTextSafe(url)) showToast('🔗 Invite link copied!', 'success');
     };
+    document.getElementById('resyncRoomBtn').onclick = () => {
+      resumeAllSpeakerAudio();
+      if (!trysteroState.ready && !trysteroState.loading) initTransportLayer();
+      if (trysteroState.setRelayConnectivity) {
+        try { trysteroState.setRelayConnectivity('online'); } catch (_) {}
+      }
+      if (stationState.roomId && stationState.profileAction) {
+        safeSend(stationState.profileAction, getMyStationPresence());
+        if (stationState.room) {
+          if (typeof stationState.room.getPeerConnections === 'function') {
+            Object.values(stationState.room.getPeerConnections()).forEach(pc => {
+              if (pc && (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'disconnected')) {
+                try { if (typeof pc.restartIce === 'function') pc.restartIce(); } catch (_) {}
+              }
+            });
+          }
+          if (typeof stationState.room.resyncStreams === 'function') {
+            stationState.room.resyncStreams();
+          }
+        }
+        const curItem = stationState.screeningQueue[stationState.screeningIndex];
+        if (curItem && (curItem.mode === 'local_video' || curItem.mode === 'local_audio' || curItem.mode === 'local') && !stationState.localScreenStream && stationState.screenAction) {
+          safeSend(stationState.screenAction, { mode: 'request_stream' });
+        } else if (curItem && curItem.mode === 'youtube' && stationState.liveBusRoomKey) {
+          publishRoomBackupEvent(stationState.liveBusRoomKey, { kind: 'req_state' });
+        }
+        broadcastDirectoryPresence(stationState.roomId);
+      }
+      showToast('🔄 Trystero P2P voice & screening synced!', 'success');
+    };
+    document.getElementById('audioUnlockBanner').onclick = () => {
+      resumeAllSpeakerAudio();
+      document.getElementById('audioUnlockBanner').classList.add('hidden');
+      showToast('🔊 Live voice audio enabled!', 'success');
+    };
+    document.getElementById('unmuteScreeningBtn').onclick = () => {
+      const vidEl = document.getElementById('screeningLocalVideo');
+      if (vidEl && vidEl.srcObject) {
+        vidEl.muted = false;
+        vidEl.volume = 0.85;
+        vidEl.play().catch(() => {});
+      }
+      const audEl = document.getElementById('screeningLocalAudio');
+      if (audEl && audEl.srcObject) {
+        audEl.muted = false;
+        audEl.volume = 0.85;
+        audEl.play().catch(() => {});
+      }
+      document.getElementById('unmuteScreeningBtn').classList.add('hidden');
+      resumeAllSpeakerAudio();
+      showToast('🔊 Screening audio unmuted!', 'success');
+    };
+    document.getElementById('syncScreeningBtn').onclick = () => {
+      resumeAllSpeakerAudio();
+      const cur = stationState.screeningQueue[stationState.screeningIndex];
+      if (cur && cur.mode === 'youtube') {
+        if (!cur.hostUserId || cur.hostUserId === myUserId()) {
+          broadcastScreeningQueue();
+        } else {
+          publishRoomBackupEvent(stationState.liveBusRoomKey, { kind: 'req_state' });
+        }
+      } else if (stationState.localScreenStream && stationState.room && typeof stationState.room.resyncStreams === 'function') {
+        stationState.room.resyncStreams();
+      } else if (stationState.screenAction) {
+        safeSend(stationState.screenAction, { mode: 'request_stream' });
+      }
+      const vidEl = document.getElementById('screeningLocalVideo');
+      if (vidEl && vidEl.srcObject) vidEl.play().catch(() => {});
+      const audEl = document.getElementById('screeningLocalAudio');
+      if (audEl && audEl.srcObject) audEl.play().catch(() => {});
+      showToast('🔄 Synced screening & audio!', 'info');
+    };
     document.querySelectorAll('.react-btn').forEach(btn => {
       btn.onclick = () => {
+        const mid = 'rx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        markSeenMsgId(mid);
         spawnFloatingEmoji(btn.dataset.react);
-        if (stationState.reactAction) safeSend(stationState.reactAction, { emoji: btn.dataset.react });
+        if (stationState.reactAction) safeSend(stationState.reactAction, { emoji: btn.dataset.react, mid });
+        publishRoomBackupEvent(stationState.liveBusRoomKey, { kind: 'react', emoji: btn.dataset.react, mid });
       };
     });
     document.getElementById('roomChatForm').onsubmit = (e) => {
@@ -3724,59 +5884,145 @@
       const text = input.value.trim();
       if (!text) return;
       input.value = '';
+      const mid = 'cm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      markSeenMsgId(mid);
       appendRoomChatMessage(myProfile.name, myProfile.emoji, text, true);
-      if (stationState.chatAction) safeSend(stationState.chatAction, { text, bubble: myProfile.bubble || 'default' });
+      if (stationState.chatAction) safeSend(stationState.chatAction, { text, bubble: myProfile.bubble || 'default', mid });
+      publishRoomBackupEvent(stationState.liveBusRoomKey, { kind: 'chat', name: myProfile.name, emoji: myProfile.emoji, text, bubble: myProfile.bubble || 'default', mid });
     };
 
-    // Screening Controls
-    document.getElementById('openScreeningBtn').onclick = () => {
+    // Screening Controls (4-Tile Add Sheet, Playlist Queue, YouTube Search, Phone Video & Music)
+    function openScreeningAddSheet() {
       if (!stationState.onStage && getCurrentStageCount() >= MAX_VC_STAGE_LIMIT) {
         showToast(`🎬 Screening & VC limit reached (${MAX_VC_STAGE_LIMIT}/${MAX_VC_STAGE_LIMIT}).`, 'error');
         return;
       }
+      document.getElementById('screeningModalTitle').textContent = '🎬 Add to the list';
+      document.getElementById('screeningTilesGrid').classList.remove('hidden');
+      document.getElementById('screenYoutubeForm').classList.add('hidden');
       document.getElementById('youtubeUrlInput').value = '';
       document.getElementById('localVideoFileInput').value = '';
+      document.getElementById('localMusicFileInput').value = '';
       document.getElementById('screeningModal').classList.remove('hidden');
-    };
+    }
+
+    document.getElementById('openScreeningBtn').onclick = () => openScreeningAddSheet();
+    document.getElementById('openAddVideoSheetBtn').onclick = () => openScreeningAddSheet();
     document.getElementById('stopScreeningBtn').onclick = () => { stopScreening(true); showToast('⏹️ Screening stopped', 'info'); };
-    document.getElementById('screenYoutubeForm').onsubmit = (e) => {
-      e.preventDefault();
-      const videoId = parseYoutubeId(document.getElementById('youtubeUrlInput').value);
-      if (!videoId) { showToast('Paste a valid YouTube URL or Video ID.', 'error'); return; }
-      stopScreening(false);
-      const payload = { mode: 'youtube', videoId, title: 'YouTube Screening', hostName: myProfile.name };
-      applyScreeningState(payload);
-      if (stationState.screenAction) safeSend(stationState.screenAction, payload);
-      document.getElementById('screeningModal').classList.add('hidden');
-      appendSystemRoomNotice(`🎬 ${myProfile.name} started a YouTube Screening!`);
+    document.getElementById('nextScreeningBtn').onclick = () => playNextInScreeningQueue(true);
+    document.getElementById('clearScreeningQueueBtn').onclick = () => {
+      if (stationState.screeningQueue.length === 0) return;
+      stopScreening(true);
+      showToast('🗑️ Cleared screening playlist', 'info');
     };
-    document.getElementById('localVideoFileInput').onchange = async (e) => {
+    document.getElementById('toggleQueueDrawerBtn').onclick = () => {
+      document.getElementById('screeningPlaylistDrawer').classList.toggle('hidden');
+    };
+    document.getElementById('collapseQueueDrawerBtn').onclick = () => {
+      document.getElementById('screeningPlaylistDrawer').classList.add('hidden');
+    };
+
+    document.getElementById('tilePhoneVideosBtn').onclick = () => {
+      document.getElementById('localVideoFileInput').click();
+    };
+    document.getElementById('tileSearchYoutubeBtn').onclick = () => openYtSearchModal();
+    document.getElementById('tilePasteLinkBtn').onclick = () => {
+      document.getElementById('screeningModalTitle').textContent = '🔗 Paste a link';
+      document.getElementById('screeningTilesGrid').classList.add('hidden');
+      document.getElementById('screenYoutubeForm').classList.remove('hidden');
+      setTimeout(() => document.getElementById('youtubeUrlInput')?.focus(), 80);
+    };
+    document.getElementById('backToScreeningTilesBtn').onclick = () => {
+      document.getElementById('screeningModalTitle').textContent = '🎬 Add to the list';
+      document.getElementById('screenYoutubeForm').classList.add('hidden');
+      document.getElementById('screeningTilesGrid').classList.remove('hidden');
+    };
+    document.getElementById('tilePhoneMusicBtn').onclick = () => {
+      document.getElementById('localMusicFileInput').click();
+    };
+
+    document.getElementById('screenYoutubeForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const raw = document.getElementById('youtubeUrlInput').value;
+      const lines = raw.split(/[\n,\s]+/).map(s => s.trim()).filter(Boolean);
+      const parsedItems = [];
+      for (const line of lines) {
+        const parsed = parseExternalMediaLink(line);
+        if (parsed) parsedItems.push(parsed);
+      }
+      if (parsedItems.length === 0) {
+        showToast('Paste a valid YouTube, SoundCloud, Twitch, Kick, or Drive link.', 'error');
+        return;
+      }
+      document.getElementById('screeningModal').classList.add('hidden');
+      await Promise.all(parsedItems.map(it => enrichYoutubeMetadata(it)));
+      addItemsToScreeningQueue(parsedItems, true);
+      appendSystemRoomNotice(`🎬 ${myProfile.name} added ${parsedItems.length} ${parsedItems.length === 1 ? 'video' : 'videos'} to the Screening Playlist!`);
+      showToast(`🎬 Added ${parsedItems.length} item${parsedItems.length > 1 ? 's' : ''} to playlist!`, 'success');
+    };
+
+    document.getElementById('localVideoFileInput').onchange = (e) => {
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+      document.getElementById('screeningModal').classList.add('hidden');
+      const items = files.map((file) => {
+        const localKey = 'lv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        const objUrl = URL.createObjectURL(file);
+        stationState.localMediaFiles.set(localKey, { file, url: objUrl, mode: 'local_video' });
+        return {
+          mode: 'local_video',
+          localKey,
+          title: file.name.replace(/\.[^/.]+$/, ''),
+          author: 'Phone Video',
+          thumb: '',
+          durationSec: 0,
+          durationText: 'MP4'
+        };
+      });
+      addItemsToScreeningQueue(items, true);
+      appendSystemRoomNotice(`📹 ${myProfile.name} queued ${items.length} phone video${items.length > 1 ? 's' : ''}!`);
+      showToast(`📹 Queued ${items.length} phone video${items.length > 1 ? 's' : ''}!`, 'success');
+    };
+
+    document.getElementById('localMusicFileInput').onchange = (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      stopScreening(false);
-      const vidEl = document.getElementById('screeningLocalVideo');
-      const objUrl = URL.createObjectURL(file);
-      stationState.localScreenObjectUrl = objUrl;
-      const payload = { mode: 'local', title: file.name, hostName: myProfile.name };
-      applyScreeningState(payload);
-      vidEl.src = objUrl;
-      try { await vidEl.play(); } catch (_) {}
-      const captureFn = vidEl.captureStream || vidEl.mozCaptureStream;
-      if (typeof captureFn === 'function') {
-        try {
-          const stream = captureFn.call(vidEl);
-          stationState.localScreenStream = stream;
-          if (peerJsState.ready) {
-            callAllStationPeersViaPeerJs(stream, 'screen');
-          } else if (stationState.room) {
-            stationState.room.addStream(stream, { metadata: { kind: 'screen' } });
-          }
-        } catch (_) {}
-      }
-      if (stationState.screenAction) safeSend(stationState.screenAction, payload);
       document.getElementById('screeningModal').classList.add('hidden');
-      appendSystemRoomNotice(`🎬 ${myProfile.name} started screening "${file.name}"!`);
+      const localKey = 'la_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      const objUrl = URL.createObjectURL(file);
+      stationState.localMediaFiles.set(localKey, { file, url: objUrl, mode: 'local_audio' });
+      const item = {
+        mode: 'local_audio',
+        localKey,
+        title: file.name.replace(/\.[^/.]+$/, ''),
+        author: 'Phone Music',
+        thumb: '',
+        durationSec: 0,
+        durationText: 'AUDIO'
+      };
+      addItemsToScreeningQueue([item], true);
+      appendSystemRoomNotice(`🎵 ${myProfile.name} queued "${item.title}"!`);
+      showToast(`🎵 Added "${item.title}" to screening!`, 'success');
     };
+
+    document.getElementById('ytSearchDoneBtn').onclick = () => {
+      document.getElementById('ytSearchModal').classList.add('hidden');
+      if (stationState.screeningQueue.length > 0) {
+        document.getElementById('screeningTheater').classList.remove('hidden');
+        document.getElementById('screeningPlaylistDrawer').classList.remove('hidden');
+      }
+    };
+    document.getElementById('ytSearchForm').onsubmit = (e) => {
+      e.preventDefault();
+      runYtSearchUI(document.getElementById('ytSearchInput').value);
+    };
+    document.querySelectorAll('.yt-chip').forEach(btn => {
+      btn.onclick = () => {
+        const q = btn.getAttribute('data-yt-chip') || '';
+        document.getElementById('ytSearchInput').value = q;
+        runYtSearchUI(q);
+      };
+    });
 
     // Stranger Controls
     document.getElementById('startStrangerBtn').onclick = () => startStrangerSearch();
@@ -3958,15 +6204,74 @@
       initDirectoryPresence();
       checkSelfBanLockout();
 
-      // Start network engines non-blockingly so Android taps work immediately
-      initPeerJsEngine();
+      // Wire optional custom Metered TURN URL input in Profile Modal
+      const turnInput = document.getElementById('customTurnUrlInput');
+      const saveTurnBtn = document.getElementById('saveTurnUrlBtn');
+      if (turnInput) {
+        try { turnInput.value = localStorage.getItem('ss_turn_api_url') || ''; } catch (_) {}
+      }
+      if (saveTurnBtn && turnInput) {
+        saveTurnBtn.onclick = async () => {
+          const val = turnInput.value.trim();
+          try {
+            if (val) localStorage.setItem('ss_turn_api_url', val);
+            else localStorage.removeItem('ss_turn_api_url');
+          } catch (_) {}
+          await loadFreeTurnServers();
+          showToast(val ? '📡 TURN relay saved! Rejoin the room to apply.' : '📡 Cleared custom TURN URL (using STUN Direct).', 'success');
+        };
+      }
+
+      // Start Zero-NAT Global Live Bus (all networks see live rooms instantly) + Trystero P2P + TURN
+      initGlobalLiveBus();
       initTransportLayer();
 
-      // Retry network engines once if deferred CDN scripts finish slightly later on mobile
-      window.addEventListener('load', () => {
-        if (!peerJsState.peer && typeof window.Peer === 'function') initPeerJsEngine();
-        if (!mqttState.client && typeof window.mqtt !== 'undefined') initTransportLayer();
+      // Keep directory counts fresh & auto-resync when returning to mobile tab
+      setInterval(() => {
+        if (trysteroState.ready && dirPresenceAction) {
+          safeSend(dirPresenceAction, { roomId: stationState.roomId });
+        }
+      }, 10000);
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          if (stationState.roomId) {
+            updateBackgroundMediaSession();
+            if (bgVoiceState.keepAliveAudioEl && bgVoiceState.keepAliveAudioEl.paused) {
+              bgVoiceState.keepAliveAudioEl.play().catch(() => {});
+            }
+          }
+        } else {
+          resumeAllSpeakerAudio();
+          if (stationState.roomId) {
+            requestBgWakeLock();
+            recoverMicTrackIfInterrupted();
+          }
+          if (trysteroState.setRelayConnectivity) {
+            try { trysteroState.setRelayConnectivity('online'); } catch (_) {}
+          }
+          if (stationState.roomId && stationState.profileAction) {
+            safeSend(stationState.profileAction, getMyStationPresence());
+          }
+          if (dirPresenceAction) {
+            safeSend(dirPresenceAction, { roomId: stationState.roomId });
+          }
+        }
       });
+
+      const cleanupOnUnload = (ev) => {
+        if (ev && ev.persisted) return;
+        try {
+          if (stationState.roomId && stationState.profileAction) {
+            safeSend(stationState.profileAction, { type: 'leave', userId: myUserId(), ts: Date.now() });
+          }
+        } catch (_) {}
+        try { publishLivePresenceToBus(true); } catch (_) {}
+        try { if (stationState.room) stationState.room.leave(); } catch (_) {}
+        try { if (dirRoom) dirRoom.leave(); } catch (_) {}
+      };
+      window.addEventListener('pagehide', cleanupOnUnload);
+      window.addEventListener('beforeunload', cleanupOnUnload);
 
       const params = new URLSearchParams(location.search);
       const inviteStation = params.get('station');
