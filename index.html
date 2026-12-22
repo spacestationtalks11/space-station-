@@ -305,16 +305,19 @@
     ::selection { color: #fff; background: rgba(153, 91, 255, .48); }
 
     /* Room stage, listener tiles, chat and screening */
+    /* Disable backdrop-filter on #screeningTheater to prevent Android Chrome/Brave blank iframe/video bug */
     #screeningTheater {
-      background: radial-gradient(ellipse at center, rgba(35, 48, 92, .42), rgba(5, 7, 20, .94)) !important;
-      border: 1px solid rgba(76, 202, 245, .28);
-      box-shadow: inset 0 0 38px rgba(83, 88, 214, .10);
+      background: #080a1c !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border: 1px solid rgba(76, 202, 245, .36) !important;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .55) !important;
     }
-    #stageGrid > *, #listenersList > * {
+    #listenersList > * {
       border-color: rgba(145, 129, 255, .30) !important;
       transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
     }
-    #stageGrid > *:hover, #listenersList > *:hover {
+    #listenersList > *:hover {
       border-color: rgba(53,217,245,.65) !important;
       box-shadow: 0 0 18px rgba(53,217,245,.12);
     }
@@ -717,74 +720,449 @@
       transition: box-shadow 140ms ease, border-color 140ms ease !important;
     }
 
-    /* Fixed 20-seat grid cards (never jump or swap positions) */
-    .seat-card {
-      position: relative;
-      min-width: 0;
-      min-height: 84px;
-      border-radius: 14px;
-      transition: border-color 140ms ease, box-shadow 140ms ease;
+    /* ================================================================
+       PROJECT Z COSMIC ORBITAL 20-SEAT CIRCLE & COMPACT CIRCULAR DECK
+       ================================================================ */
+    @keyframes planetFloat {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-4px) scale(1.02); }
     }
-    .seat-empty {
-      border: 1px dashed rgba(148, 163, 184, 0.25);
-      background: rgba(15, 23, 42, 0.32);
-      color: #64748b;
+    @keyframes orbitRingSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes orbitAuraPulse {
+      0%, 100% { opacity: 0.72; transform: scale(0.98); }
+      50% { opacity: 1; transform: scale(1.03); }
+    }
+
+    /* Global circular avatar fit guarantee (prevents squished/overflowing profile photos everywhere!) */
+    .seat-avatar-ring,
+    #headerAvatar,
+    #profileAvatarPreview,
+    .listener-avatar {
+      position: relative;
+      box-sizing: border-box !important;
+      flex: 0 0 auto !important;
+      aspect-ratio: 1 / 1 !important;
+      border-radius: 9999px !important;
+      overflow: hidden !important;
+      padding: 0 !important;
+      display: flex !important;
+      align-items: center;
+      justify-content: center;
+    }
+    .seat-avatar-ring > img,
+    #headerAvatar > img,
+    #profileAvatarPreview > img,
+    .listener-avatar > img {
+      width: 100% !important;
+      height: 100% !important;
+      min-width: 100% !important;
+      min-height: 100% !important;
+      max-width: none !important;
+      object-fit: cover !important;
+      object-position: center center !important;
+      display: block !important;
+      border-radius: 9999px !important;
+    }
+
+    /* Top Live Listeners Strip (visible at the TOP in BOTH VC & Screening!) */
+    #listenersDeck {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px !important;
+      border-radius: 14px !important;
+      flex: 0 0 auto !important;
+      min-height: 38px;
+      border: 1px solid rgba(92, 214, 255, 0.28) !important;
+    }
+    #listenersDeck .listeners-label {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #a5f3fc;
+      white-space: nowrap;
+      padding-right: 8px;
+      border-right: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    #listenersList {
+      flex: 1 1 0%;
+      min-width: 0;
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      padding-bottom: 1px;
+    }
+
+    /* Dual Concentric Cosmic Orbit Arena (8 Inner + 12 Outer = 20 seats with ZERO overlap!) */
+    #stageOrbitalArena {
+      position: relative;
+      width: 100%;
+      flex: 1 1 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+      overflow: visible;
+    }
+    #stageOrbitalArena.orbital-mode {
+      width: min(100%, 660px);
+      height: clamp(295px, calc(100vh - 345px), 400px);
+      margin: auto;
+      flex: 0 0 auto;
+    }
+
+    #stageOrbitCore {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #stageOrbitCore::before {
+      content: '';
+      position: absolute;
+      width: 34%;
+      height: 44%;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(168, 85, 247, 0.28) 0%, rgba(56, 189, 248, 0.16) 45%, transparent 74%);
+      animation: orbitAuraPulse 5.5s ease-in-out infinite;
+    }
+    #stageOrbitCore .orbit-tracks-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    #stageOrbitCore .orbit-planet-svg {
+      position: relative;
+      width: 24%;
+      height: 36%;
+      max-width: 120px;
+      max-height: 120px;
+      overflow: visible;
+      filter: drop-shadow(0 0 18px rgba(76, 232, 255, 0.42));
+      z-index: 2;
+    }
+    #stageOrbitCore .orbit-constellation-spin {
+      transform-origin: 130px 130px;
+      animation: orbitRingSlow 75s linear infinite;
+    }
+    #stageOrbitCore .orbit-planet-float {
+      animation: planetFloat 6s ease-in-out infinite;
+    }
+    #stageOrbitCore .orbit-core-badge {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, 34px);
+      padding: 1px 8px;
+      border-radius: 9999px;
+      background: rgba(10, 12, 34, 0.84);
+      border: 1px solid rgba(76, 232, 255, 0.36);
+      font-size: 8.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #a5f3fc;
+      white-space: nowrap;
+      z-index: 3;
+    }
+
+    /* Orbital Mode Seat Layer */
+    #stageOrbitalArena.orbital-mode #stageGrid {
+      position: absolute;
+      inset: 0;
+      display: block !important;
+      overflow: visible !important;
+      max-height: none !important;
+      padding: 0 !important;
+      z-index: 2;
+    }
+    #stageOrbitalArena.orbital-mode .seat-card {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      min-height: 0 !important;
+      padding: 0 !important;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: visible !important;
+      z-index: 3;
+      transition: transform 160ms ease, z-index 0s;
+    }
+    #stageOrbitalArena.orbital-mode .seat-card:hover {
+      z-index: 22;
+      transform: translate(-50%, -50%) scale(1.08);
+    }
+    #stageOrbitalArena.orbital-mode .seat-card.seat-occupied {
+      z-index: 8;
+    }
+    #stageOrbitalArena.orbital-mode .seat-card.seat-occupied:hover {
+      z-index: 24;
+    }
+
+    /* Circular Empty Seat Pod (Project Z Aesthetic) */
+    .seat-empty-circle {
+      width: 38px;
+      height: 38px;
+      flex: 0 0 auto;
+      aspect-ratio: 1 / 1;
+      border-radius: 9999px;
+      border: 1px dashed rgba(151, 140, 255, 0.52);
+      background: radial-gradient(circle at 30% 25%, rgba(36, 32, 82, 0.86), rgba(11, 14, 36, 0.90));
+      box-shadow: inset 0 0 12px rgba(76, 232, 255, 0.08), 0 4px 14px rgba(0, 0, 0, 0.38);
+      color: #94a3b8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      transition: border-color 160ms ease, box-shadow 160ms ease, color 160ms ease, background 160ms ease;
+    }
+    .seat-empty-circle .seat-plus {
+      font-size: 12px;
+      font-weight: 700;
+      color: #7dd3fc;
+      line-height: 1;
+    }
+    .seat-empty-circle .seat-num {
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      opacity: 0.85;
+      margin-top: 2px;
+    }
+    .seat-empty.seat-clickable { cursor: pointer; }
+    .seat-empty.seat-clickable:hover .seat-empty-circle {
+      border-color: #38bdf8;
+      border-style: solid;
+      background: radial-gradient(circle at 30% 25%, rgba(28, 76, 118, 0.92), rgba(16, 24, 58, 0.96));
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.48), inset 0 0 12px rgba(56, 189, 248, 0.25);
+      color: #e0f2fe;
+    }
+
+    /* Occupied Circular Seat Pod */
+    .seat-avatar-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: visible;
+      flex: 0 0 auto;
+    }
+    .seat-avatar-ring {
+      width: 42px;
+      height: 42px;
+      border: 2px solid rgba(76, 232, 255, 0.72);
+      box-shadow: 0 0 14px rgba(155, 123, 255, 0.45), 0 0 6px rgba(76, 232, 255, 0.35);
+      transition: box-shadow 140ms ease, border-color 140ms ease;
+    }
+    .seat-card[data-seat-slot="0"].seat-occupied .seat-avatar-ring {
+      width: 46px;
+      height: 46px;
+      box-shadow: 0 0 20px rgba(241, 91, 220, 0.52), 0 0 10px rgba(76, 232, 255, 0.55);
+    }
+    .seat-crown-tag {
+      position: absolute;
+      top: -11px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      line-height: 1;
+      filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.85));
+      pointer-events: none;
+      z-index: 9;
     }
     .seat-dot {
       position: absolute;
-      top: 6px;
-      right: 6px;
-      width: 8px;
-      height: 8px;
+      top: -1px;
+      right: -1px;
+      width: 9px;
+      height: 9px;
       border-radius: 9999px;
-      border: 1px solid rgba(2, 6, 23, 0.85);
-      z-index: 5;
+      border: 1.5px solid #080a1c;
+      z-index: 8;
     }
     .seat-dot[data-conn="p2p"] { background: #34d399; box-shadow: 0 0 6px #34d399; }
     .seat-dot[data-conn="relay"] { background: #22d3ee; box-shadow: 0 0 6px #22d3ee; }
     .seat-dot[data-conn="mqtt"] { background: #fbbf24; }
     .seat-dot[data-conn="failed"] { background: #fb7185; }
-    .seat-dot[data-conn="self"] { background: #818cf8; }
+    .seat-dot[data-conn="self"] { background: #38bdf8; box-shadow: 0 0 7px #38bdf8; }
+
+    .seat-name-pill {
+      margin-top: 2px;
+      padding: 1px 6px;
+      border-radius: 9999px;
+      background: linear-gradient(120deg, rgba(16, 20, 50, 0.95), rgba(26, 17, 56, 0.95));
+      border: 1px solid rgba(92, 214, 255, 0.45);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+      color: #f8fafc;
+      font-size: 9px;
+      font-weight: 700;
+      line-height: 1.3;
+      max-width: 76px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+    }
+    .seat-card.seat-is-peer { cursor: pointer; }
     .seat-react-pop {
       position: absolute;
-      top: 2px;
+      top: -8px;
       left: 50%;
       transform: translateX(-50%);
       pointer-events: none;
       font-size: 1.35rem;
-      z-index: 25;
+      z-index: 30;
       animation: floatUpFade 1.4s ease-out forwards;
     }
 
-    /* Screening size modes (Small / Large / Hide audio-only) */
-    #screeningViewport { transition: height 180ms ease; }
+    /* Compact Circular Mode (auto-enabled during Screening or via toggle button — ALL 20 fit cleanly!) */
+    #stageOrbitalArena.compact-mode {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    #stageOrbitalArena.compact-mode #stageOrbitCore {
+      display: none !important;
+    }
+    #stageOrbitalArena.compact-mode #stageGrid {
+      position: relative;
+      display: grid !important;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 8px 4px;
+      padding: 10px 4px 4px;
+      overflow-y: auto;
+      max-height: 158px;
+      align-items: start;
+      justify-items: center;
+    }
+    #stageOrbitalArena.compact-mode .seat-card {
+      position: relative !important;
+      left: auto !important;
+      top: auto !important;
+      transform: none !important;
+      background: transparent !important;
+      border: none !important;
+      padding: 0 !important;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 0 !important;
+      overflow: visible !important;
+    }
+    #stageOrbitalArena.compact-mode .seat-empty-circle {
+      width: 36px;
+      height: 36px;
+    }
+    #stageOrbitalArena.compact-mode .seat-avatar-ring,
+    #stageOrbitalArena.compact-mode .seat-card[data-seat-slot="0"].seat-occupied .seat-avatar-ring {
+      width: 38px;
+      height: 38px;
+    }
+    #stageOrbitalArena.compact-mode .seat-name-pill {
+      max-width: 68px;
+      font-size: 8.5px;
+      padding: 1px 5px;
+    }
+
+    /* Floating Seat Peer Action Popover */
+    #seatActionPopover {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 35;
+      min-width: 210px;
+      max-width: 270px;
+      padding: 12px;
+      border-radius: 18px;
+      background: linear-gradient(145deg, rgba(19, 17, 48, 0.98), rgba(9, 12, 30, 0.98));
+      border: 1px solid rgba(76, 232, 255, 0.55);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.78), 0 0 24px rgba(76, 232, 255, 0.18);
+    }
+
+    /* ================================================================
+       SCREENING VIEWPORT — GUARANTEED VISIBLE ON ANDROID, iOS & LAPTOP
+       ================================================================ */
+    #screeningViewport {
+      position: relative !important;
+      width: 100% !important;
+      background: #000 !important;
+      overflow: hidden !important;
+      transform: translateZ(0);
+      transition: height 180ms ease;
+    }
+    /* Force all media players inside #screeningViewport to fill 100% cleanly on Android */
+    #screeningYoutubeWrap,
+    #screeningYoutubeFrame,
+    #screeningEmbedFrame,
+    #screeningLocalVideo,
+    #screeningAudioCover {
+      position: absolute !important;
+      inset: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      border: 0 !important;
+    }
+    #screeningYoutubeWrap iframe,
+    #screeningYoutubePlayer {
+      position: absolute !important;
+      inset: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      border: 0 !important;
+      display: block !important;
+    }
     #screeningViewport.screen-mini {
       height: 0px !important;
+      min-height: 0px !important;
       aspect-ratio: auto !important;
       overflow: hidden !important;
     }
     #screeningViewport.screen-small {
-      height: 142px !important;
+      height: clamp(160px, 23dvh, 200px) !important;
       aspect-ratio: auto !important;
     }
     #screeningViewport.screen-large {
-      height: 36svh !important;
-      max-height: 290px !important;
+      height: clamp(205px, 34dvh, 275px) !important;
       aspect-ratio: auto !important;
     }
-    /* Laptop & Desktop (>= 1024px) split-pane room shell: video + 20 seats + pinned mic bar + pinned chat */
+
+    /* Laptop & Desktop (>= 1024px) split-pane room shell: video + orbital seats + pinned mic bar + pinned chat */
     @media (min-width: 1024px) {
       #screeningViewport.screen-default {
-        height: clamp(200px, 36vh, 380px) !important;
+        height: clamp(170px, 28vh, 285px) !important;
         aspect-ratio: auto !important;
       }
       #screeningViewport.screen-small {
-        height: 185px !important;
+        height: 170px !important;
         aspect-ratio: auto !important;
       }
       #screeningViewport.screen-large {
-        height: clamp(300px, 54vh, 520px) !important;
-        max-height: 56vh !important;
+        height: clamp(275px, 50vh, 470px) !important;
+        max-height: 52vh !important;
         aspect-ratio: auto !important;
       }
 
@@ -798,7 +1176,7 @@
       body.in-station-room #appMain {
         height: calc(100vh - 64px) !important;
         max-width: 1520px !important;
-        padding: 12px 18px 14px !important;
+        padding: 10px 18px 12px !important;
         overflow: hidden !important;
         display: flex !important;
         flex-direction: column !important;
@@ -814,7 +1192,7 @@
       body.in-station-room #viewStationRoom > * { margin-top: 0 !important; }
       body.in-station-room #roomHeaderBar {
         flex: 0 0 auto;
-        padding: 10px 14px !important;
+        padding: 9px 14px !important;
       }
       body.in-station-room #roomMainGrid {
         display: grid !important;
@@ -835,45 +1213,39 @@
         padding-right: 2px;
       }
       body.in-station-room #screeningTheater { flex: 0 0 auto !important; }
-      body.in-station-room #screeningQueueList { max-height: 140px !important; }
+      body.in-station-room #screeningQueueList { max-height: 130px !important; }
       body.in-station-room #stageCard {
         flex: 1 1 0% !important;
-        min-height: 170px !important;
-        padding: 14px !important;
-        gap: 10px !important;
-        overflow: hidden !important;
+        min-height: 175px !important;
+        padding: 10px 14px !important;
+        gap: 6px !important;
+        overflow: visible !important;
         display: flex !important;
         flex-direction: column !important;
-        justify-content: flex-start !important;
+        justify-content: center !important;
       }
       body.in-station-room #stageCard > div:first-child {
         flex: 1 1 0% !important;
         min-height: 0 !important;
         display: flex !important;
         flex-direction: column !important;
-        overflow: hidden !important;
+        overflow: visible !important;
       }
-      body.in-station-room #stageGrid {
-        flex: 1 1 0% !important;
-        min-height: 0 !important;
-        max-height: none !important;
-        overflow-y: auto !important;
-        align-content: start;
+      body.in-station-room.has-screening #stageCard {
+        flex: 0 0 auto !important;
+        min-height: 168px !important;
+        padding: 8px 12px !important;
       }
       body.in-station-room #listenersDeck {
         flex: 0 0 auto !important;
-        padding-top: 8px !important;
-      }
-      body.in-station-room #listenersList {
-        max-height: 58px;
-        overflow-y: auto;
+        padding: 6px 12px !important;
       }
       body.in-station-room #roomControlsBar {
         position: sticky !important;
         bottom: 0;
         z-index: 15;
         flex: 0 0 auto !important;
-        padding: 10px 14px !important;
+        padding: 9px 14px !important;
         background: rgba(12, 14, 34, 0.96) !important;
       }
       body.in-station-room #roomChatCard {
@@ -905,17 +1277,7 @@
       user-select: none;
     }
 
-    /* Tap-to-sit empty seat visual hint */
-    .seat-empty.seat-clickable {
-      cursor: pointer;
-    }
-    .seat-empty.seat-clickable:hover {
-      border-color: rgba(56, 189, 248, 0.65) !important;
-      background: rgba(56, 189, 248, 0.10) !important;
-      color: #bae6fd !important;
-    }
-
-    /* Mobile zero-scroll split-shell & keyboard-pinned chat composer (iOS + Android) */
+    /* Mobile zero-scroll split-shell & Android/iOS guaranteed-visible screening */
     @media (max-width: 1023px) {
       #roomChatInput, #strangerChatInput, #dmChatInput,
       #profileModal input, #createStationModal input, #stationPasswordModal input,
@@ -944,18 +1306,18 @@
         padding-top: env(safe-area-inset-top, 0px);
         padding-left: env(safe-area-inset-left, 0px);
         padding-right: env(safe-area-inset-right, 0px);
-        height: calc(48px + env(safe-area-inset-top, 0px)) !important;
+        height: calc(46px + env(safe-area-inset-top, 0px)) !important;
         z-index: 30;
       }
-      body.in-station-room #appHeader > div { height: 48px !important; }
+      body.in-station-room #appHeader > div { height: 46px !important; }
       body.in-station-room #appMain {
         position: fixed !important;
-        top: calc(var(--vv-top, 0px) + 48px + env(safe-area-inset-top, 0px));
+        top: calc(var(--vv-top, 0px) + 46px + env(safe-area-inset-top, 0px));
         left: 0;
         right: 0;
-        height: calc(var(--vv-height, 100dvh) - 48px - env(safe-area-inset-top, 0px));
+        height: calc(var(--vv-height, 100dvh) - 46px - env(safe-area-inset-top, 0px));
         max-width: 100% !important;
-        padding: 6px max(8px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)) !important;
+        padding: 5px max(7px, env(safe-area-inset-right, 0px)) max(5px, env(safe-area-inset-bottom, 0px)) max(7px, env(safe-area-inset-left, 0px)) !important;
         overflow: hidden !important;
         display: flex !important;
         flex-direction: column !important;
@@ -967,79 +1329,141 @@
         height: 100% !important;
         min-height: 0 !important;
         overflow: hidden !important;
-        gap: 6px !important;
+        gap: 5px !important;
       }
       body.in-station-room #viewStationRoom > * { margin-top: 0 !important; }
 
-      #roomHeaderBar { padding: 6px 8px !important; gap: 6px !important; flex: 0 0 auto; }
+      #roomHeaderBar { padding: 5px 8px !important; gap: 5px !important; flex: 0 0 auto; }
+      body.in-station-room.has-screening #roomSubMetaRow { display: none !important; }
       #roomMainGrid {
         display: flex !important;
         flex-direction: column !important;
         flex: 1 1 0% !important;
         min-height: 0 !important;
-        gap: 6px !important;
+        gap: 5px !important;
         overflow: hidden !important;
       }
       #roomLeftCol {
         flex: 0 0 auto !important;
-        gap: 6px !important;
+        gap: 5px !important;
         min-height: 0 !important;
-        max-height: 56%;
+        max-height: 58%;
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
         overscroll-behavior-y: contain;
       }
-      #screeningTheater { flex: 0 0 auto !important; }
-      #screeningViewport { height: 132px; aspect-ratio: auto !important; }
-      #screeningViewport.screen-small { height: 132px !important; }
-      #screeningQueueList { max-height: 112px !important; }
+      /* When screening is active on Android/iOS, NEVER trap the video inside a clipped scrollbox */
+      body.in-station-room.has-screening #roomLeftCol {
+        max-height: none !important;
+        overflow: visible !important;
+      }
+
+      #listenersDeck {
+        padding: 4px 8px !important;
+        min-height: 32px !important;
+        border-radius: 12px !important;
+      }
+      #listenersDeck .listeners-label { font-size: 10px !important; padding-right: 6px !important; }
+
+      #screeningTheater { flex: 0 0 auto !important; border-radius: 14px !important; }
+      #screeningTheater > div:first-child { padding: 5px 8px !important; }
+      #screeningViewport.screen-small { height: clamp(146px, 21dvh, 184px) !important; }
+      #screeningViewport.screen-large { height: clamp(195px, 31dvh, 250px) !important; }
+      #screeningQueueList { max-height: 100px !important; }
 
       #stageCard {
-        padding: 7px 8px !important;
+        padding: 6px 8px !important;
         min-height: 0 !important;
-        gap: 5px !important;
+        gap: 4px !important;
+        border-radius: 14px !important;
+        overflow: visible !important;
       }
-      #stageGrid {
-        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-        gap: 5px !important;
-        max-height: 146px !important;
+      /* Mobile Dual Concentric Orbital Ring sizing (all 20 seats fit with ZERO overlap!) */
+      #stageOrbitalArena.orbital-mode {
+        width: min(100%, 356px);
+        height: clamp(244px, 33dvh, 286px);
+      }
+      #stageOrbitalArena.orbital-mode #stageOrbitCore .orbit-planet-svg {
+        width: 52px;
+        height: 52px;
+      }
+      #stageOrbitalArena.orbital-mode #stageOrbitCore .orbit-core-badge {
+        transform: translate(-50%, 24px);
+        font-size: 7.5px;
+        padding: 1px 6px;
+      }
+      #stageOrbitalArena.orbital-mode .seat-empty-circle {
+        width: 28px;
+        height: 28px;
+      }
+      #stageOrbitalArena.orbital-mode .seat-empty-circle .seat-plus { font-size: 10px; }
+      #stageOrbitalArena.orbital-mode .seat-empty-circle .seat-num { font-size: 6.5px; margin-top: 1px; }
+      #stageOrbitalArena.orbital-mode .seat-avatar-ring {
+        width: 31px !important;
+        height: 31px !important;
+        font-size: 0.95rem !important;
+      }
+      #stageOrbitalArena.orbital-mode .seat-card[data-seat-slot="0"].seat-occupied .seat-avatar-ring {
+        width: 34px !important;
+        height: 34px !important;
+      }
+      #stageOrbitalArena.orbital-mode .seat-name-pill {
+        font-size: 7.5px;
+        max-width: 54px;
+        padding: 0px 4px;
+      }
+
+      /* Mobile Compact 5-Col Circular Grid during Screening (10 visible at once, smooth scroll to all 20!) */
+      #stageOrbitalArena.compact-mode #stageGrid {
+        display: grid !important;
+        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+        gap: 6px 3px !important;
+        padding: 8px 2px 3px !important;
+        max-height: 118px !important;
         overflow-y: auto !important;
+        overflow-x: hidden !important;
         -webkit-overflow-scrolling: touch;
         overscroll-behavior-y: contain;
+        justify-items: center;
       }
-      body.in-station-room.has-screening #stageGrid {
-        max-height: 112px !important;
+      #stageOrbitalArena.compact-mode .seat-empty-circle {
+        width: 32px;
+        height: 32px;
       }
-      .seat-card { min-height: 62px !important; padding: 5px 3px !important; gap: 3px !important; }
-      .seat-avatar-ring { width: 36px !important; height: 36px !important; font-size: 1.1rem !important; }
-      .seat-actions { gap: 2px !important; }
-      .seat-actions button { padding: 1px 4px !important; font-size: 9px !important; }
+      #stageOrbitalArena.compact-mode .seat-avatar-ring,
+      #stageOrbitalArena.compact-mode .seat-card[data-seat-slot="0"].seat-occupied .seat-avatar-ring {
+        width: 34px !important;
+        height: 34px !important;
+        font-size: 1rem !important;
+      }
+      #stageOrbitalArena.compact-mode .seat-name-pill {
+        max-width: 58px;
+        font-size: 8px;
+        padding: 0px 4px;
+      }
 
-      #listenersDeck { padding-top: 5px !important; }
-      #listenersList {
-        flex-wrap: nowrap !important;
-        overflow-x: auto !important;
-        padding-bottom: 2px;
-      }
-      /* Keep Join Stage / Mic / PTT / Screen sticky at bottom of top deck so voice controls never vanish! */
+      /* Keep Join Stage / Mic / PTT / Screen crisp and always reachable */
       #roomControlsBar {
         position: sticky !important;
         bottom: 0;
         z-index: 15;
-        padding: 6px 8px !important;
-        gap: 6px !important;
+        padding: 5px 8px !important;
+        gap: 5px !important;
+        border-radius: 14px !important;
         background: rgba(12, 14, 34, 0.96) !important;
       }
-      #roomControlsBar button { padding: 6px 9px !important; font-size: 11px !important; }
+      #roomControlsBar button { padding: 5px 8px !important; font-size: 11px !important; }
+      body.in-station-room.has-screening #roomReactRow { display: none !important; }
 
       #roomChatCard {
         position: relative !important;
         flex: 1 1 0% !important;
-        min-height: 135px !important;
+        min-height: 120px !important;
         height: auto !important;
         display: flex !important;
         flex-direction: column !important;
         overflow: hidden !important;
+        border-radius: 14px !important;
       }
       #roomChatMessages {
         flex: 1 1 0% !important;
@@ -1047,15 +1471,15 @@
         overflow-y: auto !important;
         -webkit-overflow-scrolling: touch;
         overscroll-behavior-y: contain;
-        padding: 8px 10px !important;
+        padding: 7px 10px !important;
       }
       #roomChatForm {
         flex: 0 0 auto !important;
-        padding: 6px 8px max(6px, env(safe-area-inset-bottom, 0px)) !important;
+        padding: 5px 8px max(5px, env(safe-area-inset-bottom, 0px)) !important;
         background: rgba(10, 13, 31, 0.98);
       }
 
-      /* Keyboard open (BOTH iOS Safari & Android Chrome/Brave): hide top chrome, keep seated speakers & mic slim, maximize chat! */
+      /* Keyboard ACTUALLY open (only when input focused!): maximize chat while keeping mini video & speakers slim */
       body.in-station-room.kb-open #appHeader { display: none !important; }
       body.in-station-room.kb-open #appMain {
         top: var(--vv-top, 0px) !important;
@@ -1073,30 +1497,42 @@
       body.in-station-room.kb-open #screeningPlaylistDrawer,
       body.in-station-room.kb-open #roomReactRow,
       body.in-station-room.kb-open #stageHeaderRow,
-      body.in-station-room.kb-open .seat-actions,
-      body.in-station-room.kb-open .seat-role-wrap,
+      body.in-station-room.kb-open #stageOrbitCore,
       body.in-station-room.kb-open .seat-empty { display: none !important; }
-      body.in-station-room.kb-open #screeningViewport { height: 0px !important; overflow: hidden !important; }
+      body.in-station-room.kb-open #screeningViewport { height: 92px !important; }
+      body.in-station-room.kb-open.kb-tight #screeningViewport { height: 0px !important; }
       body.in-station-room.kb-open #stageCard { padding: 4px 6px !important; }
+      body.in-station-room.kb-open #stageOrbitalArena {
+        width: 100% !important;
+        height: auto !important;
+      }
       body.in-station-room.kb-open #stageGrid {
+        position: relative !important;
         display: flex !important;
         flex-wrap: nowrap !important;
         overflow-x: auto !important;
         max-height: none !important;
         gap: 6px !important;
+        padding: 0 !important;
       }
       body.in-station-room.kb-open .seat-card {
+        position: relative !important;
+        left: auto !important;
+        top: auto !important;
+        transform: none !important;
         min-height: 0 !important;
         flex: 0 0 auto !important;
         flex-direction: row !important;
         align-items: center !important;
-        padding: 3px 6px !important;
+        gap: 5px !important;
+        padding: 2px 6px !important;
       }
       body.in-station-room.kb-open .seat-avatar-ring { width: 26px !important; height: 26px !important; font-size: 0.9rem !important; }
+      body.in-station-room.kb-open .seat-name-pill { margin-top: 0 !important; font-size: 10px !important; }
       body.in-station-room.kb-open #roomControlsBar { position: static !important; padding: 4px 6px !important; }
       body.in-station-room.kb-open #roomControlsBar button { padding: 4px 8px !important; font-size: 11px !important; }
       body.in-station-room.kb-open #roomChatCard { min-height: 0 !important; }
-      body.in-station-room.kb-open #roomChatForm { padding: 6px 8px !important; }
+      body.in-station-room.kb-open #roomChatForm { padding: 5px 8px !important; }
     }
 
     /* ================================================================
@@ -1610,8 +2046,14 @@
 
       <!-- Main Room Grid -->
       <div id="roomMainGrid" class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <!-- Left 2 Columns: Screening + Stage + Listeners -->
+        <!-- Left 2 Columns: Top Listeners Strip + Screening + Orbital Stage -->
         <div id="roomLeftCol" class="lg:col-span-2 flex flex-col gap-4">
+          <!-- Top Live Listeners Bar (Always visible so you can immediately see who joins in VC & Screening) -->
+          <div id="listenersDeck" class="glass">
+            <span class="listeners-label">🎧 Listeners (<span id="listenersCount">0</span>)</span>
+            <div id="listenersList"></div>
+          </div>
+
           <!-- Screening Theater (YouTube Playlist, Embeds, Local Video & Phone Music) -->
           <div id="screeningTheater" class="hidden glass rounded-2xl overflow-hidden border border-fuchsia-400/35">
             <div class="px-3.5 py-2.5 bg-slate-950/85 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
@@ -1640,7 +2082,7 @@
             </div>
 
             <!-- Media Player Viewport -->
-            <div id="screeningViewport" class="relative w-full aspect-video bg-black flex items-center justify-center screen-small">
+            <div id="screeningViewport" class="relative w-full bg-black screen-small">
               <div id="screeningLoadingOverlay" class="hidden absolute inset-0 z-10 bg-slate-950/85 flex flex-col items-center justify-center gap-2 text-xs text-fuchsia-200 px-4 text-center">
                 <span class="text-2xl animate-spin">🛰️</span>
                 <span id="screeningLoadingText">Connecting live stream...</span>
@@ -1684,25 +2126,73 @@
             </div>
           </div>
 
-          <!-- Voice Stage & Listeners -->
+          <!-- Voice Stage (Project Z Cosmic Orbital 20-Seat Circle) & Listeners -->
           <div id="stageCard" class="glass rounded-2xl p-5 flex-1 min-h-[320px] flex flex-col justify-between gap-5">
-            <div class="space-y-3">
-              <div id="stageHeaderRow" class="flex items-center justify-between">
+            <div class="space-y-2 flex-1 flex flex-col min-h-0">
+              <div id="stageHeaderRow" class="flex items-center justify-between gap-2 shrink-0">
                 <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">
                   🎙️ On Stage (<span id="stageCount">0</span> / 20)
                 </h3>
-                <span class="text-[11px] text-slate-500">Max 20 in VC &amp; Screening</span>
+                <div class="flex items-center gap-2">
+                  <button id="toggleStageLayoutBtn" type="button" title="Switch between Cosmic Orbit Circle and Compact Circular Deck" class="px-2 py-0.5 rounded-full bg-indigo-500/20 hover:bg-indigo-500/35 border border-indigo-400/40 text-cyan-200 text-[10px] font-bold">🎛️ Compact</button>
+                  <span class="hidden sm:inline text-[11px] text-slate-500">Tap any circle to sit</span>
+                </div>
               </div>
 
-              <div id="stageGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2.5 max-h-[380px] lg:max-h-[430px] overflow-y-auto pr-1"></div>
-            </div>
-
-            <!-- Listeners Deck -->
-            <div id="listenersDeck" class="pt-4 border-t border-white/10 space-y-2.5">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">
-                🎧 Listeners (<span id="listenersCount">0</span>)
-              </h3>
-              <div id="listenersList" class="flex flex-wrap gap-2"></div>
+              <div id="stageOrbitalArena" class="orbital-mode">
+                <div id="stageOrbitCore" aria-hidden="true">
+                  <!-- Dual Elliptical Cosmic Orbit Tracks matching 8 Inner + 12 Outer Seats -->
+                  <svg class="orbit-tracks-svg" viewBox="0 0 100 100" preserveAspectRatio="none" fill="none">
+                    <defs>
+                      <linearGradient id="dualTrackOuter" x1="6%" y1="10%" x2="94%" y2="90%">
+                        <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.38" />
+                        <stop offset="50%" stop-color="#a855f7" stop-opacity="0.34" />
+                        <stop offset="100%" stop-color="#f472b6" stop-opacity="0.38" />
+                      </linearGradient>
+                    </defs>
+                    <ellipse cx="50" cy="50" rx="43.5" ry="39.5" stroke="url(#dualTrackOuter)" stroke-width="0.45" stroke-dasharray="1.4 1.6" />
+                    <ellipse cx="50" cy="50" rx="24.5" ry="21.5" stroke="#38bdf8" stroke-opacity="0.34" stroke-width="0.45" />
+                  </svg>
+                  <!-- Central Floating Ringed Planet -->
+                  <svg class="orbit-planet-svg" viewBox="0 0 260 260" fill="none">
+                    <defs>
+                      <radialGradient id="orbitCoreGlow" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.48" />
+                        <stop offset="50%" stop-color="#a855f7" stop-opacity="0.22" />
+                        <stop offset="100%" stop-color="#090b1d" stop-opacity="0" />
+                      </radialGradient>
+                      <radialGradient id="orbitPlanetBody" cx="35%" cy="30%" r="70%">
+                        <stop offset="0%" stop-color="#e0fbff" />
+                        <stop offset="35%" stop-color="#38bdf8" />
+                        <stop offset="72%" stop-color="#6d28d9" />
+                        <stop offset="100%" stop-color="#1e1b4b" />
+                      </radialGradient>
+                      <linearGradient id="orbitRingNeon" x1="20" y1="70" x2="240" y2="190" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#38bdf8" />
+                        <stop offset="50%" stop-color="#c084fc" />
+                        <stop offset="100%" stop-color="#f472b6" />
+                      </linearGradient>
+                    </defs>
+                    <circle cx="130" cy="130" r="110" fill="url(#orbitCoreGlow)" />
+                    <g class="orbit-constellation-spin" stroke="#a5f3fc" stroke-opacity="0.35" stroke-width="1.2">
+                      <circle cx="130" cy="130" r="88" stroke-dasharray="4 7" />
+                      <circle cx="130" cy="42" r="3" fill="#38bdf8" />
+                      <circle cx="218" cy="130" r="2.8" fill="#f472b6" />
+                      <circle cx="42" cy="130" r="2.5" fill="#c084fc" />
+                    </g>
+                    <g class="orbit-planet-float">
+                      <ellipse cx="130" cy="130" rx="100" ry="30" transform="rotate(-22 130 130)" stroke="url(#orbitRingNeon)" stroke-width="3.2" stroke-opacity="0.82" />
+                      <ellipse cx="130" cy="130" rx="76" ry="20" transform="rotate(-22 130 130)" stroke="#7dd3fc" stroke-width="1.5" stroke-opacity="0.62" />
+                      <circle cx="130" cy="130" r="44" fill="url(#orbitPlanetBody)" stroke="#bae6fd" stroke-opacity="0.72" stroke-width="1.6" />
+                      <path d="M92 140 C114 152, 148 150, 168 131" stroke="#f5d0fe" stroke-opacity="0.8" stroke-width="2.5" stroke-linecap="round" />
+                      <circle cx="114" cy="112" r="8" fill="#ffffff" fill-opacity="0.32" />
+                    </g>
+                  </svg>
+                  <div class="orbit-core-badge">✦ <span id="orbitCoreCount">0/20</span></div>
+                </div>
+                <div id="stageGrid"></div>
+                <div id="seatActionPopover" class="hidden"></div>
+              </div>
             </div>
           </div>
 
@@ -3487,6 +3977,10 @@
                   if (!stationState.peerFirstSeen.has(msg.userId)) {
                     stationState.peerFirstSeen.set(msg.userId, msg.joinedAt || Date.now());
                   }
+                  if (!stationState.announcedUids.has(msg.userId)) {
+                    stationState.announcedUids.add(msg.userId);
+                    appendSystemRoomNotice(`🎧 ${msg.name || 'Someone'} entered the station`);
+                  }
                   stationState.peerConnStatus.set(msg.userId, 'mqtt');
                   renderStationParticipants();
                 }
@@ -4290,6 +4784,7 @@
       wasRoomAdmin: false,
       seatSlots: new Array(MAX_VC_STAGE_LIMIT).fill(null),
       peerFirstSeen: new Map(),
+      announcedUids: new Set(),
       peerConnStatus: new Map(),
       micPttMode: false,
       screenSizeMode: window.innerWidth < 1024 ? 'small' : 'default',
@@ -4646,9 +5141,52 @@
       }
     }
 
+    let _ytFallbackTimer = null;
+    function fallbackToDirectYoutubeFrame(videoId) {
+      const ytWrap = document.getElementById('screeningYoutubeWrap');
+      const ytFrame = document.getElementById('screeningYoutubeFrame');
+      if (!ytFrame) return;
+      destroyYoutubeApiPlayer();
+      if (ytWrap) ytWrap.classList.add('hidden');
+      ytFrame.classList.remove('hidden');
+      const startSec = stationState.ytPendingSeekSec > 2 ? Math.floor(stationState.ytPendingSeekSec) : 0;
+      stationState.ytPendingSeekSec = 0;
+      ytFrame.src = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?autoplay=1&playsinline=1&rel=0&modestbranding=1${startSec > 0 ? `&start=${startSec}` : ''}`;
+    }
+
+    function enforceYoutubeIframeFill() {
+      const ifr = document.querySelector('#screeningYoutubeWrap iframe');
+      if (!ifr) return;
+      ifr.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen');
+      ifr.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+      ifr.setAttribute('allowfullscreen', '');
+      ifr.style.position = 'absolute';
+      ifr.style.inset = '0';
+      ifr.style.width = '100%';
+      ifr.style.height = '100%';
+      ifr.style.border = '0';
+      ifr.style.display = 'block';
+    }
+
     async function mountYoutubeVideoInTheater(videoId) {
       const ytWrap = document.getElementById('screeningYoutubeWrap');
       const ytFrame = document.getElementById('screeningYoutubeFrame');
+      clearTimeout(_ytFallbackTimer);
+
+      // Always bring screening viewport to top on mobile/Android so it is immediately visible
+      const leftCol = document.getElementById('roomLeftCol');
+      if (leftCol) leftCol.scrollTop = 0;
+      // If viewport was left in Audio-Only mini mode when starting fresh, restore visible size
+      const vp = document.getElementById('screeningViewport');
+      if (vp && vp.classList.contains('screen-mini')) {
+        vp.classList.remove('screen-mini');
+        const mode = window.innerWidth < 1024 ? 'small' : 'default';
+        vp.classList.add(`screen-${mode}`);
+        stationState.screenSizeMode = mode;
+        const szBtn = document.getElementById('toggleScreenSizeBtn');
+        if (szBtn) szBtn.textContent = window.innerWidth < 1024 ? '📱 Fit' : '🖥️ Balanced';
+      }
+
       const ready = await ensureYoutubeIframeApi();
       if (ready && window.YT && typeof window.YT.Player === 'function') {
         ytFrame.classList.add('hidden');
@@ -4658,6 +5196,7 @@
           try {
             const ifr = typeof stationState.ytPlayer.getIframe === 'function' ? stationState.ytPlayer.getIframe() : null;
             if (ifr && document.body.contains(ifr)) {
+              enforceYoutubeIframeFill();
               const startSec = stationState.ytPendingSeekSec > 2 ? Math.floor(stationState.ytPendingSeekSec) : 0;
               stationState.ytPendingSeekSec = 0;
               stationState.ytPlayer.loadVideoById({ videoId, startSeconds: startSec });
@@ -4672,20 +5211,24 @@
             autoplay: 1,
             playsinline: 1,
             rel: 0,
-            modestbranding: 1
+            modestbranding: 1,
+            fs: 1
           };
           if (location.protocol === 'http:' || location.protocol === 'https:') {
             ytPlayerVars.origin = location.origin;
           }
+          stationState.ytPlayerReady = false;
           stationState.ytPlayer = new window.YT.Player('screeningYoutubePlayer', {
             videoId,
             width: '100%',
             height: '100%',
-            host: 'https://www.youtube-nocookie.com',
+            host: 'https://www.youtube.com',
             playerVars: ytPlayerVars,
             events: {
               onReady: (ev) => {
+                clearTimeout(_ytFallbackTimer);
                 stationState.ytPlayerReady = true;
+                enforceYoutubeIframeFill();
                 try {
                   if (stationState.ytPendingSeekSec > 2) {
                     ev.target.seekTo(stationState.ytPendingSeekSec, true);
@@ -4713,12 +5256,17 @@
               }
             }
           });
+          setTimeout(enforceYoutubeIframeFill, 120);
+          // 3.5s Android Brave/Chrome watchdog: if YT API fails to initialize, swap to direct iframe embed
+          _ytFallbackTimer = setTimeout(() => {
+            if (!stationState.ytPlayerReady && stationState.screeningQueue[stationState.screeningIndex]?.videoId === videoId) {
+              fallbackToDirectYoutubeFrame(videoId);
+            }
+          }, 3500);
           return;
         } catch (_) {}
       }
-      ytWrap.classList.add('hidden');
-      ytFrame.classList.remove('hidden');
-      ytFrame.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?autoplay=1&playsinline=1&rel=0`;
+      fallbackToDirectYoutubeFrame(videoId);
     }
 
     function parseExternalMediaLink(rawInput) {
@@ -5124,6 +5672,9 @@
 
       theater.classList.remove('hidden');
       document.body.classList.add('has-screening');
+      syncStageArenaMode();
+      const lc = document.getElementById('roomLeftCol');
+      if (lc) lc.scrollTop = 0;
       titleEl.textContent = `🎬 ${item.title || 'Live Screening'} • by ${item.hostName || 'Host'}`;
       renderScreeningPlaylist();
 
@@ -5262,6 +5813,7 @@
         destroyYoutubeApiPlayer();
         theater.classList.add('hidden');
         document.body.classList.remove('has-screening');
+        syncStageArenaMode();
         ytFrame.classList.add('hidden');
         ytFrame.src = '';
         embedFrame.classList.add('hidden');
@@ -5720,6 +6272,10 @@
         const unmuteBtn = document.getElementById('unmuteScreeningBtn');
 
         document.getElementById('screeningTheater').classList.remove('hidden');
+        document.body.classList.add('has-screening');
+        syncStageArenaMode();
+        const lcRem = document.getElementById('roomLeftCol');
+        if (lcRem) lcRem.scrollTop = 0;
         destroyYoutubeApiPlayer();
         document.getElementById('screeningYoutubeFrame').classList.add('hidden');
         document.getElementById('screeningEmbedFrame').classList.add('hidden');
@@ -5750,8 +6306,18 @@
         // Local Video Screening Stream!
         if (audCover) audCover.classList.add('hidden');
         vidEl.classList.remove('hidden');
+        vidEl.setAttribute('playsinline', '');
+        vidEl.setAttribute('webkit-playsinline', '');
         vidEl.srcObject = stream;
         vidEl.muted = true; // Start muted for guaranteed iOS/Android autoplay; tap Unmute
+        stream.onaddtrack = () => {
+          if (stream.getVideoTracks().length > 0) {
+            if (audCover) audCover.classList.add('hidden');
+            vidEl.classList.remove('hidden');
+            vidEl.srcObject = stream;
+            vidEl.play().catch(() => {});
+          }
+        };
         stream.getTracks().forEach(tr => {
           tr.onended = () => {
             if (stationState.screenHostPeerId === pid && isScreeningCurrentlyActive()) {
@@ -5817,8 +6383,12 @@
       stationState.isPrivate = Boolean(password);
       stationState.liveBusRoomKey = getLiveBusRoomTopicKey(roomId, password);
       stationState.minimized = false;
+      stationState.announcedUids.clear();
       stationState.joinedAt = Date.now();
       stationState.wasRoomAdmin = false;
+      stageLayoutOverride = null;
+      closeSeatActionPopover();
+      syncStageArenaMode();
       stationState.ytPendingSeekSec = 0;
       stationState._applyingRemoteSeek = false;
       updateMiniStationBar();
@@ -5905,6 +6475,10 @@
           cancelScreeningHostLeaveTimer(data.userId, pid);
           if (!stationState.peerFirstSeen.has(data.userId)) {
             stationState.peerFirstSeen.set(data.userId, data.joinedAt || Date.now());
+          }
+          if (!stationState.announcedUids.has(data.userId)) {
+            stationState.announcedUids.add(data.userId);
+            appendSystemRoomNotice(`🎧 ${data.name || 'Someone'} entered the station`);
           }
         }
         // If peer stepped off stage to Listeners, clear their audio element cleanly
@@ -6127,6 +6701,7 @@
       stationState.analysers.clear();
       stationState.seatSlots.fill(null);
       stationState.peerFirstSeen.clear();
+      stationState.announcedUids.clear();
       stationState.peerConnStatus.clear();
       stationState.chatUnreadCount = 0;
       document.getElementById('chatJumpBottomBtn')?.classList.add('hidden');
@@ -6140,6 +6715,8 @@
       stationState.minimized = false;
       stationState.joinedAt = 0;
       stationState.wasRoomAdmin = false;
+      stageLayoutOverride = null;
+      closeSeatActionPopover();
       stopBackgroundVoiceSession();
       subscribeLiveBusRoom(null);
       updateMiniStationBar();
@@ -6312,6 +6889,124 @@
       }
     }
 
+    let stageLayoutOverride = null; // null = auto (Orbit when idle, Compact during screening)
+
+    function syncStageArenaMode() {
+      const arena = document.getElementById('stageOrbitalArena');
+      const btn = document.getElementById('toggleStageLayoutBtn');
+      if (!arena) return;
+      const screeningOn = document.body.classList.contains('has-screening');
+      const useCompact = stageLayoutOverride !== null ? (stageLayoutOverride === 'compact') : screeningOn;
+      arena.classList.toggle('compact-mode', useCompact);
+      arena.classList.toggle('orbital-mode', !useCompact);
+      if (btn) {
+        btn.textContent = useCompact ? '🪐 Orbit' : '🎛️ Compact';
+      }
+    }
+
+    function closeSeatActionPopover() {
+      const pop = document.getElementById('seatActionPopover');
+      if (pop) {
+        pop.classList.add('hidden');
+        pop.innerHTML = '';
+      }
+    }
+
+    function openSeatActionPopover(p, uid, isBlocked, isFr, canMuteOthers, canBanOthers, roleHtml) {
+      const pop = document.getElementById('seatActionPopover');
+      if (!pop) return;
+      pop.innerHTML = '';
+      pop.classList.remove('hidden');
+
+      const header = document.createElement('div');
+      header.className = 'flex items-center justify-between gap-2 pb-2 mb-2 border-b border-white/10';
+      header.innerHTML = `
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-8 h-8 rounded-full bg-gradient-to-br ${p.color || AVATAR_COLORS[0]} flex items-center justify-center text-sm overflow-hidden shrink-0 ${getFrameClass(p.frame)}">${safeImgSrc(p.avatarPic) ? `<img src="${safeImgSrc(p.avatarPic)}" class="w-full h-full object-cover" />` : escapeHtml(p.emoji || '🎙️')}</span>
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold text-white truncate">${escapeHtml(p.name)}</div>
+            <div class="text-[10px] text-cyan-300">${p.micMuted ? '🔇 Muted' : '🎙️ Live on Orbit'} ${roleHtml || ''}</div>
+          </div>
+        </div>
+      `;
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'w-6 h-6 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold shrink-0';
+      closeBtn.textContent = '✕';
+      closeBtn.onclick = (e) => { e.stopPropagation(); closeSeatActionPopover(); };
+      header.appendChild(closeBtn);
+      pop.appendChild(header);
+
+      const grid = document.createElement('div');
+      grid.className = 'grid grid-cols-2 gap-1.5';
+
+      const muteLocal = document.createElement('button');
+      muteLocal.type = 'button';
+      muteLocal.className = `px-2.5 py-1.5 rounded-xl text-[11px] font-bold border ${isBlocked ? 'bg-rose-500/25 border-rose-400/50 text-rose-200' : 'bg-slate-800/90 hover:bg-slate-700 border-white/10 text-slate-200'}`;
+      muteLocal.textContent = isBlocked ? '🔊 Unmute' : '🔕 Mute Me';
+      muteLocal.onclick = () => {
+        if (stationState.blockedPeers.has(p.id)) stationState.blockedPeers.delete(p.id);
+        else stationState.blockedPeers.add(p.id);
+        const peerObj = stationState.peers.get(p.id);
+        if (peerObj?.audioEl) peerObj.audioEl.muted = stationState.blockedPeers.has(p.id);
+        closeSeatActionPopover();
+        renderStationParticipants();
+      };
+      grid.appendChild(muteLocal);
+
+      const frBtn = document.createElement('button');
+      frBtn.type = 'button';
+      frBtn.className = isFr
+        ? 'px-2.5 py-1.5 rounded-xl text-[11px] font-bold border bg-cyan-500/25 border-cyan-400/50 text-cyan-100'
+        : 'px-2.5 py-1.5 rounded-xl text-[11px] font-bold border bg-indigo-500/25 border-indigo-400/50 text-indigo-100';
+      frBtn.textContent = isFr ? '💬 Message' : '➕ Friend';
+      frBtn.onclick = () => {
+        closeSeatActionPopover();
+        sendFriendRequest(uid, p.name, p.emoji, p.avatarPic);
+      };
+      grid.appendChild(frBtn);
+
+      if (canMuteOthers && !p.isAdmin) {
+        const modMute = document.createElement('button');
+        modMute.type = 'button';
+        modMute.className = 'px-2.5 py-1.5 rounded-xl text-[11px] font-bold border bg-amber-500/20 border-amber-400/45 text-amber-200';
+        modMute.textContent = p.micMuted ? '🎙️ Room Unmute' : '🔇 Room Mute';
+        modMute.onclick = () => {
+          broadcastModAction({ type: p.micMuted ? 'force_unmute' : 'force_mute', userId: uid, byName: myProfile.name });
+          showToast(`${p.micMuted ? 'Unmuted' : 'Muted'} ${p.name}`, 'info');
+          closeSeatActionPopover();
+        };
+        grid.appendChild(modMute);
+      }
+
+      if (canBanOthers && !p.isAdmin) {
+        const banBtn = document.createElement('button');
+        banBtn.type = 'button';
+        banBtn.className = 'px-2.5 py-1.5 rounded-xl text-[11px] font-bold border bg-rose-600/25 border-rose-500/50 text-rose-200';
+        banBtn.textContent = '🚫 Ban User';
+        banBtn.onclick = () => {
+          const payload = { type: 'ban', userId: uid, targetName: p.name, reason: 'Banned by moderator', expiresAt: Date.now() + 24 * 3600 * 1000, adminName: myProfile.name };
+          handleIncomingModAction(payload);
+          broadcastModAction(payload);
+          showToast(`🚫 Banned ${p.name}`, 'error');
+          closeSeatActionPopover();
+        };
+        grid.appendChild(banBtn);
+      }
+
+      const repBtn = document.createElement('button');
+      repBtn.type = 'button';
+      repBtn.className = 'col-span-2 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-slate-900 hover:bg-rose-950/60 border border-rose-500/30 text-rose-300';
+      repBtn.textContent = '🚩 Report User';
+      repBtn.onclick = () => {
+        closeSeatActionPopover();
+        openReportModal(uid, p.name);
+      };
+      grid.appendChild(repBtn);
+
+      pop.appendChild(grid);
+    }
+
     function renderStationParticipants() {
       const stageGrid = document.getElementById('stageGrid');
       const listenersList = document.getElementById('listenersList');
@@ -6354,14 +7049,35 @@
       document.getElementById('stageCount').textContent = speakers.length;
       document.getElementById('listenersCount').textContent = listeners.length;
       document.getElementById('roomTotalCount').textContent = all.length;
+      const coreCountEl = document.getElementById('orbitCoreCount');
+      if (coreCountEl) coreCountEl.textContent = `${speakers.length}/${MAX_VC_STAGE_LIMIT}`;
 
-      // Ensure 8 permanent fixed seat DOM slots exist once
+      // Ensure 20 permanent Dual-Orbit circular seat slots exist (8 Inner Orbit + 12 Staggered Outer Orbit — ZERO overlap!)
       if (stageGrid.children.length !== MAX_VC_STAGE_LIMIT || !stageGrid.firstElementChild?.dataset?.seatSlot) {
         stageGrid.innerHTML = '';
+        const INNER_COUNT = 8;
+        const OUTER_COUNT = MAX_VC_STAGE_LIMIT - INNER_COUNT;
+        const RX_IN = 24.5, RY_IN = 21.5;
+        const RX_OUT = 43.5, RY_OUT = 39.5;
         for (let i = 0; i < MAX_VC_STAGE_LIMIT; i++) {
           const slot = document.createElement('div');
           slot.dataset.seatSlot = String(i);
-          slot.className = 'seat-card seat-empty p-2 flex flex-col items-center justify-center text-[10px]';
+          let xPct, yPct;
+          if (i < INNER_COUNT) {
+            const angleRad = (-90 + (i * 360) / INNER_COUNT) * (Math.PI / 180);
+            xPct = 50 + RX_IN * Math.cos(angleRad);
+            yPct = 50 + RY_IN * Math.sin(angleRad);
+            slot.dataset.orbitRing = 'inner';
+          } else {
+            const j = i - INNER_COUNT;
+            const angleRad = (-75 + (j * 360) / OUTER_COUNT) * (Math.PI / 180);
+            xPct = 50 + RX_OUT * Math.cos(angleRad);
+            yPct = 50 + RY_OUT * Math.sin(angleRad);
+            slot.dataset.orbitRing = 'outer';
+          }
+          slot.style.left = `${xPct.toFixed(3)}%`;
+          slot.style.top = `${yPct.toFixed(3)}%`;
+          slot.className = 'seat-card seat-empty';
           stageGrid.appendChild(slot);
         }
       }
@@ -6372,14 +7088,16 @@
         const p = slotUid ? speakerByUid.get(slotUid) : null;
 
         if (!p) {
-          const emptySig = 'empty_' + i + '_' + (stationState.onStage ? 'mv' : 'sit');
+          const emptySig = 'empty_orb_' + i + '_' + (stationState.onStage ? 'mv' : 'sit');
           if (cell.dataset.sig !== emptySig) {
             cell.dataset.sig = emptySig;
             cell.removeAttribute('data-seat-uid');
-            cell.className = 'seat-card seat-empty seat-clickable p-2 flex flex-col items-center justify-center gap-0.5 text-[10px] select-none';
+            cell.className = 'seat-card seat-empty seat-clickable select-none';
             cell.title = stationState.onStage ? `Tap to move to Seat ${i + 1}` : `Tap to sit on Seat ${i + 1}`;
-            cell.innerHTML = `<span class="opacity-55 font-semibold">+ Seat ${i + 1}</span>`;
-            cell.onclick = () => {
+            cell.innerHTML = `<div class="seat-empty-circle"><span class="seat-plus">+</span><span class="seat-num">${i + 1}</span></div>`;
+            cell.onclick = (ev) => {
+              ev.stopPropagation();
+              closeSeatActionPopover();
               if (!stationState.roomId) return;
               if (!stationState.onStage) {
                 toggleStage(i);
@@ -6400,14 +7118,15 @@
         const isBlocked = stationState.blockedPeers.has(p.id);
         const conn = p.isSelf ? 'self' : (stationState.peerConnStatus.get(uid) || (p.viaMqttOnly ? 'mqtt' : 'p2p'));
         const roleHtml = getRoleBadgeHtml(p, currentRoomAdminId);
+        const roleIcon = p.isAdmin ? '🛡️' : (isUserMod(uid) ? '⚔️' : (currentRoomAdminId && uid === currentRoomAdminId ? '👑' : ''));
         const isFr = isFriend(uid);
         const sig = [
-          uid, p.id, p.name, p.emoji, p.color, p.frame, p.micMuted ? 1 : 0,
+          'orb', uid, p.id, p.name, p.emoji, p.color, p.frame, p.micMuted ? 1 : 0,
           isBlocked ? 1 : 0, canMuteOthers ? 1 : 0, canBanOthers ? 1 : 0,
-          isFr ? 1 : 0, p.avatarPic ? p.avatarPic.length : 0, roleHtml, p.viaMqttOnly ? 1 : 0
+          isFr ? 1 : 0, p.avatarPic ? p.avatarPic.length : 0, roleIcon, p.viaMqttOnly ? 1 : 0
         ].join('|');
 
-        // Always update the live connection dot in place without rebuilding the card
+        // Always update the live connection dot in place without rebuilding the circle
         const existingDot = cell.querySelector(`[data-conn-dot="${uid}"]`);
         if (existingDot) existingDot.dataset.conn = conn;
 
@@ -6416,95 +7135,48 @@
         const hadSpeaking = Boolean(cell.querySelector('.speaking-ring'));
         cell.dataset.sig = sig;
         cell.dataset.seatUid = uid;
-        cell.onclick = null;
-        cell.title = '';
-        cell.className = 'seat-card p-3 rounded-2xl bg-slate-900/80 border border-white/10 flex flex-col items-center gap-1.5 text-center';
+        cell.className = `seat-card seat-occupied${p.isSelf ? '' : ' seat-is-peer'}`;
+        cell.title = p.isSelf ? `${p.name} (You)` : `Tap ${p.name} for Mute / Friend / Mod options`;
         cell.innerHTML = '';
+
+        const wrap = document.createElement('div');
+        wrap.className = 'seat-avatar-wrap';
+
+        if (roleIcon) {
+          const crown = document.createElement('span');
+          crown.className = 'seat-crown-tag';
+          crown.textContent = roleIcon;
+          wrap.appendChild(crown);
+        }
+
+        const ring = document.createElement('div');
+        ring.dataset.avatarRing = uid;
+        ring.className = `seat-avatar-ring rounded-full bg-gradient-to-br ${p.color || AVATAR_COLORS[0]} flex items-center justify-center text-xl shadow-lg overflow-hidden ${getFrameClass(p.frame)}${hadSpeaking ? ' speaking-ring' : ''}`;
+        renderAvatarContent(ring, p.avatarPic, p.emoji || '🎙️');
+        wrap.appendChild(ring);
 
         const dot = document.createElement('span');
         dot.className = 'seat-dot';
         dot.dataset.connDot = uid;
         dot.dataset.conn = conn;
         dot.title = conn === 'p2p' ? 'Direct P2P Voice' : (conn === 'relay' ? 'TURN Relay' : (conn === 'mqtt' ? 'Syncing via Live Bus' : (conn === 'self' ? 'You' : 'Reconnecting')));
-        cell.appendChild(dot);
+        wrap.appendChild(dot);
 
-        const ring = document.createElement('div');
-        ring.dataset.avatarRing = uid;
-        ring.className = `seat-avatar-ring w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-br ${p.color || AVATAR_COLORS[0]} border-2 border-white/20 flex items-center justify-center text-2xl shadow-lg overflow-hidden ${getFrameClass(p.frame)}${hadSpeaking ? ' speaking-ring' : ''}`;
-        renderAvatarContent(ring, p.avatarPic, p.emoji || '🎙️');
-        cell.appendChild(ring);
+        cell.appendChild(wrap);
 
-        const nameRow = document.createElement('div');
-        nameRow.className = 'text-xs font-bold text-white truncate max-w-full';
-        nameRow.textContent = p.name + (p.isSelf ? ' (You)' : '') + (p.micMuted ? ' 🔇' : '');
-        cell.appendChild(nameRow);
-
-        if (roleHtml) {
-          const bw = document.createElement('div');
-          bw.className = 'seat-role-wrap';
-          bw.innerHTML = roleHtml;
-          cell.appendChild(bw);
-        }
+        const namePill = document.createElement('div');
+        namePill.className = 'seat-name-pill';
+        const micGlyph = p.micMuted ? '🔇 ' : (isBlocked ? '🔕 ' : '');
+        namePill.textContent = `${micGlyph}${p.name}${p.isSelf ? ' (You)' : ''}`;
+        cell.appendChild(namePill);
 
         if (!p.isSelf) {
-          const actions = document.createElement('div');
-          actions.className = 'seat-actions flex flex-wrap items-center justify-center gap-1 pt-0.5';
-
-          const muteLocal = document.createElement('button');
-          muteLocal.className = `text-[10px] px-2 py-0.5 rounded-full border ${isBlocked ? 'bg-rose-500/20 border-rose-500/40 text-rose-300' : 'bg-slate-800 border-white/10 text-slate-400 hover:text-white'}`;
-          muteLocal.textContent = isBlocked ? 'Unmute' : 'Mute';
-          muteLocal.onclick = () => {
-            if (stationState.blockedPeers.has(p.id)) stationState.blockedPeers.delete(p.id);
-            else stationState.blockedPeers.add(p.id);
-            const peerObj = stationState.peers.get(p.id);
-            if (peerObj?.audioEl) peerObj.audioEl.muted = stationState.blockedPeers.has(p.id);
-            renderStationParticipants();
+          cell.onclick = (ev) => {
+            ev.stopPropagation();
+            openSeatActionPopover(p, uid, isBlocked, isFr, canMuteOthers, canBanOthers, roleHtml);
           };
-          actions.appendChild(muteLocal);
-
-          const frBtn = document.createElement('button');
-          frBtn.className = isFr
-            ? 'text-[10px] px-2 py-0.5 rounded-full border bg-cyan-500/20 border-cyan-400/40 text-cyan-200 font-semibold'
-            : 'text-[10px] px-2 py-0.5 rounded-full border bg-indigo-500/20 border-indigo-400/40 text-indigo-200';
-          frBtn.textContent = isFr ? '💬' : '➕';
-          frBtn.title = isFr ? 'Private DM' : 'Add Friend';
-          frBtn.onclick = () => sendFriendRequest(uid, p.name, p.emoji, p.avatarPic);
-          actions.appendChild(frBtn);
-
-          if (canMuteOthers && !p.isAdmin) {
-            const modMute = document.createElement('button');
-            modMute.className = 'text-[10px] px-2 py-0.5 rounded-full border bg-amber-500/20 border-amber-400/40 text-amber-200';
-            modMute.textContent = p.micMuted ? '🎙️' : '🔇';
-            modMute.title = p.micMuted ? 'Room Unmute' : 'Room Mute';
-            modMute.onclick = () => {
-              broadcastModAction({ type: p.micMuted ? 'force_unmute' : 'force_mute', userId: uid, byName: myProfile.name });
-              showToast(`${p.micMuted ? 'Unmuted' : 'Muted'} ${p.name}`, 'info');
-            };
-            actions.appendChild(modMute);
-          }
-
-          if (canBanOthers && !p.isAdmin) {
-            const banBtn = document.createElement('button');
-            banBtn.className = 'text-[10px] px-2 py-0.5 rounded-full border bg-rose-600/25 border-rose-500/40 text-rose-200';
-            banBtn.textContent = '🚫';
-            banBtn.title = 'Ban User';
-            banBtn.onclick = () => {
-              const payload = { type: 'ban', userId: uid, targetName: p.name, reason: 'Banned by moderator', expiresAt: Date.now() + 24 * 3600 * 1000, adminName: myProfile.name };
-              handleIncomingModAction(payload);
-              broadcastModAction(payload);
-              showToast(`🚫 Banned ${p.name}`, 'error');
-            };
-            actions.appendChild(banBtn);
-          }
-
-          const repBtn = document.createElement('button');
-          repBtn.className = 'text-[10px] px-1.5 py-0.5 rounded-full bg-slate-800 border border-white/10 text-rose-300';
-          repBtn.textContent = '🚩';
-          repBtn.title = 'Report User';
-          repBtn.onclick = () => openReportModal(uid, p.name);
-          actions.appendChild(repBtn);
-
-          cell.appendChild(actions);
+        } else {
+          cell.onclick = null;
         }
       }
 
@@ -6515,9 +7187,9 @@
         listeners.forEach(p => {
           const uid = p.userId || p.id;
           const pill = document.createElement('div');
-          pill.className = 'shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/90 border border-white/10 text-xs';
+          pill.className = 'shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/95 border border-cyan-400/25 text-[11px]';
           pill.innerHTML = `
-            <span class="w-5 h-5 rounded-full bg-gradient-to-br ${p.color || AVATAR_COLORS[0]} flex items-center justify-center text-[11px] overflow-hidden ${getFrameClass(p.frame)}">${safeImgSrc(p.avatarPic) ? `<img src="${safeImgSrc(p.avatarPic)}" class="w-full h-full object-cover" />` : escapeHtml(p.emoji || '👤')}</span>
+            <span class="listener-avatar w-5 h-5 bg-gradient-to-br ${p.color || AVATAR_COLORS[0]} text-[11px] ${getFrameClass(p.frame)}">${safeImgSrc(p.avatarPic) ? `<img src="${safeImgSrc(p.avatarPic)}" class="w-full h-full object-cover" />` : escapeHtml(p.emoji || '👤')}</span>
             <span class="text-slate-200 font-medium">${escapeHtml(p.name)}${p.isSelf ? ' (You)' : ''}</span>
             ${p.viaMqttOnly ? '<span class="w-1.5 h-1.5 rounded-full bg-amber-400" title="Syncing P2P voice"></span>' : ''}
             ${getRoleBadgeHtml(p, currentRoomAdminId)}
@@ -6818,6 +7490,7 @@
       } else {
         const scrHidden = document.getElementById('screeningTheater')?.classList.contains('hidden');
         document.body.classList.toggle('has-screening', !scrHidden);
+        syncStageArenaMode();
       }
       document.getElementById('viewDirectory').classList.toggle('hidden', view !== 'directory');
       document.getElementById('viewStranger').classList.toggle('hidden', view !== 'stranger');
@@ -8009,9 +8682,9 @@
       const vp = document.getElementById('screeningViewport');
       if (szBtn && vp) {
         const mobileModes = [
-          { id: 'small', label: '🗗 Small' },
+          { id: 'small', label: '📱 Fit' },
           { id: 'large', label: '🗖 Large' },
-          { id: 'mini', label: '🎧 Hide' }
+          { id: 'mini', label: '🎧 Audio' }
         ];
         const desktopModes = [
           { id: 'default', label: '🖥️ Balanced' },
@@ -8162,28 +8835,49 @@
         return t === 'input' || t === 'textarea';
       };
 
+      // Stage Orbital <-> Compact toggle & click-outside popover dismissal
+      const stageToggleBtn = document.getElementById('toggleStageLayoutBtn');
+      if (stageToggleBtn) {
+        stageToggleBtn.onclick = () => {
+          const arena = document.getElementById('stageOrbitalArena');
+          const currentlyCompact = arena?.classList.contains('compact-mode');
+          stageLayoutOverride = currentlyCompact ? 'orbital' : 'compact';
+          syncStageArenaMode();
+        };
+      }
+      document.addEventListener('click', (e) => {
+        const pop = document.getElementById('seatActionPopover');
+        if (pop && !pop.classList.contains('hidden') && !pop.contains(e.target) && !e.target.closest?.('.seat-occupied')) {
+          closeSeatActionPopover();
+        }
+      });
+      syncStageArenaMode();
+
       const syncViewport = () => {
         cancelAnimationFrame(raf);
         raf = requestAnimationFrame(() => {
           const curH = vv ? vv.height : window.innerHeight;
           const curTop = vv ? Math.max(0, vv.offsetTop) : 0;
-          if (!isTextFieldFocused() && curH > baseFullHeight - 40) {
-            baseFullHeight = Math.max(baseFullHeight, curH, window.innerHeight);
+          const focusedField = isTextFieldFocused();
+          // Always track true full height when NO text field is focused (prevents Android URL bar false-positive kb-open!)
+          if (!focusedField) {
+            baseFullHeight = Math.max(curH, window.innerHeight);
           }
-          // Works on BOTH iOS (vv.height < innerHeight) AND Android interactive-widget=resizes-content (both shrink vs baseFullHeight)
           const diffFromWindow = window.innerHeight - curH;
           const diffFromBase = baseFullHeight - curH;
           const inRoom = document.body.classList.contains('in-station-room');
           const roomFocused = document.activeElement === roomInput;
-          const kbOpen = inRoom && (
+          const kbOpen = inRoom && focusedField && (
             diffFromWindow > 110 ||
             diffFromBase > 110 ||
-            (roomFocused && curH < baseFullHeight * 0.84)
+            (roomFocused && curH < baseFullHeight * 0.86)
           );
+          const kbTight = kbOpen && curH < 410;
 
           document.documentElement.style.setProperty('--vv-height', `${Math.round(curH)}px`);
           document.documentElement.style.setProperty('--vv-top', `${Math.round(curTop)}px`);
           document.body.classList.toggle('kb-open', kbOpen);
+          document.body.classList.toggle('kb-tight', kbTight);
           if (msgBox && (kbOpen || (msgBox.scrollHeight - msgBox.scrollTop - msgBox.clientHeight < 180))) {
             msgBox.scrollTop = msgBox.scrollHeight;
           }
