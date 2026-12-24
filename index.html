@@ -1800,6 +1800,38 @@
       box-shadow: 0 0 12px rgba(76, 232, 255, 0.18);
     }
   </style>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style id="ui-v3">
+html body{background:#000!important;font-family:'Barlow',sans-serif!important}
+body::after{content:"";position:fixed;left:-30vw;right:-30vw;top:74vh;height:160vw;border-radius:50%;z-index:0;pointer-events:none;
+ background:radial-gradient(closest-side,#000 82%,#07142e 94%,#2b6cb0 99.3%,#cfefff 100%);box-shadow:0 -30px 120px rgba(90,170,255,.35)}
+#landingScreen>svg,#landingScreen .h-10.items-end{display:none!important}
+#landingScreen h1,#landingScreen h1 *,.ss-public-heading h2,#viewDirectory h2,#strangerNameLabel{font-family:'Instrument Serif',serif!important;font-style:italic;font-weight:400!important}
+#landingScreen h1{font-size:clamp(3.2rem,8vw,6.5rem)!important;line-height:.88!important;letter-spacing:-.04em!important;background:none!important;color:#fff!important;-webkit-text-fill-color:#fff;text-shadow:none!important;filter:none!important;animation:v3in 1s ease-out both}
+.ss-public-heading h2{font-size:clamp(2.4rem,5vw,4rem)!important;line-height:.95!important}
+@keyframes v3in{from{opacity:0;filter:blur(10px);transform:translateY(32px)}}
+/* liquid glass */
+.glass,.ss-perks-panel,.ss-public-card,.ss-perk-card,[id$="Modal"]>div,#miniStationBar,#stationsGrid>*,
+#landingScreen .rounded-full:not(#landingJoinBtn),#landingScreen .rounded-xl{
+ background:rgba(255,255,255,.025)!important;border:1px solid transparent!important;
+ -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+ box-shadow:inset 0 1px 1px rgba(255,255,255,.35),inset 0 -1px 1px rgba(255,255,255,.18),inset 0 0 24px rgba(255,255,255,.025)!important}
+[id$="Modal"]>div{background:rgba(6,10,22,.86)!important}
+.ss-public-card,#stationsGrid>*,.ss-perks-panel,#stageCard,#roomChatCard{border-radius:1.25rem!important}
+.ss-public-card,#stationsGrid>*{transition:transform .25s,background .25s!important}
+.ss-public-card:hover,#stationsGrid>*:hover{transform:translateY(-6px);background:rgba(255,255,255,.07)!important}
+/* buttons */
+#landingJoinBtn,#landingStoreBtn,#roomChatForm button[type=submit],#toggleStageBtn{background:#fff!important;color:#000!important;-webkit-text-fill-color:#000;border:0!important;border-radius:999px!important;box-shadow:none!important}
+#roomControlsBar button:not(#toggleStageBtn),#roomChatInput{border-radius:999px!important}
+#roomChatInput{background:rgba(255,255,255,.06)!important;min-width:0}
+/* screening */
+#screeningTheater{border-radius:1.5rem!important;box-shadow:0 0 100px -30px rgba(90,170,255,.55),inset 0 1px 1px rgba(255,255,255,.35)!important}
+@media(min-width:1024px){#appMain:has(#screeningTheater:not(.hidden)){max-width:1440px}
+ #roomMainGrid:has(#screeningTheater:not(.hidden)){grid-template-columns:minmax(0,3fr) minmax(300px,1fr)}
+ #roomMainGrid:has(#screeningTheater:not(.hidden))>#roomLeftCol{grid-column:auto}}
+button:focus-visible,input:focus-visible{outline:2px solid #9fd8ff;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){#landingScreen h1{animation:none}}
+</style>
 </head>
 <body class="flex flex-col min-h-screen selection:bg-indigo-500/40">
   <div class="starfield"></div>
